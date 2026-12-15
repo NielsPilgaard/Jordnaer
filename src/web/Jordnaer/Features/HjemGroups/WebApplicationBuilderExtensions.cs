@@ -6,6 +6,8 @@ public static class WebApplicationBuilderExtensions
     {
         builder.Services.AddScoped<IHjemGroupProvider, HjemGroupProvider>();
         builder.Services.AddScoped<HjemGroupAdminService>();
+        builder.Services.AddScoped<HjemGroupSyncService>();
+        builder.Services.AddHostedService<HjemGroupSyncBackgroundService>();
 
         return builder;
     }
