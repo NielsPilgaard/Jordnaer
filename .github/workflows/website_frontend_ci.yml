@@ -15,7 +15,8 @@ jobs:
   playwright:
     # Only run this if the workflow that triggered it was successful
     if: ${{ github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success' }}
-    runs-on: ubuntu-latest
+    # Playwright's browser install fails on ubuntu-26.04 (now ubuntu-latest)
+    runs-on: ubuntu-24.04
     steps:
       - name: Checkout
         uses: actions/checkout@v7
