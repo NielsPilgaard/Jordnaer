@@ -146,6 +146,21 @@ public class HjemGroupSyncTests
 		result.HasChanges.Should().BeFalse();
 	}
 
+	[Fact]
+	public void BuildSummaryHtml_ListsEveryFieldOfRemovedEntries()
+	{
+		var removed = Entry("HJEM Thy", "Thisted", 7700, HjemGroupType.Lokalafdeling) with
+		{
+			Latitude = 56.95,
+			IconUrl = "https://example.com/icon.png",
+		};
+		var result = new HjemGroupSyncResult([], [], [removed], [], AbortReason: null);
+
+		var html = HjemGroupSyncService.BuildSummaryHtml(result);
+
+		html.Should().Contain("HJEM Thy (Lokalafdeling, 7700 Thisted, 56.95, 10, https://www.hjemlo.dk/, https://example.com/icon.png)");
+	}
+
 	[Theory]
 	[InlineData("HJEM Gladsaxe Lokalrepræsentant", "Gladsaxe")]
 	[InlineData("Hjem Thy", "Thy")]

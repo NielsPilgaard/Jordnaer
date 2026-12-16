@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Net;
 using System.Text;
 using Jordnaer.Extensions;
@@ -17,6 +18,7 @@ public class HjemGroupSyncService(
 	ILogger<HjemGroupSyncService> logger)
 {
 	private static readonly TimeSpan DownloadTimeout = TimeSpan.FromMinutes(1);
+	private const long MaxDownloadBytes = 5 * 1024 * 1024;
 
 	public async Task SyncAsync(CancellationToken cancellationToken = default)
 	{
@@ -24,12 +26,14 @@ public class HjemGroupSyncService(
 		using var downloadCts = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
 		downloadCts.CancelAfter(DownloadTimeout);
 
+		// The factory hands out a fresh HttpClient, so the buffer limit can still be set.
+		var client = httpClientFactory.CreateClient(HttpClients.Default);
+		client.MaxResponseContentBufferSize = MaxDownloadBytes;
+
 		string html;
 		try
 		{
-			html = await httpClientFactory
-				.CreateClient(HttpClients.Default)
-				.GetStringAsync(HjemloSiteParser.RepresentativesPageUrl, downloadCts.Token);
+			html = await client.GetStringAsync(HjemloSiteParser.RepresentativesPageUrl, downloadCts.Token);
 		}
 		catch (OperationCanceledException) when (!cancellationToken.IsCancellationRequested)
 		{
@@ -109,12 +113,19 @@ public class HjemGroupSyncService(
 		AppendList(html, result.AbortReason is null ? "Tilføjet" : "Ville være tilføjet",
 			result.Added.Select(entry => $"{entry.Name} ({entry.ZipCode} {entry.City})"));
 		AppendList(html, result.AbortReason is null ? "Fjernet" : "Ville være fjernet",
-			result.Removed.Select(entry => entry.Name));
+			result.Removed.Select(DescribeRemoved));
 		AppendList(html, "Kunne ikke placeres på kortet (tilføj manuelt i backoffice)",
 			result.Unresolved.Select(area => $"{area.Area} ({area.Type})"));
 
 		return html.ToString();
 	}
+
+	/// <summary>
+	/// Every field of a removed entry, so a wrong removal can be restored by hand in backoffice.
+	/// </summary>
+	private static string DescribeRemoved(HjemGroupEntry entry) =>
+		string.Create(CultureInfo.InvariantCulture,
+			$"{entry.Name} ({entry.Type}, {entry.ZipCode} {entry.City}, {entry.Latitude}, {entry.Longitude}, {entry.WebsiteUrl}{(entry.IconUrl is null ? "" : $", {entry.IconUrl}")})");
 
 	private static void AppendList(StringBuilder html, string heading, IEnumerable<string> items)
 	{
