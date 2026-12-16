@@ -58,6 +58,24 @@ public class HjemGroupSyncTests
 	}
 
 	[Fact]
+	public void Compute_PrefersExactAreaName_OverCityOfAnotherEntry()
+	{
+		List<HjemGroupEntry> existing =
+		[
+			Entry("HJEM Midtvestjylland", "Holstebro", 7500, HjemGroupType.Lokalafdeling),
+			Entry("HJEM Holstebro", "Holstebro", 7500, HjemGroupType.Lokalafdeling),
+			Entry("HJEM Herlev Lokalrepræsentant", "Herlev", 2730, HjemGroupType.Lokalrepresentant),
+		];
+		var site = new[] { Afdeling("Holstebro"), Afdeling("Midtvestjylland"), Rep("Herlev") };
+
+		var result = HjemGroupSync.Compute(existing, site, Geocode);
+
+		result.AbortReason.Should().BeNull();
+		result.HasChanges.Should().BeFalse();
+		result.Entries.Should().Equal(existing);
+	}
+
+	[Fact]
 	public void Compute_AddsNewAreas_WithGeocodedLocation_AndKeepsSameAreaOfOtherType()
 	{
 		var site = new[]

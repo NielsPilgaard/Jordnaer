@@ -16,11 +16,26 @@ public class HjemGroupSyncService(
 	IPublishEndpoint publishEndpoint,
 	ILogger<HjemGroupSyncService> logger)
 {
+	private static readonly TimeSpan DownloadTimeout = TimeSpan.FromMinutes(1);
+
 	public async Task SyncAsync(CancellationToken cancellationToken = default)
 	{
-		var html = await httpClientFactory
-			.CreateClient(HttpClients.Default)
-			.GetStringAsync(HjemloSiteParser.RepresentativesPageUrl, cancellationToken);
+		// The resilience handler's timeout ends at the response headers, so bound the body read too.
+		using var downloadCts = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+		downloadCts.CancelAfter(DownloadTimeout);
+
+		string html;
+		try
+		{
+			html = await httpClientFactory
+				.CreateClient(HttpClients.Default)
+				.GetStringAsync(HjemloSiteParser.RepresentativesPageUrl, downloadCts.Token);
+		}
+		catch (OperationCanceledException) when (!cancellationToken.IsCancellationRequested)
+		{
+			logger.LogError("HJEM group sync skipped: downloading hjemlo.dk took longer than {Timeout}.", DownloadTimeout);
+			return;
+		}
 
 		var siteAreas = HjemloSiteParser.Parse(html);
 

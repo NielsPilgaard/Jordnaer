@@ -48,9 +48,26 @@ public static class HjemGroupSync
 		var added = new List<HjemGroupEntry>();
 		var unresolved = new List<HjemloSiteArea>();
 
+		// Exact area names first, so a city fallback never takes an entry that another area names exactly.
+		var remaining = new List<HjemloSiteArea>();
 		foreach (var siteArea in siteAreas)
 		{
-			var match = existing.FirstOrDefault(entry => entry.Type == siteArea.Type && MatchesByName(entry, siteArea.Area));
+			var match = FindUnmatched(existing, matched, siteArea.Type,
+				entry => string.Equals(AreaFromName(entry.Name), siteArea.Area, StringComparison.OrdinalIgnoreCase));
+			if (match is not null)
+			{
+				matched.Add(match);
+			}
+			else
+			{
+				remaining.Add(siteArea);
+			}
+		}
+
+		foreach (var siteArea in remaining)
+		{
+			var match = FindUnmatched(existing, matched, siteArea.Type,
+				entry => string.Equals(entry.City?.Trim(), siteArea.Area, StringComparison.OrdinalIgnoreCase));
 			if (match is not null)
 			{
 				matched.Add(match);
@@ -64,7 +81,7 @@ public static class HjemGroupSync
 				continue;
 			}
 
-			match = existing.FirstOrDefault(entry => entry.Type == siteArea.Type && entry.ZipCode == location.ZipCode);
+			match = FindUnmatched(existing, matched, siteArea.Type, entry => entry.ZipCode == location.ZipCode);
 			if (match is not null)
 			{
 				matched.Add(match);
@@ -104,9 +121,12 @@ public static class HjemGroupSync
 		return null;
 	}
 
-	private static bool MatchesByName(HjemGroupEntry entry, string area) =>
-		string.Equals(AreaFromName(entry.Name), area, StringComparison.OrdinalIgnoreCase) ||
-		string.Equals(entry.City?.Trim(), area, StringComparison.OrdinalIgnoreCase);
+	private static HjemGroupEntry? FindUnmatched(
+		IReadOnlyList<HjemGroupEntry> existing,
+		HashSet<HjemGroupEntry> matched,
+		HjemGroupType type,
+		Func<HjemGroupEntry, bool> predicate) =>
+		existing.FirstOrDefault(entry => entry.Type == type && !matched.Contains(entry) && predicate(entry));
 
 	/// <summary>
 	/// "HJEM Gladsaxe Lokalrepræsentant" and "HJEM Gladsaxe" both give "Gladsaxe".
