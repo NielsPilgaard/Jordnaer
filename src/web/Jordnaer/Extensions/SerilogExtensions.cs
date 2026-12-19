@@ -55,6 +55,8 @@ public static class SerilogExtensions
 				>= 500 when exception is not null => LogEventLevel.Error,
 				_ when exception is not null => LogEventLevel.Error,
 				>= 400 => LogEventLevel.Warning,
+				// Below the minimum level, so successful liveness probes aren't logged
+				_ when context.Request.Path == "/alive" => LogEventLevel.Verbose,
 				_ => LogEventLevel.Information
 			});
 
