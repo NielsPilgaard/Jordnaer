@@ -54,6 +54,8 @@ public class E2eWebApplicationFactory : WebApplicationFactory<Program>, IAsyncDi
 		// and the real Kestrel host.
 		_ = Services;
 
+		await WaitForKestrelAsync();
+
 		await SeedUsersAsync();
 	}
 
@@ -102,6 +104,20 @@ public class E2eWebApplicationFactory : WebApplicationFactory<Program>, IAsyncDi
 			loggingBuilder.SetMinimumLevel(LogLevel.Information);
 			loggingBuilder.AddProvider(new NUnitLoggerProvider(LogLevel.Information));
 		});
+	}
+
+	/// <summary>
+	/// Both hosts come from the same builder, so <c>Start()</c> on the Kestrel host can return
+	/// before the app has started and <see cref="ServerAddress"/> has a value.
+	/// </summary>
+	private async Task WaitForKestrelAsync()
+	{
+		var started = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+		var lifetime = _kestrelHost!.Services.GetRequiredService<IHostApplicationLifetime>();
+
+		await using var registration = lifetime.ApplicationStarted.Register(started.SetResult);
+
+		await started.Task.WaitAsync(TimeSpan.FromMinutes(1));
 	}
 
 	private async Task SeedUsersAsync()
