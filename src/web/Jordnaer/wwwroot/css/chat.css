@@ -68,15 +68,15 @@
 
 /* Green-ish tint for focus instead of purple */
 .chat-input-field .mud-input-control-input-container:after {
-    border-color: #878e64 !important;
+    border-color: var(--color-ro) !important;
 }
 
 .chat-input-field .mud-input:focus {
-    border-color: #878e64 !important;
+    border-color: var(--color-ro) !important;
 }
 
 .chat-input-field.mud-input-focused .mud-input-control-input-container:after {
-    border-color: #878e64 !important;
+    border-color: var(--color-ro) !important;
 }
 
 .mud-icon-button-edge-end {
@@ -85,8 +85,8 @@
 }
 
 .active-chat {
-    background-color: rgba(135, 142, 100, 0.15);
-    border-left: 4px solid #878e64;
+    background-color: color-mix(in srgb, var(--color-ro) 15%, transparent);
+    border-left: 4px solid var(--color-ro);
 }
 
 /* User search input improvements */
@@ -95,13 +95,13 @@
 }
 
 .chat-user-search .mud-input-control-input-container:after {
-    border-color: #878e64 !important;
+    border-color: var(--color-ro) !important;
 }
 
 .chat-user-search.mud-input-focused .mud-input-control-input-container:after {
-    border-color: #878e64 !important;
+    border-color: var(--color-ro) !important;
 }
 
 .chat-selector-autocomplete:hover {
-    background-color: rgba(207, 193, 166, 0.2);
+    background-color: color-mix(in srgb, var(--color-omsorg) 20%, transparent);
 }

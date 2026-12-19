@@ -28,7 +28,7 @@
             return;
         case not null when IsMobile:
             <MudAppBar Dense ToolBarClass="justify-space-between h-100"
-                Style="@($"background-color: {JordnaerPalette.BeigeBackground}; padding: 10px;")" Elevation="5">
+                Style="@($"background-color: {JordnaerPalette.Care}; padding: 10px;")" Elevation="5">
 
                 <BackButton OnClick="BackToList" />
                 <MudText Typo="Typo.h5">@ActiveChat.GetDisplayName(CurrentUser.Id!)</MudText>
@@ -46,7 +46,7 @@
                 {
                     <div style="display: flex; flex-direction: column; align-items: flex-end; width: 100%;">
                         <MudChip Class="chat-chip" Size="Size.Large" T="MudText"
-                            Style="@($"background-color: {JordnaerPalette.LightBlue};")">
+                            Style="@($"background-color: {JordnaerPalette.PlayLight};")">
                             <MudText Typo="Typo.h6">@message.Text</MudText>
                         </MudChip>
                         @if (!IsLastMessage(message) || !LastMessageWasSentSuccessfullyByCurrentUser)
@@ -97,7 +97,7 @@
             Adornment="Adornment.End" OnKeyDown="SendMessageOnEnter" AdornmentIcon="@Icons.Material.Filled.Send"
             AdornmentColor="@(string.IsNullOrWhiteSpace(_messageInput.Value) ? Color.Default : Color.Info)"
             OnAdornmentClick="SendMessage" Class="mt-3 p-1 chat-input-field" Lines="2" IconSize="Size.Large"
-            Style="@($"background: {JordnaerPalette.WarmWhite};")" />
+            Style="@($"background: {JordnaerPalette.CareLight};")" />
 
     </MudList>
 

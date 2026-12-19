@@ -24,7 +24,7 @@
 	{
 		@* Welcome Header *@
 		<MudText Typo="Typo.h3" Class="font-open-sans-bold mb-8" Align="Align.Center"
-			Style="@JordnaerPalette.YellowBackground.ToTextColor()">
+			Style="@JordnaerPalette.Meeting.ToTextColor()">
 			Partner Dashboard - @_partner.Name
 		</MudText>
 
@@ -369,7 +369,7 @@
 			@if (_partner.CanHaveAd || _partner.CanHavePartnerCard)
 			{
 			<MudStack Row Class="mt-4 justify-center">
-				<MudButton Variant="Variant.Filled" Color="Color.Success"
+				<MudButton Variant="Variant.Filled" Color="Color.Primary"
 					OnClick="SubmitChangesAsync"
 					Disabled="@(!HasChanges() || _uploading)"
 					StartIcon="@Icons.Material.Filled.Send"

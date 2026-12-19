@@ -6,7 +6,7 @@
 @attribute [Authorize]
 
 <MudButton Disabled="Disabled" EndIcon="@(_isMessageSent ? Icons.Material.Filled.Check : Icons.Material.Filled.Message)"
-    OnClick="OpenOrStartChat" Color="@(_isMessageSent ? Color.Tertiary : Color.Success)"
+    OnClick="OpenOrStartChat" Color="@(_isMessageSent ? Color.Success : Color.Primary)"
     Variant="Disabled ? Variant.Outlined : Variant.Filled">
     @(_isMessageSent ? "Besked sendt" : "Send Besked")
 </MudButton>

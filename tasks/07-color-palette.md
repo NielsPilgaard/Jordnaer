@@ -1,6 +1,6 @@
 ---
 title: 'Task 07: New color palette'
-status: 'Planned'
+status: 'Done'
 description: >-
   Replace the muted olive, beige, brown and pale blue with clearer colors, and make buttons and small text readable.
   Keeps yellow and navy as the recognisable brand colors.
@@ -42,7 +42,9 @@ Chosen on 2026-12-19. B and C are kept here as background.
 
 A is clearly brighter, but still looks like Mini Møder next to the bees and the yellow "i" in the logo.
 
-The logo contains today's olive and brown. It should get matching colors, including in the app icons, share images and
+The finished colors, including the lighter tints and message colors, are in the [design system](../docs/DESIGN_SYSTEM.md).
+
+The logo contains the old olive and brown. It should get matching colors, including in the app icons, share images and
 emails. That can come later, but the old logo will look slightly off until then.
 
 ## Design rules

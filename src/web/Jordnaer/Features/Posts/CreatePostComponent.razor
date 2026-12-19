@@ -14,13 +14,13 @@
                 <MudCardContent Class="pa-4">
                     <MudStack Spacing="3" AlignItems="AlignItems.Center">
                         <MudIcon Icon="@Icons.Material.Filled.Lock" Size="Size.Large"
-                            Style="@($"color: {JordnaerPalette.YellowBackground};")" />
+                            Style="@($"color: {JordnaerPalette.Meeting};")" />
                         <MudText Typo="Typo.body1" Align="Align.Center"
-                            Style="@($"color: {JordnaerPalette.BlueBody};")">
+                            Style="@($"color: {JordnaerPalette.Meeting};")">
                             Du skal være logget ind for at lave et opslag.
                         </MudText>
                         <MudButton Href="@GetLoginUrl()" Variant="Variant.Filled"
-                            Style="@($"background-color: {JordnaerPalette.YellowBackground}; color: white;")"
+                            Color="Color.Primary"
                             Class="warm-rounded">
                             Log ind
                         </MudButton>
@@ -35,7 +35,7 @@
                 <MudCard Class="mb-4" Style="cursor: pointer;" @onclick="ExpandCreateForm">
                     <MudCardContent Class="pa-3">
                         <MudStack Row AlignItems="AlignItems.Center" Spacing="3">
-                            <MudAvatar Color="Color.Secondary">
+                            <MudAvatar Class="initials-avatar">
                                 @if (string.IsNullOrEmpty(_userProfile?.ProfilePictureUrl))
                                 {
                                     @_userProfile?.DisplayName?.FirstOrDefault()
@@ -74,7 +74,7 @@
                                 <MudCheckBox Label="Vis område" title="Gem postnummer og by som en del af opslaget"
                                     @bind-Value="_includeAreaInPost" />
                                 <MudButton Variant="Variant.Filled"
-                                    Style="@($"background-color: {JordnaerPalette.YellowBackground}; color: white;")"
+                                    Color="Color.Primary"
                                     OnClick="CreatePost" Disabled="@_isSending">
                                     @if (_isSending)
                                     {

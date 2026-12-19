@@ -1,27 +1,22 @@
 @inject ICategoryCache CategoryCache
 
 <style>
-    /* Hex values map to JordnaerPalette constants:
-       #dbab45  -> JordnaerPalette.YellowBackground
-       #a9c0cf  -> JordnaerPalette.PaleBlueBackground
-       #2d4456  -> JordnaerPalette.BlueBodyDark
-       Update these if the palette changes. */
     .category-chip-selected {
-        background-color: #dbab45 !important;
-        color: #2d4456 !important;
+        background-color: var(--color-glaede) !important;
+        color: var(--color-moede) !important;
     }
 
     .category-chip-selected:hover {
-        background-color: #c99a35 !important;
+        background-color: color-mix(in srgb, var(--color-glaede) 88%, black) !important;
     }
 
     .category-chip-unselected {
-        background-color: #a9c0cf !important;
-        color: #2d4456 !important;
+        background-color: var(--color-leg) !important;
+        color: var(--color-moede) !important;
     }
 
     .category-chip-unselected:hover {
-        background-color: #93afc0 !important;
+        background-color: color-mix(in srgb, var(--color-leg) 88%, black) !important;
     }
 
     .category-chip-set {

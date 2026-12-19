@@ -5,16 +5,16 @@
 
 :root {
     /* Jordnaer Map Colors - Using Design System */
-    --map-primary: #41556b;           /* MØDE blue - primary for markers */
-    --map-primary-alpha-50: rgba(65, 85, 107, 0.5);
-    --map-primary-alpha-60: rgba(65, 85, 107, 0.6);
-    --map-primary-alpha-85: rgba(65, 85, 107, 0.85);
-    --map-primary-alpha-90: rgba(65, 85, 107, 0.9);
-    --map-primary-hover: #324456;     /* Darker MØDE blue for hover */
-    --map-secondary: #878e64;         /* RO green */
-    --map-secondary-alpha-60: rgba(135, 142, 100, 0.6);
-    --map-secondary-alpha-90: rgba(135, 142, 100, 0.9);
-    --map-accent: #dbab45;            /* GLÆDE yellow */
+    --map-primary: var(--color-moede);           /* MØDE blue - primary for markers */
+    --map-primary-alpha-50: color-mix(in srgb, var(--color-moede) 50%, transparent);
+    --map-primary-alpha-60: color-mix(in srgb, var(--color-moede) 60%, transparent);
+    --map-primary-alpha-85: color-mix(in srgb, var(--color-moede) 85%, transparent);
+    --map-primary-alpha-90: color-mix(in srgb, var(--color-moede) 90%, transparent);
+    --map-primary-hover: color-mix(in srgb, var(--color-moede) 80%, black); /* Darker MØDE blue for hover */
+    --map-secondary: var(--color-ro);         /* RO green */
+    --map-secondary-alpha-60: color-mix(in srgb, var(--color-ro) 60%, transparent);
+    --map-secondary-alpha-90: color-mix(in srgb, var(--color-ro) 90%, transparent);
+    --map-accent: var(--color-glaede);            /* GLÆDE yellow */
 
     /* Neutral Colors */
     --neutral-333: #333;

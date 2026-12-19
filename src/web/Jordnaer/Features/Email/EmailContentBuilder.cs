@@ -1,4 +1,6 @@
 using System.Net;
+using Jordnaer.Extensions;
+using Jordnaer.Features.Theme;
 
 namespace Jordnaer.Features.Email;
 
@@ -93,7 +95,7 @@ public static class EmailContentBuilder
 
 			<p>Hvis du er sikker på, at du vil slette din bruger, skal du klikke på knappen nedenfor:</p>
 
-			{EmailTemplate.Button(deletionLink, "Bekræft sletning", backgroundColor: "#a94442")}
+			{EmailTemplate.Button(deletionLink, "Bekræft sletning", backgroundColor: JordnaerPalette.ErrorRed.ToHex())}
 
 			<p>Hvis du ikke anmodede om at slette din bruger, kan du ignorere denne e-mail.</p>
 			""", baseUrl, preheaderText: "Anmodning om sletning af bruger");
@@ -109,7 +111,7 @@ public static class EmailContentBuilder
 
 			<p><b>{encodedAuthorName}</b> har oprettet et nyt opslag:</p>
 
-			<blockquote style="border-left: 3px solid #dbab45; padding: 10px 15px; color: #41556b; background-color: #fdf8ee; margin: 16px 0;">
+			<blockquote style="border-left: 3px solid {JordnaerPalette.Joy.ToHex()}; padding: 10px 15px; color: {JordnaerPalette.Meeting.ToHex()}; background-color: {JordnaerPalette.CareLight.ToHex()}; margin: 16px 0;">
 				{encodedPostPreview}
 			</blockquote>
 

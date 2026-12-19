@@ -4,7 +4,7 @@
 <MudContainer MaxWidth="MaxWidth.Large" Class="py-8">
 	@* Welcome Header *@
 	<MudText Typo="Typo.h3" Class="font-open-sans-bold mb-8" Align="Align.Center"
-		Style="@JordnaerPalette.YellowBackground.ToTextColor()">
+		Style="@JordnaerPalette.Meeting.ToTextColor()">
 		Velkommen tilbage @_displayName
 	</MudText>
 
@@ -13,40 +13,40 @@
 		<MudItem xs="12" sm="6" md="4">
 			<DashboardCard Title="Søg efter familier" Description="Find andre familier i dit område"
 				Icon="@Icons.Material.Filled.PersonSearch" Href="/users" ButtonText="Søg nu"
-				BackgroundColor="JordnaerPalette.YellowBackground" />
+				BackgroundColor="JordnaerPalette.Joy" />
 		</MudItem>
 
 		<MudItem xs="12" sm="6" md="4">
 			<DashboardCard Title="Dine Grupper" Description="Se dine grupper eller find nye"
 				Icon="@Icons.Material.Filled.Groups" Href="/groups" ButtonText="Se grupper"
-				BackgroundColor="JordnaerPalette.GreenBackground" TextColor="@("#FFFFFF")"
-				ButtonBackgroundColor="@("#FFFFFF")" ButtonTextColor="JordnaerPalette.RedHeader" />
+				BackgroundColor="JordnaerPalette.Calm" TextColor="JordnaerPalette.White"
+				ButtonBackgroundColor="JordnaerPalette.White" ButtonTextColor="JordnaerPalette.Meeting" />
 		</MudItem>
 
 		<MudItem xs="12" sm="6" md="4">
 			<DashboardCard Title="Mine Beskeder" Description="Chat med andre forældre"
 				Icon="@Icons.Material.Filled.Chat" Href="/chat" ButtonText="Gå til chat"
-				BackgroundColor="JordnaerPalette.PaleBlueBackground" />
+				BackgroundColor="JordnaerPalette.Play" />
 		</MudItem>
 
 		<Feature Name="@FeatureFlags.Posts">
 			<MudItem xs="12" sm="6" md="4">
 				<DashboardCard Title="Seneste Opslag" Description="Se hvad der sker i fællesskabet"
 					Icon="@Icons.Material.Filled.Feed" Href="/posts" ButtonText="Se opslag"
-					BackgroundColor="JordnaerPalette.BeigeBackground" />
+					BackgroundColor="JordnaerPalette.Care" />
 			</MudItem>
 		</Feature>
 
 		<MudItem xs="12" sm="6" md="4">
 			<DashboardCard Title="Min Profil" Description="Redigér din profil og børn"
 				Icon="@Icons.Material.Filled.Person" Href="/profile" ButtonText="Redigér profil"
-				BackgroundColor="JordnaerPalette.BeigeBackground60" />
+				BackgroundColor="JordnaerPalette.CareLight" />
 		</MudItem>
 
 		<MudItem xs="12" sm="6" md="4">
 			<DashboardCard Title="Opret Gruppe" Description="Start din egen gruppe"
 				Icon="@Icons.Material.Filled.GroupAdd" Href="/groups/create" ButtonText="Opret gruppe"
-				BackgroundColor="JordnaerPalette.PaleBlueBackground40" />
+				BackgroundColor="JordnaerPalette.PlayLight" />
 		</MudItem>
 	</MudGrid>
 
@@ -54,29 +54,29 @@
 
 	@* Tips Section *@
 	<MudPaper Elevation="0" Class="pa-8"
-		Style="@($"{JordnaerPalette.WarmWhite.ToBackgroundColor()}; border-radius: 16px;")">
+		Style="@($"{JordnaerPalette.CareLight.ToBackgroundColor()}; border-radius: 16px;")">
 		<MudStack Spacing="4">
-			<MudText Typo="Typo.h5" Class="font-open-sans-bold" Style="@JordnaerPalette.GreenBackground.ToTextColor()">
+			<MudText Typo="Typo.h5" Class="font-open-sans-bold" Style="@JordnaerPalette.Calm.ToTextColor()">
 				Tips til at komme i gang
 			</MudText>
 			<MudStack Row Class="align-center">
 				<MudIcon Icon="@Icons.Material.Filled.CheckCircle"
-					Style="@JordnaerPalette.GreenBackground.ToTextColor()" />
-				<MudText Class="font-open-sans-light" Style="@JordnaerPalette.BlueBody.ToTextColor()">
+					Style="@JordnaerPalette.Calm.ToTextColor()" />
+				<MudText Class="font-open-sans-light" Style="@JordnaerPalette.Meeting.ToTextColor()">
 					Færdiggør din profil for at hjælpe andre med at lære dig bedre at kende
 				</MudText>
 			</MudStack>
 			<MudStack Row Class="align-center">
 				<MudIcon Icon="@Icons.Material.Filled.CheckCircle"
-					Style="@JordnaerPalette.GreenBackground.ToTextColor()" />
-				<MudText Class="font-open-sans-light" Style="@JordnaerPalette.BlueBody.ToTextColor()">
+					Style="@JordnaerPalette.Calm.ToTextColor()" />
+				<MudText Class="font-open-sans-light" Style="@JordnaerPalette.Meeting.ToTextColor()">
 					Søg efter familier i dit område og send en besked
 				</MudText>
 			</MudStack>
 			<MudStack Row Class="align-center">
 				<MudIcon Icon="@Icons.Material.Filled.CheckCircle"
-					Style="@JordnaerPalette.GreenBackground.ToTextColor()" />
-				<MudText Class="font-open-sans-light" Style="@JordnaerPalette.BlueBody.ToTextColor()">
+					Style="@JordnaerPalette.Calm.ToTextColor()" />
+				<MudText Class="font-open-sans-light" Style="@JordnaerPalette.Meeting.ToTextColor()">
 					Deltag i eller opret en gruppe der matcher din families interesser
 				</MudText>
 			</MudStack>

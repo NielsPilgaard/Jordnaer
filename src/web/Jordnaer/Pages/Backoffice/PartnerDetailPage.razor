@@ -37,7 +37,7 @@ else
         <MudPaper Class="pa-6 mb-8" Elevation="2">
             <MudStack Row AlignItems="AlignItems.Center" Justify="Justify.SpaceBetween" Class="mb-4">
                 <MudText Typo="Typo.h5" Class="font-open-sans-bold"
-                         Style="@JordnaerPalette.YellowBackground.ToTextColor()">
+                         Style="@JordnaerPalette.Meeting.ToTextColor()">
                     Partner Information
                 </MudText>
                 <MudStack Row Spacing="2">
@@ -348,7 +348,7 @@ else
         {
             <MudPaper Class="pa-6 mb-8" Elevation="2">
                 <MudText Typo="Typo.h5" Class="mb-4 font-open-sans-bold"
-                         Style="@JordnaerPalette.YellowBackground.ToTextColor()">
+                         Style="@JordnaerPalette.Meeting.ToTextColor()">
                     Afventende Ændringer
                 </MudText>
 
@@ -385,7 +385,7 @@ else
                             </MudItem>
                             <MudItem xs="12" md="6">
                                 <MudStack Spacing="2">
-                                    <MudText Typo="Typo.subtitle2" Style="color: #ff9800;">Afventer godkendelse</MudText>
+                                    <MudText Typo="Typo.subtitle2" Color="Color.Warning">Afventer godkendelse</MudText>
                                     <div style="max-width: 300px;">
                                         <AdCard Link="@(_partner.PendingAdLink ?? _partner.AdLink ?? _partner.PendingPartnerPageLink ?? _partner.PartnerPageLink)"
                                             ImagePath="@_partner.PendingAdImageUrl"
@@ -418,7 +418,7 @@ else
                             <MudItem xs="12" md="6">
                                 <MudStack Spacing="2">
                                     <MudStack Row AlignItems="AlignItems.Center" Spacing="1">
-                                        <MudText Typo="Typo.subtitle2" Style="color: #ff9800;">Afventer godkendelse</MudText>
+                                        <MudText Typo="Typo.subtitle2" Color="Color.Warning">Afventer godkendelse</MudText>
                                         @if (HasPendingTextChanges())
                                         {
                                             <MudTooltip Text="@GetPendingChangesText()">
@@ -474,7 +474,7 @@ else
         @* Current Assets Section *@
         <MudPaper Class="pa-6 mb-8" Elevation="2">
             <MudText Typo="Typo.h5" Class="mb-4 font-open-sans-bold"
-                     Style="@JordnaerPalette.YellowBackground.ToTextColor()">
+                     Style="@JordnaerPalette.Meeting.ToTextColor()">
                 Nuværende Billeder
             </MudText>
 

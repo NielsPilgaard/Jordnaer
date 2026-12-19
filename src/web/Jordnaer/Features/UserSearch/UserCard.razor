@@ -16,7 +16,7 @@
                 }
                 else
                 {
-                    <MudAvatar Size="Size.Large" Color="Color.Primary" Style="width: 80px; height: 80px; font-size: 2rem;">
+                    <MudAvatar Size="Size.Large" Class="initials-avatar" Style="width: 80px; height: 80px; font-size: 2rem;">
                         @User.DisplayName?.FirstOrDefault()
                     </MudAvatar>
                 }
@@ -27,7 +27,7 @@
                     </MudText>
                     @if (!string.IsNullOrEmpty(User.UserName))
                     {
-                        <MudText Typo="Typo.body2" Style="overflow: hidden; text-overflow: ellipsis; color: #5B9BD5;">
+                        <MudText Typo="Typo.body2" Style="overflow: hidden; text-overflow: ellipsis; color: var(--color-moede);">
                             @("@" + User.UserName)
                         </MudText>
                     }                    @{
@@ -36,8 +36,8 @@
                     @if (!string.IsNullOrEmpty(location))
                     {
                         <div class="d-flex align-center gap-1 mt-1">
-                            <MudIcon Icon="@Icons.Material.Filled.Place" Size="Size.Small" Style="color: #5B9BD5;" />
-                            <MudText Typo="Typo.body2" Style="overflow: hidden; text-overflow: ellipsis; color: #5B9BD5;">
+                            <MudIcon Icon="@Icons.Material.Filled.Place" Size="Size.Small" Style="color: var(--color-moede);" />
+                            <MudText Typo="Typo.body2" Style="overflow: hidden; text-overflow: ellipsis; color: var(--color-moede);">
                                 @location
                             </MudText>
                         </div>
