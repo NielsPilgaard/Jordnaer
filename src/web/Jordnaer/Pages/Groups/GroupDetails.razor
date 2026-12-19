@@ -249,8 +249,20 @@
                 }
 
                 <MudPaper Elevation="3" Class="overflow-hidden" Style="max-height: 500px; overflow-y: auto;">
-                    <GroupMemberListComponent CurrentUserIsAdmin="_currentUserIsAdmin" GroupMembers="_groupMembers"
-                        GroupName="@GroupName" />
+                    <AuthorizeView>
+                        <Authorized>
+                            <GroupMemberListComponent CurrentUserIsAdmin="_currentUserIsAdmin" GroupMembers="_groupMembers"
+                                GroupName="@GroupName" />
+                        </Authorized>
+                        <NotAuthorized>
+                            <div class="pa-4">
+                                <MudText Typo="Typo.h6" Class="mb-2">Medlemmer</MudText>
+                                <MudLink Color="Color.Info" Href="@($"/Account/Login?returnUrl={Uri.EscapeDataString($"/groups/{Uri.EscapeDataString(GroupName)}")}")">
+                                    Log ind for at se medlemmerne
+                                </MudLink>
+                            </div>
+                        </NotAuthorized>
+                    </AuthorizeView>
                 </MudPaper>
             </MudStack>
         </MudItem>
@@ -374,8 +386,6 @@
         _currentUser = await ProfileCache.GetProfileAsync();
         if (_currentUser is null)
         {
-            _groupMembers = await GroupService.GetGroupMembersWithRolesByPredicateAsync(x => x.GroupId == _group.Id &&
-                                                                                                    x.MembershipStatus == MembershipStatus.Active);
             _isLoading = false;
             return;
         }

@@ -28,15 +28,12 @@ public static class UserProfileExtensions
             Id = userProfile.Id,
             FirstName = userProfile.FirstName,
             LastName = userProfile.LastName,
-            Address = userProfile.Address,
             ChildProfiles = userProfile.ChildProfiles
                 .Select(childProfile => childProfile.ToChildProfileDto())
                 .ToList(),
             City = userProfile.City,
-            DateOfBirth = userProfile.DateOfBirth,
             Description = userProfile.Description,
             Categories = userProfile.Categories,
-            PhoneNumber = userProfile.PhoneNumber,
             ZipCode = userProfile.ZipCode,
             ProfilePictureUrl = userProfile.ProfilePictureUrl,
             CreatedUtc = userProfile.CreatedUtc,

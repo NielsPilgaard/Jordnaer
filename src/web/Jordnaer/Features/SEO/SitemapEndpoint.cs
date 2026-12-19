@@ -13,7 +13,7 @@ public static class SitemapEndpoint
 
 	private static readonly string[] StaticPaths =
 	[
-		"/", "/groups/discover", "/posts", "/posts/search", "/users", "/about", "/partnere", "/Account/Register"
+		"/", "/groups/discover", "/posts", "/posts/search", "/about", "/partnere", "/Account/Register"
 	];
 
 	public static void MapSitemap(this IEndpointRouteBuilder endpoints) =>

@@ -87,7 +87,6 @@ public class UserSearchService(
 										   FirstName = child.FirstName,
 										   LastName = child.LastName,
 										   Gender = child.Gender,
-										   DateOfBirth = child.DateOfBirth,
 										   Age = child.Age
 									   }).ToList()
 								   })

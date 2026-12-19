@@ -10,10 +10,6 @@ public class ProfileDto
 
 	public string? UserName { get; set; }
 
-	public string? PhoneNumber { get; set; }
-
-	public string? Address { get; set; }
-
 	public int? ZipCode { get; set; }
 
 	public string? City { get; set; }
@@ -23,8 +19,6 @@ public class ProfileDto
 	public List<Category> Categories { get; set; } = [];
 
 	public List<ChildProfileDto> ChildProfiles { get; set; } = [];
-
-	public DateTime? DateOfBirth { get; set; }
 
 	public string ProfilePictureUrl { get; set; } = null!;
 
