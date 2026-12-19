@@ -198,6 +198,7 @@
         if (result.Succeeded)
         {
             Logger.LogInformation("User created an account using {Name} provider.", _externalLoginInfo!.LoginProvider);
+            JordnaerMetrics.RegistrationsCounter.Add(1);
 
             var userProfile = _externalLoginInfo!.Principal.ToUserProfile(user.Id);
 
@@ -226,20 +227,21 @@
 
             var callbackUrl = NavigationManager.GetUriWithQueryParameters(
             NavigationManager.ToAbsoluteUri("Account/ConfirmEmail").AbsoluteUri,
-            new Dictionary<string, object?> { ["userId"] = user.Id, ["code"] = code });
+            new Dictionary<string, object?> { ["userId"] = user.Id, ["code"] = code, ["returnUrl"] = ReturnUrl });
 
             await EmailSender.SendConfirmationLinkAsync(user, Input.Email, callbackUrl);
 
             // If account confirmation is required, we need to show the link if we don't have a real email sender
             if (UserManager.Options.SignIn.RequireConfirmedAccount)
             {
-                RedirectManager.RedirectTo("Account/RegisterConfirmation", queryParameters: new() { ["email"] = Input.Email });
+                RedirectManager.RedirectTo("Account/RegisterConfirmation", queryParameters: new() { ["email"] = Input.Email, ["returnUrl"] = ReturnUrl });
             }
 
             JordnaerMetrics.ExternalLoginCounter.Add(1, new KeyValuePair<string, object?>("provider",
             _externalLoginInfo.LoginProvider));
 
             await SignInManager.SignInAsync(user, isPersistent: false, _externalLoginInfo.LoginProvider);
+            JordnaerMetrics.FirstLoginCounter.Add(1);
 
             // Redirect new external users to profile completion
             if (!string.IsNullOrWhiteSpace(ReturnUrl))

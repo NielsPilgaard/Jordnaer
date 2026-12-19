@@ -3,8 +3,6 @@
 @using Jordnaer.Features.GroupPosts
 @using Jordnaer.Features.Map
 
-@attribute [Sitemap]
-
 @inherits CancellableComponent
 
 @inject GroupService GroupService
@@ -76,6 +74,15 @@
                     }
                 </div>
             </Authorized>
+            <NotAuthorized>
+                @if (_group is not null)
+                {
+                    <MudButton Href="@RegisterUrl" Variant="Variant.Filled" Color="Color.Tertiary"
+                        StartIcon="@Icons.Material.Filled.GroupAdd">
+                        Bliv medlem
+                    </MudButton>
+                }
+            </NotAuthorized>
         </AuthorizeView>
     </div>
 
@@ -275,7 +282,18 @@
                     <MudPaper Class="pa-8 d-flex flex-column align-center justify-center dashed-border">
                         <MudIcon Icon="@Icons.Material.Filled.Lock" Size="Size.Large" Color="Color.Info" Class="mb-2" />
                         <MudText Typo="Typo.h6" Color="Color.Info">Lukket Gruppe</MudText>
-                        <MudText Color="Color.Info">Du skal være medlem for at se opslag i denne gruppe.</MudText>
+                        <MudText Color="Color.Info" Align="Align.Center">Du skal være medlem for at se opslag i denne gruppe.</MudText>
+                        <AuthorizeView>
+                            <NotAuthorized>
+                                <MudText Color="Color.Info" Align="Align.Center" Class="mt-2">
+                                    Opret en gratis konto, og anmod om at blive medlem.
+                                </MudText>
+                                <MudButton Href="@RegisterUrl" Variant="Variant.Filled" Color="Color.Tertiary" Class="mt-4">
+                                    Opret konto
+                                </MudButton>
+                                <MudLink Href="@LoginUrl" Class="mt-3 text-center">Har du allerede en konto? Log ind</MudLink>
+                            </NotAuthorized>
+                        </AuthorizeView>
                     </MudPaper>
                 }
             </MudStack>
@@ -294,6 +312,10 @@
     public required string GroupName { get; set; }
 
     private string _loadedGroupName = "";
+
+    private string EncodedReturnUrl => Uri.EscapeDataString($"/groups/{Uri.EscapeDataString(GroupName)}");
+    private string RegisterUrl => $"/Account/Register?returnUrl={EncodedReturnUrl}";
+    private string LoginUrl => $"/Account/Login?returnUrl={EncodedReturnUrl}";
 
     private string _groupNotFoundMessage => $"Vi fandt ingen gruppe ved navn {GroupName}, beklager!";
 

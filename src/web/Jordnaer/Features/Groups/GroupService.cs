@@ -313,6 +313,7 @@ public class GroupService(
 		}
 
 		var wasPending = membership.MembershipStatus == MembershipStatus.PendingApprovalFromGroup;
+		var wasActive = membership.MembershipStatus == MembershipStatus.Active;
 		var newStatus = membershipDto.MembershipStatus;
 
 		membership.OwnershipLevel = membershipDto.OwnershipLevel;
@@ -330,6 +331,11 @@ public class GroupService(
 		{
 			return logger.LogAndReturnErrorResult(exception,
 				"Det lykkedes ikke at opdatere medlemskabet. Prøv igen senere.");
+		}
+
+		if (!wasActive && newStatus == MembershipStatus.Active)
+		{
+			JordnaerMetrics.GroupJoinsCounter.Add(1);
 		}
 
 		// Send in-app notifications for approval/rejection

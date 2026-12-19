@@ -54,6 +54,7 @@
         }
         else
         {
+            var wasAlreadyConfirmed = user.EmailConfirmed;
             var code = Encoding.UTF8.GetString(WebEncoders.Base64UrlDecode(Code));
             var result = await UserManager.ConfirmEmailAsync(user, code);
             if (result.Succeeded)
@@ -61,6 +62,11 @@
                 _statusMessage = new AlertMessage("Tak fordi du bekræftede din email, du bliver nu logget ind.");
 
                 await SignInManager.SignInAsync(user, isPersistent: true);
+
+                if (!wasAlreadyConfirmed)
+                {
+                    JordnaerMetrics.FirstLoginCounter.Add(1);
+                }
 
                 // Check if profile is complete and redirect accordingly
                 var profileCheckResult = await ProfileService.IsProfileCompleteAsync(user.Id);

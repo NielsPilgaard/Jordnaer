@@ -17,10 +17,12 @@ using Jordnaer.Features.HjemGroups;
 using Jordnaer.Features.Images;
 using Jordnaer.Features.Membership;
 using Jordnaer.Features.GroupPosts;
+using Jordnaer.Features.Metrics;
 using Jordnaer.Features.Notifications;
 using Jordnaer.Features.Partners;
 using Jordnaer.Features.Posts;
 using Jordnaer.Features.PostSearch;
+using Jordnaer.Features.SEO;
 using Jordnaer.Features.Sharing;
 using Jordnaer.Features.Map;
 using Jordnaer.Features.Profile;
@@ -30,9 +32,6 @@ using Jordnaer.Shared;
 using Microsoft.Extensions.Diagnostics.HealthChecks;
 using Microsoft.FeatureManagement;
 using Serilog;
-using Sidio.Sitemap.AspNetCore;
-using Sidio.Sitemap.Blazor;
-using Sidio.Sitemap.Core.Services;
 using System.Text.Json.Serialization;
 
 Log.Logger = new LoggerConfiguration()
@@ -126,9 +125,7 @@ builder.AddOpenTelemetry();
 builder.Services.AddScoped<UserSearchResultCache>();
 builder.Services.AddScoped<GroupSearchResultCache>();
 
-builder.Services
-	   .AddHttpContextAccessor()
-	   .AddDefaultSitemapServices<HttpContextBaseUrlProvider>();
+builder.Services.AddHttpContextAccessor();
 
 builder.Services.AddRazorPages();
 
@@ -178,7 +175,9 @@ app.MapObservabilityEndpoints();
 app.MapHub<ChatHub>("/hubs/chat");
 app.MapHub<NotificationHub>("/hubs/notifications");
 
-app.UseSitemap();
+app.MapSitemap();
+
+app.Lifetime.ApplicationStarted.Register(JordnaerMetrics.InitializeFunnelCounters);
 
 try
 {

@@ -1,5 +1,6 @@
 using Jordnaer.Database;
 using Jordnaer.Features.Authentication;
+using Jordnaer.Features.Metrics;
 using Jordnaer.Shared;
 using MassTransit;
 using Microsoft.EntityFrameworkCore;
@@ -88,6 +89,8 @@ public sealed class ProfileService(
 											  .FirstOrDefaultAsync(user => user.Id == currentUser.Id,
 																   cancellationToken);
 
+		var wasComplete = IsComplete(currentUserProfile);
+
 		if (currentUserProfile is null)
 		{
 			currentUserProfile = updatedUserProfile.Map();
@@ -100,6 +103,11 @@ public sealed class ProfileService(
 		}
 
 		await context.SaveChangesAsync(cancellationToken);
+
+		if (!wasComplete && IsComplete(currentUserProfile))
+		{
+			JordnaerMetrics.ProfilesCompletedCounter.Add(1);
+		}
 
 		await publishEndpoint.Publish(
 			new InvalidateCacheTags { Tags = [$"profile:{currentUser.Id}"] },
@@ -171,18 +179,7 @@ public sealed class ProfileService(
 										.AsNoTracking()
 										.FirstOrDefaultAsync(user => user.Id == userId, cancellationToken);
 
-			if (profile is null)
-			{
-				return new Success<bool>(false);
-			}
-
-			// Basic completeness check
-			var isComplete = !string.IsNullOrWhiteSpace(profile.FirstName) &&
-				   !string.IsNullOrWhiteSpace(profile.LastName) &&
-				   profile.Location is not null &&
-				   (profile.ZipCode.HasValue || !string.IsNullOrWhiteSpace(profile.Address));
-
-			return new Success<bool>(isComplete);
+			return new Success<bool>(IsComplete(profile));
 		}
 		catch (Exception ex)
 		{
@@ -190,6 +187,13 @@ public sealed class ProfileService(
 			return new Error<string>($"Error when checking Profile completeness");
 		}
 	}
+
+	internal static bool IsComplete(UserProfile? profile) =>
+		profile is not null &&
+		!string.IsNullOrWhiteSpace(profile.FirstName) &&
+		!string.IsNullOrWhiteSpace(profile.LastName) &&
+		profile.Location is not null &&
+		(profile.ZipCode.HasValue || !string.IsNullOrWhiteSpace(profile.Address));
 
 	public async Task<OneOf<Success<string>, Error<string>>> GenerateUniqueUsernameAsync(string firstName, string lastName, CancellationToken cancellationToken = default)
 	{

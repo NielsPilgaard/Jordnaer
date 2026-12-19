@@ -31,6 +31,17 @@ internal static class JordnaerMetrics
 	internal static readonly Counter<int> LogoutCounter =
 		Meter.CreateCounter<int>("jordnaer_auth_logout_total");
 
+	internal static readonly Counter<int> VisitsCounter =
+		Meter.CreateCounter<int>("jordnaer_visits_total");
+	internal static readonly Counter<int> RegistrationsCounter =
+		Meter.CreateCounter<int>("jordnaer_auth_registrations_total");
+	internal static readonly Counter<int> ProfilesCompletedCounter =
+		Meter.CreateCounter<int>("jordnaer_profile_completed_total");
+	internal static readonly Counter<int> GroupMembershipRequestsCounter =
+		Meter.CreateCounter<int>("jordnaer_group_membership_requests_total");
+	internal static readonly Counter<int> GroupJoinsCounter =
+		Meter.CreateCounter<int>("jordnaer_group_joins_total");
+
 	internal static readonly Counter<int> GroupsCreatedCounter =
 		Meter.CreateCounter<int>("jordnaer_groups_created_total");
 
@@ -44,6 +55,23 @@ internal static class JordnaerMetrics
 		Meter.CreateCounter<int>("jordnaer_post_searches_total");
 	internal static readonly Counter<int> PostsCreatedCounter =
 		Meter.CreateCounter<int>("jordnaer_post_created_total");
+
+	/// <summary>
+	/// Reports zero for the signup funnel, so Prometheus' increase() also sees the first event after a restart.
+	/// </summary>
+	internal static void InitializeFunnelCounters()
+	{
+		Counter<int>[] counters =
+		[
+			VisitsCounter, RegistrationsCounter, FirstLoginCounter, ProfilesCompletedCounter,
+			GroupMembershipRequestsCounter, GroupJoinsCounter, ChatStartedSentCounter, PostsCreatedCounter
+		];
+
+		foreach (var counter in counters)
+		{
+			counter.Add(0);
+		}
+	}
 
 	internal static readonly Counter<int> AdViewCounter =
 		Meter.CreateCounter<int>("jordnaer_ad_views_total");

@@ -4,6 +4,7 @@ using Jordnaer.Database;
 using Jordnaer.Extensions;
 using Jordnaer.Features.Authentication;
 using Jordnaer.Features.Email;
+using Jordnaer.Features.Metrics;
 using Jordnaer.Features.Notifications;
 using Jordnaer.Shared;
 using Jordnaer.Shared.Notifications;
@@ -92,6 +93,7 @@ public class MembershipService(CurrentUser currentUser,
 					existingMembership.LastUpdatedUtc = DateTime.UtcNow;
 					existingMembership.UserInitiatedMembership = true;
 					await context.SaveChangesAsync(cancellationToken);
+					JordnaerMetrics.GroupMembershipRequestsCounter.Add(1);
 
 					// Send in-app notifications to group admins (includes email if enabled in preferences)
 					await NotifyAdminsOfMembershipRequestAsync(context, group, cancellationToken);
@@ -115,6 +117,7 @@ public class MembershipService(CurrentUser currentUser,
 			});
 
 			await context.SaveChangesAsync(cancellationToken);
+			JordnaerMetrics.GroupMembershipRequestsCounter.Add(1);
 
 			// Send in-app notifications to group admins (includes email if enabled in preferences)
 			await NotifyAdminsOfMembershipRequestAsync(context, group, cancellationToken);
@@ -285,6 +288,7 @@ public class MembershipService(CurrentUser currentUser,
 			membership.LastUpdatedUtc = DateTime.UtcNow;
 
 			await context.SaveChangesAsync(cancellationToken);
+			JordnaerMetrics.GroupJoinsCounter.Add(1);
 
 			// Clear the invitation notification
 			if (currentUser.Id is not null)
@@ -613,6 +617,7 @@ public class MembershipService(CurrentUser currentUser,
 			invite.AcceptedAtUtc = DateTime.UtcNow;
 
 			await context.SaveChangesAsync(cancellationToken);
+			JordnaerMetrics.GroupJoinsCounter.Add(1);
 
 			return new Success();
 		}
