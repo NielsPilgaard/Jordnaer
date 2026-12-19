@@ -20,9 +20,9 @@
             <MudText Typo="Typo.h6"><b>@Child.DisplayName</b></MudText>
 
             <div class="d-flex flex-wrap gap-3 mt-1 mb-2">
-                @if (Child.DateOfBirth is not null)
+                @if (Child.Age is not null)
                 {
-                    <div class="d-flex align-center gap-1" title="@Child.DateOfBirth.Value.ToString("d")">
+                    <div class="d-flex align-center gap-1">
                         <MudIcon Icon="@Icons.Material.Filled.Cake" Size="Size.Small" Color="Color.Default" />
                         <MudText Typo="Typo.body2">@Child.Age år</MudText>
                     </div>

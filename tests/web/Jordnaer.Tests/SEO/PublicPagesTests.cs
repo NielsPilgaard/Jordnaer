@@ -46,7 +46,7 @@ public class PublicPagesTests(JordnaerWebApplicationFactory factory)
 		var sitemap = await client.GetStringAsync("/sitemap.xml");
 
 		sitemap.Should().Contain($"{GroupPath(group)}</loc>").And.Contain("/groups/discover</loc>");
-		sitemap.Should().NotContain("{").And.NotContain("/Account/Manage");
+		sitemap.Should().NotContain("{").And.NotContain("/Account/Manage").And.NotContain("/users</loc>");
 	}
 
 	[Theory]

@@ -52,7 +52,7 @@
                 <div class="mb-3">
                     <MudText Typo="Typo.body2" Style="font-weight: 500;" Class="mb-2">Børn</MudText>
                     <div class="d-flex flex-wrap gap-2">
-                        @foreach (var child in User.Children.OrderBy(c => c.DateOfBirth))
+                        @foreach (var child in User.Children.OrderByDescending(c => c.Age))
                         {
                             <MudChip T="string" Size="Size.Small" Variant="Variant.Filled" Color="Color.Info">
                                 @child.FirstName

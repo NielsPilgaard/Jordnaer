@@ -5,6 +5,11 @@
 @inject IProfileCache ProfileCache
 
 <MudLoading @bind-Loading="_isLoading" Darken Overlap>
+    @if (_requiresLogin)
+    {
+        <RedirectToLogin />
+        return;
+    }
     @if (_profile is null && _isLoading is false)
     {
         <NotFoundComponent Message="Ingen person med det navn fundet." />
@@ -63,12 +68,16 @@
 @code {
     private ProfileDto? _profile;
     private bool _isLoading = true;
+    private bool _requiresLogin = false;
     private bool _disableOpenChatButton = true;
     private readonly List<UserSlim> _userIds = [];
     private string? _currentUserId;
 
     [Parameter]
     public required string UserName { get; set; }
+
+    [CascadingParameter]
+    private Task<AuthenticationState> AuthenticationState { get; set; } = null!;
 
     protected override async Task OnInitializedAsync()
     {
@@ -84,6 +93,14 @@
                     UserName = _profile.UserName
                 });
         }, notFound => { });
+
+        // Not [Authorize], because this route also catches mistyped URLs, which should be a 404 and not a login page
+        if (_profile is not null && (await AuthenticationState).User.Identity?.IsAuthenticated is not true)
+        {
+            _profile = null;
+            _requiresLogin = true;
+            return;
+        }
 
         var currentUserProfile = await ProfileCache.GetProfileAsync();
         if (currentUserProfile is not null)

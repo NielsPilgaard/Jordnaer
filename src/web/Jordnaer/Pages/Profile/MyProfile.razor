@@ -26,7 +26,7 @@
                 StartIcon="@Icons.Material.Filled.KeyboardArrowLeft" EndIcon="@Icons.Material.Filled.Person"
                 Style="@($"{JordnaerPalette.BlueBody.ToTextColor()}; border-color: {JordnaerPalette.BlueBody}")">
                 @(_userProfile.UserName is null
-                                ? "Sæt et brugernavn for at gøre din profil offentlig"
+                                ? "Sæt et brugernavn for at gøre din profil synlig for andre brugere"
                                 : "Se hvordan andre ser din profil")
             </MudButton>
         </div>
