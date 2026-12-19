@@ -7,6 +7,7 @@ using Microsoft.AspNetCore.Authentication.Google;
 using Microsoft.AspNetCore.Authentication.MicrosoftAccount;
 using Microsoft.AspNetCore.Components.Authorization;
 using Microsoft.AspNetCore.Identity;
+using Microsoft.AspNetCore.WebUtilities;
 using Serilog;
 
 namespace Jordnaer.Extensions;
@@ -22,11 +23,50 @@ public static class AuthenticationExtensions
 
 			logger.LogInformation("User cancelled {Provider} login", provider);
 
-			context.Response.Redirect("/Account/Login");
+			// SameSite=Strict cookies are not sent when the redirect chain starts at the provider's site
+			context.Response.Cookies.Append(
+				IdentityRedirectManager.StatusCookieName,
+				$"Login med {provider} blev afbrudt.",
+				new CookieOptions
+				{
+					SameSite = SameSiteMode.Lax,
+					HttpOnly = true,
+					IsEssential = true,
+					Secure = context.Request.IsHttps,
+					MaxAge = TimeSpan.FromSeconds(5)
+				});
+
+			context.Response.Redirect(GetCancelledLoginRedirectUrl(context.Properties?.RedirectUri));
 			context.HandleResponse();
 		}
 
 		return Task.CompletedTask;
+	}
+
+	/// <summary>
+	/// Returns the page the user started from: account management when linking a login, otherwise the login page.
+	/// </summary>
+	private static string GetCancelledLoginRedirectUrl(string? callbackUrl)
+	{
+		const string loginPath = "/Account/Login";
+		const string manageLoginsPath = "/Account/Manage/ExternalLogins";
+
+		var queryStart = callbackUrl?.IndexOf('?') ?? -1;
+		if (callbackUrl is null || queryStart < 0)
+		{
+			return loginPath;
+		}
+
+		if (callbackUrl[..queryStart].EndsWith(manageLoginsPath, StringComparison.OrdinalIgnoreCase))
+		{
+			return manageLoginsPath;
+		}
+
+		var returnUrl = QueryHelpers.ParseQuery(callbackUrl[queryStart..])["ReturnUrl"].ToString();
+
+		return string.IsNullOrEmpty(returnUrl)
+			? loginPath
+			: QueryHelpers.AddQueryString(loginPath, "ReturnUrl", returnUrl);
 	}
 
 	public static WebApplicationBuilder AddAuthentication(this WebApplicationBuilder builder)
