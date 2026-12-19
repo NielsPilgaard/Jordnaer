@@ -10,7 +10,8 @@ purpose: 'Index of the adoption tasks and the rules they share.'
 
 ## TL;DR
 
-Visitors find little activity and no reason to come back. Do the tasks in order; only 05 depends on an earlier one.
+Visitors find little activity and no reason to come back. Do the tasks in order, except 07 and 08:
+do those first, because 01 and 06 reuse their colors and cards.
 
 | # | Task | Why | Depends on |
 |---|---|---|---|
@@ -20,6 +21,8 @@ Visitors find little activity and no reason to come back. Do the tasks in order;
 | 04 | [Nearby alerts](04-nearby-alerts.md) | Turns an empty search into a signup | - |
 | 05 | [Local email digest](05-local-email-digest.md) | Brings members back | 04 (02 adds events) |
 | 06 | [Local pages](06-local-pages.md) | Search traffic for "legegruppe + by" | Better after 02 |
+| 07 | [New color palette](07-color-palette.md) | The site looks dull and buttons are hard to read | - |
+| 08 | [Group and profile pages](08-group-and-profile-pages.md) | Where parents decide to join or write | 07 |
 
 ## Scope rules
 
