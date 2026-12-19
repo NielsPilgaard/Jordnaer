@@ -14,7 +14,6 @@
 @inject IDbContextFactory<JordnaerDbContext> DbContextFactory
 @inject IMembershipService MembershipService
 
-@attribute [Sitemap]
 
 <MetadataComponent Title="Opret en ny konto" />
 
@@ -115,7 +114,7 @@
             <hr class="account-divider" />
 
             <nav class="account-nav-links" aria-label="Konto muligheder">
-                <a href="/Account/Login" class="account-link text-center">
+                <a href="@LoginUrl" class="account-link text-center">
                     Log ind med eksisterende konto
                 </a>
             </nav>
@@ -153,6 +152,10 @@
 
     [SupplyParameterFromQuery]
     private string? ReturnUrl { get; set; }
+
+    private string LoginUrl => string.IsNullOrWhiteSpace(ReturnUrl)
+    ? "/Account/Login"
+    : $"/Account/Login?returnUrl={Uri.EscapeDataString(ReturnUrl)}";
 
     [SupplyParameterFromQuery]
     private string? InviteToken { get; set; }
@@ -219,6 +222,7 @@
         }
 
         Logger.LogInformation("User created a new account with password.");
+        JordnaerMetrics.RegistrationsCounter.Add(1);
 
         var userId = await UserManager.GetUserIdAsync(user);
 

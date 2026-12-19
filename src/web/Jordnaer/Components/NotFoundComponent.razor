@@ -11,9 +11,26 @@
     [Parameter]
     public string? Message { get; set; }
 
+    [CascadingParameter]
+    private HttpContext? HttpContext { get; set; }
+
     private string _message = string.Empty;
 
     private const string _defaultMessage = "Beklager, men vi kunne ikke finde den side du leder efter.";
+
+    protected override void OnInitialized()
+    {
+        // Only set while prerendering, so crawlers don't index missing pages.
+        // Blazor sends an empty body if the status is already 404 while rendering, so set it as the response starts.
+        if (HttpContext is { Response.HasStarted: false } httpContext)
+        {
+            httpContext.Response.OnStarting(() =>
+            {
+                httpContext.Response.StatusCode = StatusCodes.Status404NotFound;
+                return Task.CompletedTask;
+            });
+        }
+    }
 
     protected override void OnParametersSet()
     {

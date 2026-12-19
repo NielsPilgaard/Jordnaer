@@ -4,7 +4,6 @@
 @inject ILogger<Login> Logger
 @inject IdentityRedirectManager RedirectManager
 
-@attribute [Sitemap]
 
 <div class="account-container">
     <div class="account-paper">
@@ -38,7 +37,7 @@
             <nav class="account-nav-links" aria-label="Konto muligheder">
                 <a href="/Account/ForgotPassword" class="account-link">Glemt din adgangskode?</a>
                 <a href="/Account/ResendEmailConfirmation" class="account-link">Gensend emailbekræftelse</a>
-                <a href="/Account/Register" class="account-button-secondary"
+                <a href="@RegisterUrl" class="account-button-secondary"
                     style="text-decoration: none; display: inline-block; text-align: center;">
                     Opret ny konto
                 </a>
@@ -62,6 +61,10 @@
 
     [SupplyParameterFromQuery]
     private string? ReturnUrl { get; set; }
+
+    private string RegisterUrl => string.IsNullOrWhiteSpace(ReturnUrl)
+    ? "/Account/Register"
+    : $"/Account/Register?returnUrl={Uri.EscapeDataString(ReturnUrl)}";
 
     private string RedirectUrlAfterLogin => string.IsNullOrEmpty(ReturnUrl)
     ? "/"
