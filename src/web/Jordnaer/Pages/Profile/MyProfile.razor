@@ -24,7 +24,7 @@
             <MudButton Disabled="@(_userProfile.UserName is null)" Href="@($"/{_userProfile.UserName}")"
                 Size="Size.Large" Color="Color.Info" Variant="Variant.Outlined"
                 StartIcon="@Icons.Material.Filled.KeyboardArrowLeft" EndIcon="@Icons.Material.Filled.Person"
-                Style="@($"{JordnaerPalette.BlueBody.ToTextColor()}; border-color: {JordnaerPalette.BlueBody}")">
+                Style="@($"{JordnaerPalette.Meeting.ToTextColor()}; border-color: {JordnaerPalette.Meeting}")">
                 @(_userProfile.UserName is null
                                 ? "Sæt et brugernavn for at gøre din profil synlig for andre brugere"
                                 : "Se hvordan andre ser din profil")
@@ -37,7 +37,7 @@
             @* Profile Picture & Basic Info *@
             <MudPaper Elevation="3" Class="pa-6 mb-4">
                 <MudText Typo="Typo.h4" Class="mb-6"
-                    Style="@($"color: {JordnaerPalette.RedHeader}; font-family: 'Cherry Bomb One', cursive; letter-spacing: 0.11em;")">
+                    Style="@($"color: {JordnaerPalette.Accent}; font-family: 'Cherry Bomb One', cursive; letter-spacing: 0.11em;")">
                     Grundlæggende Info
                 </MudText>
 
@@ -72,7 +72,7 @@
             @* Location Section *@
             <MudPaper Elevation="3" Class="pa-6 mb-4">
                 <MudText Typo="Typo.h4" Class="mb-6"
-                    Style="@($"color: {JordnaerPalette.BlueBody}; font-family: 'Cherry Bomb One', cursive; letter-spacing: 0.11em;")">
+                    Style="@($"color: {JordnaerPalette.Meeting}; font-family: 'Cherry Bomb One', cursive; letter-spacing: 0.11em;")">
                     Lokation
                 </MudText>
 
@@ -126,7 +126,7 @@
             @* Interests & Description Section *@
             <MudPaper Elevation="3" Class="pa-6 mb-4">
                 <MudText Typo="Typo.h4" Class="mb-6"
-                    Style="@($"color: {JordnaerPalette.RedHeader}; font-family: 'Cherry Bomb One', cursive; letter-spacing: 0.11em;")">
+                    Style="@($"color: {JordnaerPalette.Accent}; font-family: 'Cherry Bomb One', cursive; letter-spacing: 0.11em;")">
                     Interesser
                 </MudText>
 
@@ -148,7 +148,7 @@
             <div class="d-flex justify-center mb-6">
                 <MudButton Size="Size.Large" StartIcon="@Icons.Material.Filled.Save" ButtonType="ButtonType.Submit"
                     Variant="Variant.Filled"
-                    Style="@($"min-width: 300px; height: 48px; background-color: {JordnaerPalette.GreenBackground}; color: white;")">
+                    Style="@($"min-width: 300px; height: 48px; background-color: {JordnaerPalette.Calm}; color: white;")">
                     Gem ændringer
                 </MudButton>
             </div>
@@ -158,7 +158,7 @@
             @* Children Section *@
             <MudPaper Elevation="3" Class="pa-6 mb-6">
                 <MudText Typo="Typo.h4" Class="mb-6"
-                    Style="@($"color: {JordnaerPalette.BlueBody}; font-family: 'Cherry Bomb One', cursive; letter-spacing: 0.11em;")">
+                    Style="@($"color: {JordnaerPalette.Meeting}; font-family: 'Cherry Bomb One', cursive; letter-spacing: 0.11em;")">
                     Børn
                 </MudText>
                 <EditChildProfileTabs @bind-Parent="_userProfile" @ref="_editChildProfileTabsComponent">
@@ -169,7 +169,7 @@
             <div class="d-flex justify-center mb-6">
                 <MudButton Size="Size.Large" StartIcon="@Icons.Material.Filled.Save" ButtonType="ButtonType.Submit"
                     Variant="Variant.Filled"
-                    Style="@($"min-width: 300px; height: 48px; background-color: {JordnaerPalette.GreenBackground}; color: white;")">
+                    Style="@($"min-width: 300px; height: 48px; background-color: {JordnaerPalette.Calm}; color: white;")">
                     Gem ændringer
                 </MudButton>
             </div>

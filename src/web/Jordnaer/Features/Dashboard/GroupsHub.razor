@@ -11,7 +11,7 @@
 
     @* Page Header *@
     <MudText Typo="Typo.h3" Class="mb-6 text-center font-cherry-bomb-one"
-        Style="@($"color: {JordnaerPalette.RedHeader};")">
+        Style="@($"color: {JordnaerPalette.Accent};")">
         Find grupper
     </MudText>
 
@@ -44,9 +44,9 @@
                 @onclick="@(() => Navigation.NavigateTo("/groups/discover"))">
                 <MudCardContent Class="d-flex flex-column align-center justify-center" Style="min-height: 250px;">
                     <MudIcon Icon="@Icons.Material.Filled.Search"
-                        Style="@($"font-size: 4rem; color: {JordnaerPalette.BlueBody}; margin-bottom: 1rem;")" />
+                        Style="@($"font-size: 4rem; color: {JordnaerPalette.Meeting}; margin-bottom: 1rem;")" />
 
-                    <MudText Typo="Typo.h5" Class="mb-3 text-center" Style="@($"color: {JordnaerPalette.BlueBody};")">
+                    <MudText Typo="Typo.h5" Class="mb-3 text-center" Style="@($"color: {JordnaerPalette.Meeting};")">
                         Opdag Grupper
                     </MudText>
 
@@ -55,7 +55,7 @@
                     </MudText>
 
                     <MudButton Variant="Variant.Filled" Href="/groups/discover"
-                        Style="@($"background-color: {JordnaerPalette.BlueBody}; color: white;")"
+                        Style="@($"background-color: {JordnaerPalette.Meeting}; color: white;")"
                         EndIcon="@Icons.Material.Filled.ArrowForward">
                         Udforsk
                     </MudButton>
@@ -70,10 +70,10 @@
                 @onclick="@(() => Navigation.NavigateTo("/groups/my-groups"))">
                 <MudCardContent Class="d-flex flex-column align-center justify-center" Style="min-height: 250px;">
                     <MudIcon Icon="@Icons.Material.Filled.Groups"
-                        Style="@($"font-size: 4rem; color: {JordnaerPalette.GreenBackground}; margin-bottom: 1rem;")" />
+                        Style="@($"font-size: 4rem; color: {JordnaerPalette.Calm}; margin-bottom: 1rem;")" />
 
                     <MudText Typo="Typo.h5" Class="mb-3 text-center"
-                        Style="@($"color: {JordnaerPalette.GreenBackground};")">
+                        Style="@($"color: {JordnaerPalette.Calm};")">
                         Mine Grupper
                     </MudText>
 
@@ -82,7 +82,7 @@
                     </MudText>
 
                     <MudButton Variant="Variant.Filled" Href="/groups/my-groups"
-                        Style="@($"background-color: {JordnaerPalette.GreenBackground}; color: white;")"
+                        Style="@($"background-color: {JordnaerPalette.Calm}; color: white;")"
                         EndIcon="@Icons.Material.Filled.ArrowForward">
                         Se Mine
                     </MudButton>
@@ -97,7 +97,7 @@
     @if (_recentGroups.Count is not 0)
     {
         <MudPaper Elevation="2" Class="pa-6">
-            <MudText Typo="Typo.h5" Class="mb-4" Style="@($"color: {JordnaerPalette.RedHeader};")">
+            <MudText Typo="Typo.h5" Class="mb-4" Style="@($"color: {JordnaerPalette.Accent};")">
                 Seneste Grupper
             </MudText>
 
@@ -110,7 +110,7 @@
                             <div class="d-flex align-center" style="flex: 1; min-width: 0;">
                                 @* Group Avatar *@
                                 <MudAvatar Size="Size.Medium" Class="mr-3"
-                                    Style="@($"background-color: {JordnaerPalette.BlueBody};")">
+                                    Style="@($"background-color: {JordnaerPalette.Meeting};")">
                                     @if (!string.IsNullOrEmpty(group.ProfilePictureUrl))
                                     {
                                         <MudImage Src="@group.ProfilePictureUrl" Alt="@group.Name" />
@@ -138,7 +138,7 @@
 
                             @* Action Icon *@
                             <MudIcon Icon="@Icons.Material.Filled.ChevronRight"
-                                Style="@($"color: {JordnaerPalette.BlueBody};")" />
+                                Style="@($"color: {JordnaerPalette.Meeting};")" />
                         </div>
                     </MudListItem>
                     <MudDivider />

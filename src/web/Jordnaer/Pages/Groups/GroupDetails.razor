@@ -45,7 +45,7 @@
                             ChatName="@($"{GroupName} & {_currentUser?.DisplayName}")" />
 
                         <MudButton Disabled="_hasPendingMembershipRequest || _isMember" Variant="Variant.Filled"
-                            Color="Color.Tertiary" OnClick="RequestMembership" StartIcon="@Icons.Material.Filled.GroupAdd">
+                            Color="Color.Primary" OnClick="RequestMembership" StartIcon="@Icons.Material.Filled.GroupAdd">
                             Anmod om Medlemskab
                         </MudButton>
                     }
@@ -62,7 +62,7 @@
                     {
                         <MudButton OnClick="OpenInviteDialog"
                                    Variant="Variant.Filled"
-                                   Color="Color.Success"
+                                   Color="Color.Primary"
                                    StartIcon="@Icons.Material.Filled.PersonAdd">
                             Invitér Medlem
                         </MudButton>
@@ -77,7 +77,7 @@
             <NotAuthorized>
                 @if (_group is not null)
                 {
-                    <MudButton Href="@RegisterUrl" Variant="Variant.Filled" Color="Color.Tertiary"
+                    <MudButton Href="@RegisterUrl" Variant="Variant.Filled" Color="Color.Primary"
                         StartIcon="@Icons.Material.Filled.GroupAdd">
                         Bliv medlem
                     </MudButton>
@@ -116,7 +116,7 @@
                 <div class="d-flex gap-2">
                     <MudButton OnClick="AcceptInvite"
                               Variant="Variant.Filled"
-                              Color="Color.Secondary"
+                              Color="Color.Primary"
                               StartIcon="@Icons.Material.Filled.Check"
                               Size="Size.Small"
                               Disabled="_processingInvite">
@@ -179,7 +179,7 @@
                         @* State 2: Zip code only - show map at zip code center for everyone *@
                         <div class="d-flex align-center mb-3">
                             <MudIcon Icon="@Icons.Material.Filled.LocationOn" Size="Size.Small" Class="mr-2"
-                                Style="@($"color: {JordnaerPalette.BlueBody};")" />
+                                Style="@($"color: {JordnaerPalette.Meeting};")" />
                             <MudText Typo="Typo.body1">
                                 @FormatLocation(_group.City, _group.ZipCode)
                             </MudText>
@@ -199,7 +199,7 @@
                             @* Member view: Show full address and exact location *@
                             <div class="d-flex align-center mb-3">
                                 <MudIcon Icon="@Icons.Material.Filled.LocationOn" Size="Size.Small" Class="mr-2"
-                                    Style="@($"color: {JordnaerPalette.BlueBody};")" />
+                                    Style="@($"color: {JordnaerPalette.Meeting};")" />
                                 <MudText Typo="Typo.body1">@_group.Address</MudText>
                             </div>
                             @if (_group.Latitude.HasValue && _group.Longitude.HasValue)
@@ -219,7 +219,7 @@
                             @* Non-member view: Show only zip code area *@
                             <div class="d-flex align-center mb-3">
                                 <MudIcon Icon="@Icons.Material.Filled.LocationOn" Size="Size.Small" Class="mr-2"
-                                    Style="@($"color: {JordnaerPalette.BlueBody};")" />
+                                    Style="@($"color: {JordnaerPalette.Meeting};")" />
                                 <MudText Typo="Typo.body1">
                                     @FormatLocation(_group.City, _group.ZipCode)
                                 </MudText>
@@ -300,7 +300,7 @@
                                 <MudText Color="Color.Info" Align="Align.Center" Class="mt-2">
                                     Opret en gratis konto, og anmod om at blive medlem.
                                 </MudText>
-                                <MudButton Href="@RegisterUrl" Variant="Variant.Filled" Color="Color.Tertiary" Class="mt-4">
+                                <MudButton Href="@RegisterUrl" Variant="Variant.Filled" Color="Color.Primary" Class="mt-4">
                                     Opret konto
                                 </MudButton>
                                 <MudLink Href="@LoginUrl" Class="mt-3 text-center">Har du allerede en konto? Log ind</MudLink>

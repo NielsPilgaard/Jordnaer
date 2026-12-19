@@ -1,6 +1,6 @@
 .hero-navbar-underline .mud-nav-link .mud-nav-link-text {
     white-space: nowrap;
-    border-bottom: 2px solid #dbab45;
+    border-bottom: 2px solid var(--color-glaede);
 }
 
 .hero-section-top {

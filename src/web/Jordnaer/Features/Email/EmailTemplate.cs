@@ -1,4 +1,6 @@
 using System.Net;
+using Jordnaer.Extensions;
+using Jordnaer.Features.Theme;
 using Jordnaer.Shared.Validation;
 
 namespace Jordnaer.Features.Email;
@@ -46,7 +48,7 @@ public static class EmailTemplate
 
 			                    <!-- Body content -->
 			                    <tr>
-			                        <td style="padding: 20px 40px 30px; color: #41556b; font-size: 16px; line-height: 1.6; font-family: 'Open Sans', Arial, sans-serif;">
+			                        <td style="padding: 20px 40px 30px; color: {JordnaerPalette.Meeting.ToHex()}; font-size: 16px; line-height: 1.6; font-family: 'Open Sans', Arial, sans-serif;">
 			                            {bodyContent}
 			                        </td>
 			                    </tr>
@@ -55,7 +57,7 @@ public static class EmailTemplate
 			                    <tr>
 			                        <td style="padding: 20px 40px; background-color: #f9f9f9; border-radius: 0 0 8px 8px; color: #666666; font-size: 14px; line-height: 1.5; font-family: 'Open Sans', Arial, sans-serif;">
 			                            <p style="margin: 0;">Venlig hilsen,<br>{FooterSignature}</p>
-			                            <p style="margin: 10px 0 0; font-size: 12px; color: #999999;">Denne email blev sendt fra Mini Møder</p>
+			                            <p style="margin: 10px 0 0; font-size: 12px; color: #666666;">Denne email blev sendt fra Mini Møder</p>
 			                        </td>
 			                    </tr>
 			                </table>
@@ -73,7 +75,7 @@ public static class EmailTemplate
 	/// <param name="href">The raw URL the button should link to (will be HTML-encoded for the href attribute)</param>
 	public static string Button(string href, string text, string? backgroundColor = null)
 	{
-		var bgColor = HexColorAttribute.IsValidHexColor(backgroundColor) ? backgroundColor : "#dbab45";
+		var bgColor = HexColorAttribute.IsValidHexColor(backgroundColor) ? backgroundColor : JordnaerPalette.Calm.ToHex();
 		var encodedText = WebUtility.HtmlEncode(text);
 		var encodedHref = WebUtility.HtmlEncode(href);
 		return $"""

@@ -12,7 +12,7 @@
         }
         else
         {
-            <MudAvatar Size="Size.Medium" Color="Color.Primary">
+            <MudAvatar Size="Size.Medium" Class="initials-avatar">
                 <MudIcon Icon="@GetIconForType(Notification.Type)" />
             </MudAvatar>
         }
@@ -27,7 +27,7 @@
                     @Notification.Description
                 </div>
             }
-            <MudText Typo="Typo.caption" Color="Color.Tertiary" Style="font-size: 0.7rem;">
+            <MudText Typo="Typo.caption" Color="Color.Secondary" Style="font-size: 0.7rem;">
                 @Notification.CreatedUtc.Humanize(utcDate: true, dateToCompareAgainst: DateTime.UtcNow, culture: DanishCulture)
             </MudText>
         </div>

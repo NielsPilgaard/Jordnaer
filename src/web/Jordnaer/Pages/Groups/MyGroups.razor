@@ -22,7 +22,7 @@
             <BackButton Href="/groups" />
 
             <MudButton Href="/groups/create" Variant="Variant.Filled"
-                Style="@($"background-color: {JordnaerPalette.GreenBackground}; color: white;")"
+                Style="@($"background-color: {JordnaerPalette.Calm}; color: white;")"
                 StartIcon="@Icons.Material.Filled.Add">
                 Opret Gruppe
             </MudButton>
@@ -32,8 +32,7 @@
         <MudPaper Elevation="2" Class="mb-4">
 
             <MudTabs Elevation="0" Rounded ApplyEffectsToContainer PanelClass="pa-6"
-                Class="my-groups-tabs"
-                Style="@($"--mud-palette-primary: {JordnaerPalette.GreenBackground};")">
+                Class="my-groups-tabs">
 
                 @* Groups I Own *@
                 <MudTabPanel Text="Grupper Jeg Ejer" Icon="@Icons.Material.Filled.Star">

@@ -5,17 +5,16 @@
 
 :root {
     /* Brand Colors */
-    --color-glaede: #dbab45;      /* Joy - primary yellow-orange */
-    --color-ro: #878e64;          /* Calm - secondary green */
-    --color-moede: #41556b;       /* Meeting - body text blue */
-    --color-moede-red: #673417;   /* Meeting - small text/quotes red-brown */
-    --color-omsorg: #cfc1a6;      /* Care - light beige background */
-    --color-leg: #a9c0cf;         /* Play - light blue background */
+    --color-glaede: #F5B335;      /* Joy - surfaces and highlights, never text */
+    --color-ro: #2F7D5B;          /* Calm - main buttons and links */
+    --color-moede: #22384F;       /* Meeting - body text navy */
+    --color-moede-red: #A93A21;   /* Accent - headings and quotes */
+    --color-omsorg: #FFF1D2;      /* Care - light surface */
+    --color-leg: #7CC4E8;         /* Play - light blue surface */
 
     /* Active State Colors */
-    --color-active: rgba(33, 150, 243, 1);
-    --color-active-bg: rgba(33, 150, 243, 0.12);
-    --color-active-bg-hover: rgba(33, 150, 243, 0.18);
+    --color-active-bg: color-mix(in srgb, var(--color-leg) 30%, transparent);
+    --color-active-bg-hover: color-mix(in srgb, var(--color-leg) 45%, transparent);
 
     /* Typography */
     --font-heading: 'Cherry Bomb One', cursive, Arial, sans-serif;
@@ -53,7 +52,7 @@ h1:focus {
 }
 
 #blazor-error-ui {
-    background-color: #dbab45;
+    background-color: var(--color-glaede);
     bottom: 0;
     box-shadow: 0 -1px 2px rgba(0, 0, 0, 0.2);
     display: none;
@@ -192,6 +191,11 @@ body, p {
     color: var(--color-moede);
 }
 
+/* Text inside a button keeps the button's text color */
+.mud-button-root p {
+    color: inherit;
+}
+
 /* Subheadings with Open Sans Light */
 .subheading {
     font-family: var(--font-body);
@@ -216,13 +220,6 @@ body, p {
    ======================================== */
 
 /* Opt-in Cherry Bomb headings with colors - includes lowercase for design guide compliance */
-.heading-yellow {
-    font-family: var(--font-heading);
-    letter-spacing: var(--tracking-heading);
-    color: var(--color-glaede);
-    text-transform: lowercase;
-}
-
 .heading-green {
     font-family: var(--font-heading);
     letter-spacing: var(--tracking-heading);
@@ -235,6 +232,12 @@ body, p {
     letter-spacing: var(--tracking-heading);
     color: var(--color-moede);
     text-transform: lowercase;
+}
+
+/* Avatars that show initials instead of a picture */
+.mud-avatar.initials-avatar {
+    background-color: var(--color-glaede);
+    color: var(--color-moede);
 }
 
 /* Background color utilities */
@@ -261,7 +264,7 @@ body, p {
 /* Background with text color for headings */
 .bg-heading-yellow {
     background-color: var(--color-glaede);
-    color: white;
+    color: var(--color-moede);
     padding: 8px 16px;
     border-radius: 4px;
 }
@@ -298,11 +301,11 @@ body, p {
 }
 
 .notification-item.unread {
-    background-color: rgba(65, 85, 107, 0.05);
+    background-color: color-mix(in srgb, var(--color-moede) 5%, transparent);
 }
 
 .notification-item.unread:hover {
-    background-color: rgba(65, 85, 107, 0.12);
+    background-color: color-mix(in srgb, var(--color-moede) 12%, transparent);
 }
 
 /* ========================================
@@ -363,11 +366,11 @@ body, p {
 }
 
 .mobile-menu-button:hover {
-    background-color: rgba(65, 85, 107, 0.05);
+    background-color: color-mix(in srgb, var(--color-moede) 5%, transparent);
 }
 
 .mobile-menu-button:focus-within {
-    outline: 2px solid #41556b;
+    outline: 2px solid var(--color-moede);
     outline-offset: 2px;
 }
 
@@ -378,14 +381,14 @@ body, p {
     left: 0;
     background-color: #FFFFFF;
     border-radius: 8px;
-    box-shadow: 0 8px 16px rgba(65, 85, 107, 0.2);
+    box-shadow: 0 8px 16px color-mix(in srgb, var(--color-moede) 20%, transparent);
     opacity: 0;
     visibility: hidden;
     transform: translateY(-10px);
     transition: all 0.25s ease-in-out;
     z-index: 1000;
     min-width: 200px;
-    border: 1px solid rgba(65, 85, 107, 0.15);
+    border: 1px solid color-mix(in srgb, var(--color-moede) 15%, transparent);
 }
 
 /* Show dropdown when checkbox is checked */
@@ -404,7 +407,7 @@ body, p {
     font-size: 1rem;
     text-decoration: none;
     transition: background-color 0.2s ease-in-out;
-    border-bottom: 1px solid rgba(65, 85, 107, 0.1);
+    border-bottom: 1px solid color-mix(in srgb, var(--color-moede) 10%, transparent);
     min-height: 44px;
 }
 
@@ -413,13 +416,13 @@ body, p {
 }
 
 .mobile-menu-item:hover {
-    background-color: rgba(65, 85, 107, 0.05);
+    background-color: color-mix(in srgb, var(--color-moede) 5%, transparent);
 }
 
 .mobile-menu-item:focus {
-    outline: 2px solid #41556b;
+    outline: 2px solid var(--color-moede);
     outline-offset: -2px;
-    background-color: rgba(65, 85, 107, 0.05);
+    background-color: color-mix(in srgb, var(--color-moede) 5%, transparent);
 }
 
 .mobile-menu-item.active {
@@ -470,7 +473,7 @@ body, p {
 }
 
 .profile-menu-button:hover {
-    background-color: rgba(65, 85, 107, 0.05);
+    background-color: color-mix(in srgb, var(--color-moede) 5%, transparent);
 }
 
 /* Dropdown menu - hidden by default */
@@ -480,14 +483,14 @@ body, p {
     right: 0;
     background-color: #FFFFFF;
     border-radius: 8px;
-    box-shadow: 0 8px 16px rgba(65, 85, 107, 0.2);
+    box-shadow: 0 8px 16px color-mix(in srgb, var(--color-moede) 20%, transparent);
     opacity: 0;
     visibility: hidden;
     transform: translateY(-10px);
     transition: all 0.25s ease-in-out;
     z-index: 1000;
     min-width: 220px;
-    border: 1px solid rgba(65, 85, 107, 0.15);
+    border: 1px solid color-mix(in srgb, var(--color-moede) 15%, transparent);
 }
 
 /* Show dropdown when checkbox is checked */
@@ -506,7 +509,7 @@ body, p {
     font-size: 1rem;
     text-decoration: none;
     transition: background-color 0.2s ease-in-out;
-    border-bottom: 1px solid rgba(65, 85, 107, 0.1);
+    border-bottom: 1px solid color-mix(in srgb, var(--color-moede) 10%, transparent);
     min-height: 44px;
 }
 
@@ -515,13 +518,13 @@ body, p {
 }
 
 .profile-menu-item:hover {
-    background-color: rgba(65, 85, 107, 0.05);
+    background-color: color-mix(in srgb, var(--color-moede) 5%, transparent);
 }
 
 .profile-menu-item:focus {
-    outline: 2px solid #41556b;
+    outline: 2px solid var(--color-moede);
     outline-offset: -2px;
-    background-color: rgba(65, 85, 107, 0.05);
+    background-color: color-mix(in srgb, var(--color-moede) 5%, transparent);
 }
 
 .profile-menu-item.active {
