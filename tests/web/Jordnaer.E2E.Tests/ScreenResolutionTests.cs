@@ -9,6 +9,7 @@ namespace Jordnaer.E2E.Tests;
 [Category(nameof(TestCategory.UI))]
 [Category(nameof(TestCategory.SkipInCi))]
 [Parallelizable(ParallelScope.All)]
+[FixtureLifeCycle(LifeCycle.InstancePerTestCase)]
 public class ScreenResolutionTests : BrowserTest
 {
 	[Test]
