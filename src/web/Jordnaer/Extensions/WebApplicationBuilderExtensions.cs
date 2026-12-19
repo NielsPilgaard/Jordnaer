@@ -173,7 +173,10 @@ public static class WebApplicationBuilderExtensions
 
 		builder.Services.AddDbContextFactory<JordnaerDbContext>(
 				   optionsBuilder => optionsBuilder
-					   .UseSqlServer(connectionString, sqlOptions => sqlOptions.UseNetTopologySuite())
+					   .UseSqlServer(connectionString, sqlOptions => sqlOptions
+						   .UseNetTopologySuite()
+						   // EF Core 11 defaults to 160 (SQL Server 2022), which an older Azure SQL database may not use
+						   .UseCompatibilityLevel(150))
 					   .UseExceptionProcessor());
 
 		builder.Services.AddHealthChecks().AddSqlServer(connectionString);
