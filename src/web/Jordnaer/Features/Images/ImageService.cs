@@ -1,9 +1,6 @@
 using Azure.Storage.Blobs;
 using Azure.Storage.Blobs.Models;
 using Jordnaer.Extensions;
-using SixLabors.ImageSharp;
-using SixLabors.ImageSharp.Formats.Webp;
-using SixLabors.ImageSharp.Processing;
 
 namespace Jordnaer.Features.Images;
 
@@ -49,8 +46,6 @@ public interface IImageService
 		CancellationToken cancellationToken = default);
 
 	Task<Stream?> GetImageStreamFromUrlAsync(string url, CancellationToken cancellationToken = default);
-
-	Task<Stream> ResizeImageAsync(Stream imageAsStream, CancellationToken cancellationToken = default);
 }
 
 public class ImageService(
@@ -112,29 +107,5 @@ public class ImageService(
 		}
 
 		return await response.Content.ReadAsStreamAsync(cancellationToken);
-	}
-
-	[Obsolete("Should probably not be used in this form, it worsens the image quality." +
-			  "We should enforce a 1x1 pixel ratio instead, so we can scale up and down.")]
-	public async Task<Stream> ResizeImageAsync(Stream imageAsStream, CancellationToken cancellationToken = default)
-	{
-		using var image = await Image.LoadAsync(imageAsStream, cancellationToken);
-
-		if (image.Height > 800)
-		{
-			// 0 maintains aspect ratio
-			const int width = 0;
-			const int height = 200;
-			image.Mutate(img => img.Resize(width, height));
-		}
-
-		var outputStream = new MemoryStream();
-
-		await image.SaveAsync(outputStream, new WebpEncoder(), cancellationToken);
-
-		// Allow the stream to be read again
-		outputStream.Position = 0;
-
-		return outputStream;
 	}
 }

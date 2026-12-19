@@ -6,6 +6,7 @@ using NUnit.Framework;
 namespace Jordnaer.E2E.Tests;
 
 [Parallelizable(ParallelScope.All)]
+[FixtureLifeCycle(LifeCycle.InstancePerTestCase)]
 [TestFixture]
 [Category(nameof(TestCategory.UI))]
 public class TopBarTests : BrowserTest
