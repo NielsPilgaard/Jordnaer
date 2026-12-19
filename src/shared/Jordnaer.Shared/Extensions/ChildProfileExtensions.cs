@@ -22,7 +22,6 @@ public static class ChildProfileExtensions
             LastName = childProfile.LastName,
             Gender = childProfile.Gender,
             ProfilePictureUrl = childProfile.ProfilePictureUrl,
-            DateOfBirth = childProfile.DateOfBirth,
             Description = childProfile.Description,
             Age = childProfile.Age
         };

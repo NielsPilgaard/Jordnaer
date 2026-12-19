@@ -205,7 +205,7 @@ public class UserSearchServiceTests
 		result.TotalCount.Should().Be(1);
 		result.Users.Should()
 			.ContainSingle(user => user.Children.Any(child =>
-				DateTime.UtcNow.Year - child.DateOfBirth.GetValueOrDefault().Year >= filter.MinimumChildAge));
+				child.Age >= filter.MinimumChildAge));
 	}
 
 	[Fact]
@@ -233,7 +233,7 @@ public class UserSearchServiceTests
 		result.Users
 			.Should()
 			.ContainSingle(user => user.Children.Any(child =>
-				DateTime.UtcNow.Year - child.DateOfBirth.GetValueOrDefault().Year <= filter.MaximumChildAge));
+				child.Age <= filter.MaximumChildAge));
 	}
 
 	[Fact]

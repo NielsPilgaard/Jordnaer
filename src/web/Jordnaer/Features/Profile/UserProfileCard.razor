@@ -33,9 +33,9 @@
 						</div>
 					}
 
-					@if (Profile.DateOfBirth is not null)
+					@if (Profile.Age is not null)
 					{
-						<div class="d-flex align-center gap-1" title="@Profile.DateOfBirth.Value.ToString("d")">
+						<div class="d-flex align-center gap-1">
 							<MudIcon Icon="@Icons.Material.Filled.Cake" Color="Color.Default" Size="Size.Small" />
 							<MudText Typo="Typo.body1">@Profile.Age år</MudText>
 						</div>

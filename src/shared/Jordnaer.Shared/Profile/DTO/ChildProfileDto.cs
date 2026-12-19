@@ -8,8 +8,6 @@ public class ChildProfileDto
 
     public Gender Gender { get; set; }
 
-    public DateTime? DateOfBirth { get; set; }
-
     public string? Description { get; set; }
 
     public string ProfilePictureUrl { get; set; } = ProfileConstants.Default_Profile_Picture;
