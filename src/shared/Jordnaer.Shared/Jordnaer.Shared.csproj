@@ -7,10 +7,10 @@
 
     <ItemGroup>
         <PackageReference Include="JetBrains.Annotations" Version="2025.2.4" />
-        <PackageReference Include="Microsoft.EntityFrameworkCore.Abstractions" Version="10.0.2" />
-        <PackageReference Include="Microsoft.Extensions.Hosting" Version="10.0.2" />
-        <PackageReference Include="Microsoft.Extensions.Options.ConfigurationExtensions" Version="10.0.2" />
-        <PackageReference Include="Microsoft.Extensions.Options.DataAnnotations" Version="10.0.2" />
+        <PackageReference Include="Microsoft.EntityFrameworkCore.Abstractions" Version="10.0.16" />
+        <PackageReference Include="Microsoft.Extensions.Hosting" Version="10.0.16" />
+        <PackageReference Include="Microsoft.Extensions.Options.ConfigurationExtensions" Version="10.0.16" />
+        <PackageReference Include="Microsoft.Extensions.Options.DataAnnotations" Version="10.0.16" />
         <PackageReference Include="Microsoft.Extensions.Http.Resilience" Version="10.2.0" />
         <PackageReference Include="NetEscapades.EnumGenerators" Version="1.0.0-beta12" />
         <PackageReference Include="NetTopologySuite" Version="2.6.0" />
