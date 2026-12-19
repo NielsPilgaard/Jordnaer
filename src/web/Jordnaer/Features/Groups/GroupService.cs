@@ -313,6 +313,7 @@ public class GroupService(
 		}
 
 		var wasPending = membership.MembershipStatus == MembershipStatus.PendingApprovalFromGroup;
+		var wasActive = membership.MembershipStatus == MembershipStatus.Active;
 		var newStatus = membershipDto.MembershipStatus;
 
 		membership.OwnershipLevel = membershipDto.OwnershipLevel;
@@ -332,7 +333,7 @@ public class GroupService(
 				"Det lykkedes ikke at opdatere medlemskabet. Prøv igen senere.");
 		}
 
-		if (wasPending && newStatus == MembershipStatus.Active)
+		if (!wasActive && newStatus == MembershipStatus.Active)
 		{
 			JordnaerMetrics.GroupJoinsCounter.Add(1);
 		}

@@ -20,10 +20,15 @@
 
     protected override void OnInitialized()
     {
-        // Only set while prerendering, so crawlers don't index missing pages
-        if (HttpContext is { Response.HasStarted: false })
+        // Only set while prerendering, so crawlers don't index missing pages.
+        // Blazor sends an empty body if the status is already 404 while rendering, so set it as the response starts.
+        if (HttpContext is { Response.HasStarted: false } httpContext)
         {
-            HttpContext.Response.StatusCode = StatusCodes.Status404NotFound;
+            httpContext.Response.OnStarting(() =>
+            {
+                httpContext.Response.StatusCode = StatusCodes.Status404NotFound;
+                return Task.CompletedTask;
+            });
         }
     }
 

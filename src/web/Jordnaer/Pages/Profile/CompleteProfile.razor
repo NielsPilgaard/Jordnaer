@@ -271,8 +271,6 @@
             return;
         }
 
-        var isFirstCompletion = _userProfile.Location is null;
-
         // Update profile
         _userProfile.FirstName = _input.FirstName;
         _userProfile.LastName = _input.LastName;
@@ -305,11 +303,6 @@
             Snackbar.Add("Kunne ikke gemme profil. Prøv venligst igen.", Severity.Error);
             _isLoading = false;
             return;
-        }
-
-        if (isFirstCompletion)
-        {
-            JordnaerMetrics.ProfilesCompletedCounter.Add(1);
         }
 
         // Redirect to step 2, passing both ReturnUrl and InviteToken

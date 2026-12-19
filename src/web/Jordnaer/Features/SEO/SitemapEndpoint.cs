@@ -3,6 +3,7 @@ using System.Text;
 using System.Xml.Linq;
 using Jordnaer.Database;
 using Microsoft.EntityFrameworkCore;
+using ZiggyCreatures.Caching.Fusion;
 
 namespace Jordnaer.Features.SEO;
 
@@ -24,6 +25,25 @@ public static class SitemapEndpoint
 	private static async Task<IResult> GetSitemapAsync(
 		HttpRequest request,
 		IDbContextFactory<JordnaerDbContext> contextFactory,
+		IFusionCache fusionCache,
+		CancellationToken cancellationToken)
+	{
+		var paths = await fusionCache.GetOrSetAsync<string[]>(
+			"Sitemap:paths",
+			(_, innerToken) => GetPathsAsync(contextFactory, innerToken),
+			options => options.SetDuration(TimeSpan.FromHours(1)),
+			token: cancellationToken);
+
+		var baseUrl = $"{request.Scheme}://{request.Host}";
+		var urlSet = new XElement(Namespace + "urlset",
+			paths.Select(path => new XElement(Namespace + "url",
+				new XElement(Namespace + "loc", baseUrl + path))));
+
+		return Results.Text($"""<?xml version="1.0" encoding="utf-8"?>{urlSet}""", MediaTypeNames.Application.Xml, Encoding.UTF8);
+	}
+
+	private static async Task<string[]> GetPathsAsync(
+		IDbContextFactory<JordnaerDbContext> contextFactory,
 		CancellationToken cancellationToken)
 	{
 		await using var context = await contextFactory.CreateDbContextAsync(cancellationToken);
@@ -40,15 +60,11 @@ public static class SitemapEndpoint
 								   .Select(post => post.Id)
 								   .ToListAsync(cancellationToken);
 
-		var paths = StaticPaths
-					.Concat(groupNames.Select(name => $"/groups/{Uri.EscapeDataString(name)}"))
-					.Concat(postIds.Select(id => $"/posts/{id}"));
-
-		var baseUrl = $"{request.Scheme}://{request.Host}";
-		var urlSet = new XElement(Namespace + "urlset",
-			paths.Select(path => new XElement(Namespace + "url",
-				new XElement(Namespace + "loc", baseUrl + path))));
-
-		return Results.Text($"""<?xml version="1.0" encoding="utf-8"?>{urlSet}""", MediaTypeNames.Application.Xml, Encoding.UTF8);
+		return
+		[
+			.. StaticPaths,
+			.. groupNames.Select(name => $"/groups/{Uri.EscapeDataString(name)}"),
+			.. postIds.Select(id => $"/posts/{id}")
+		];
 	}
 }

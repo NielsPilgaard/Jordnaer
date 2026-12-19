@@ -41,6 +41,8 @@ public class PublicPagesTests(JordnaerWebApplicationFactory factory)
 		var group = await AddGroupAsync();
 		using var client = factory.CreateClient();
 
+		// The sitemap is cached
+		await factory.Services.GetRequiredService<ZiggyCreatures.Caching.Fusion.IFusionCache>().ClearAsync();
 		var sitemap = await client.GetStringAsync("/sitemap.xml");
 
 		sitemap.Should().Contain($"{GroupPath(group)}</loc>").And.Contain("/groups/discover</loc>");
@@ -51,13 +53,15 @@ public class PublicPagesTests(JordnaerWebApplicationFactory factory)
 	[InlineData("/groups/findes-ikke")]
 	[InlineData("/posts/00000000-0000-0000-0000-000000000001")]
 	[InlineData("/findes-ikke")]
-	public async Task MissingContent_Returns404(string path)
+	public async Task MissingContent_Returns404_WithNotFoundPage(string path)
 	{
 		using var client = factory.CreateClient();
 
 		var response = await client.GetAsync(path);
+		var html = await response.Content.ReadAsStringAsync();
 
 		response.StatusCode.Should().Be(HttpStatusCode.NotFound);
+		html.Should().Contain("Siden blev ikke fundet</h4>");
 	}
 
 	[Fact]

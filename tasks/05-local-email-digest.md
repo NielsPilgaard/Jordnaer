@@ -27,8 +27,9 @@ the matching and settings from [task 04](04-nearby-alerts.md).
 2. Build the content: upcoming events first (when task 02 is live), then groups, posts and number of new families.
    At most five items per section.
 3. Create the email with `EmailContentBuilder` and send it through the existing `SendEmail` consumer.
-4. Send Thursday morning Danish time, so people can plan the weekend. Store `LastSentUtc` per user, so a restart neither
-   skips nor repeats a send.
+4. Send Thursday morning Danish time, so people can plan the weekend. Save one row per user and week, with a
+   unique key and a status (`Claimed`, `Sent`), before sending. After a restart, send only to people without a row. Do not
+   resend `Claimed` rows: a lost digest is better than two copies. Log how many there are.
 5. Add UTM parameters to the links and a `jordnaer_email_digests_sent_total` counter.
 
 ## Done when
