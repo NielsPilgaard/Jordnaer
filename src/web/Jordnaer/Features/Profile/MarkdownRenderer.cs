@@ -20,8 +20,8 @@ public static class MarkdownRenderer
 			return EmptyMarkupString;
 		}
 
-		var sanitizedHtml = Sanitize(markdown);
-		var html = Markdown.ToHtml(sanitizedHtml);
-		return new MarkupString(html);
+		// Sanitize last, as Markdown links can turn into unsafe HTML
+		var html = Markdown.ToHtml(markdown);
+		return new MarkupString(Sanitize(html));
 	}
 }

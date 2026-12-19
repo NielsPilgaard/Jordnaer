@@ -7,6 +7,7 @@ using NUnit.Framework;
 namespace Jordnaer.E2E.Tests.AuthenticatedTests;
 
 [Parallelizable(ParallelScope.All)]
+[FixtureLifeCycle(LifeCycle.InstancePerTestCase)]
 [TestFixture]
 [Category(nameof(TestCategory.UI))]
 [Category(nameof(TestCategory.Authenticated))]
