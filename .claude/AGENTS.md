@@ -4,11 +4,11 @@ Instructions for AI coding agents working on this repository.
 
 ## Project Overview
 
-**Mini Møder** (codebase name: Jordnaer) - Blazor-based social platform helping parents find playgroups, parenting groups, and like-minded connections for their children. Built with ASP.NET Core 10.0 (.NET 10), using Interactive Server Components with SignalR for real-time features.
+**Mini Møder** (codebase name: Jordnaer) - Blazor-based social platform helping parents find playgroups, parenting groups, and like-minded connections for their children. Built with ASP.NET Core 11.0 (.NET 11), using Interactive Server Components with SignalR for real-time features.
 
 - **Frontend**: Blazor Interactive Server, Razor Components, MudBlazor UI framework
-- **Backend**: ASP.NET Core 10.0, feature-based organization
-- **Database**: EF Core 10 with SQL Server
+- **Backend**: ASP.NET Core 11.0, feature-based organization
+- **Database**: EF Core 11 with SQL Server
 - **Real-time**: SignalR hubs for chat and notifications
 - **Messaging**: MassTransit v8.5.7 (pinned - v9+ requires commercial license)
 
