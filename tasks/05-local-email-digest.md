@@ -26,7 +26,9 @@ the matching and settings from [task 04](04-nearby-alerts.md).
 1. Add the frequency and a migration that keeps the choices people have already made.
 2. Build the content: upcoming events first (when task 02 is live), then groups, posts and number of new families.
    At most five items per section.
-3. Create the email with `EmailContentBuilder` and send it through the existing `SendEmail` consumer.
+3. Create the email with `EmailContentBuilder`. Do not send it through the `SendEmail` consumer as it is today: it retries
+   on every exception, also after Azure may have accepted the email. Give the digest a send path that only retries when
+   Azure has clearly rejected the email. Leave the row from step 4 as `Claimed` when the outcome is unknown.
 4. Send Thursday morning Danish time, so people can plan the weekend. Save one row per user and week, with a
    unique key and a status (`Claimed`, `Sent`), before sending. After a restart, send only to people without a row. Do not
    resend `Claimed` rows: a lost digest is better than two copies. Log how many there are.
@@ -36,5 +38,5 @@ the matching and settings from [task 04](04-nearby-alerts.md).
 
 - No email goes out when there is nothing new.
 - Every email has a working one-click unsubscribe link and `List-Unsubscribe` header.
-- Restarting the app during sending does not send anyone two copies.
+- Restarting the app during sending, or an error after Azure accepts the email, does not send anyone two copies.
 - The email is previewable in `/backoffice/emails`.
