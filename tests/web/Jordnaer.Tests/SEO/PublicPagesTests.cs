@@ -1,0 +1,103 @@
+using System.Net;
+using System.Text.RegularExpressions;
+using FluentAssertions;
+using Jordnaer.Database;
+using Jordnaer.Shared;
+using Jordnaer.Tests.Infrastructure;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
+using Xunit;
+using Group = Jordnaer.Shared.Group;
+
+namespace Jordnaer.Tests.SEO;
+
+[Trait("Category", "IntegrationTest")]
+[Collection(nameof(JordnaerWebApplicationFactoryCollection))]
+public class PublicPagesTests(JordnaerWebApplicationFactory factory)
+{
+	private async Task<Group> AddGroupAsync()
+	{
+		var group = new Group
+		{
+			Id = Guid.NewGuid(),
+			Name = $"Legegruppe Århus {Guid.NewGuid():N}",
+			ShortDescription = "Vi leger sammen",
+			CreatedUtc = DateTime.UtcNow
+		};
+
+		var contextFactory = factory.Services.GetRequiredService<IDbContextFactory<JordnaerDbContext>>();
+		await using var context = await contextFactory.CreateDbContextAsync();
+		context.Groups.Add(group);
+		await context.SaveChangesAsync();
+
+		return group;
+	}
+
+	private static string GroupPath(Group group) => $"/groups/{Uri.EscapeDataString(group.Name)}";
+
+	[Fact]
+	public async Task Sitemap_ListsGroups_AndNoRouteTemplatesOrAccountSettings()
+	{
+		var group = await AddGroupAsync();
+		using var client = factory.CreateClient();
+
+		var sitemap = await client.GetStringAsync("/sitemap.xml");
+
+		sitemap.Should().Contain($"{GroupPath(group)}</loc>").And.Contain("/groups/discover</loc>");
+		sitemap.Should().NotContain("{").And.NotContain("/Account/Manage");
+	}
+
+	[Theory]
+	[InlineData("/groups/findes-ikke")]
+	[InlineData("/posts/00000000-0000-0000-0000-000000000001")]
+	[InlineData("/findes-ikke")]
+	public async Task MissingContent_Returns404(string path)
+	{
+		using var client = factory.CreateClient();
+
+		var response = await client.GetAsync(path);
+
+		response.StatusCode.Should().Be(HttpStatusCode.NotFound);
+	}
+
+	[Fact]
+	public async Task GroupPage_HasOneSetOfShareTags_AndSignupLinkBackToGroup()
+	{
+		var group = await AddGroupAsync();
+		using var client = factory.CreateClient();
+
+		var response = await client.GetAsync(GroupPath(group));
+		var html = await response.Content.ReadAsStringAsync();
+
+		response.StatusCode.Should().Be(HttpStatusCode.OK);
+		var titles = Regex.Matches(html, "<meta property=\"og:title\" content=\"([^\"]*)\"");
+		titles.Should().ContainSingle();
+		WebUtility.HtmlDecode(titles[0].Groups[1].Value).Should().Contain(group.Name);
+		html.Should().Contain($"/Account/Register?returnUrl={Uri.EscapeDataString(GroupPath(group))}");
+	}
+
+	[Fact]
+	public async Task DefaultShareImage_Exists()
+	{
+		using var client = factory.CreateClient();
+
+		var html = await client.GetStringAsync("/");
+		var image = Regex.Match(html, "<meta property=\"og:image\" content=\"([^\"]*)\"").Groups[1].Value;
+		var response = await client.GetAsync(new Uri(image).AbsolutePath);
+
+		response.StatusCode.Should().Be(HttpStatusCode.OK);
+	}
+
+	[Fact]
+	public async Task DiscoverPage_LinksToGroups()
+	{
+		var group = await AddGroupAsync();
+		using var client = factory.CreateClient();
+
+		// The unfiltered search is cached
+		await factory.Services.GetRequiredService<ZiggyCreatures.Caching.Fusion.IFusionCache>().ClearAsync();
+		var html = await client.GetStringAsync("/groups/discover");
+
+		html.Should().Contain($"href=\"{GroupPath(group)}\"");
+	}
+}

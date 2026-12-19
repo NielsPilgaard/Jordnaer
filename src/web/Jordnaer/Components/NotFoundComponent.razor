@@ -11,9 +11,21 @@
     [Parameter]
     public string? Message { get; set; }
 
+    [CascadingParameter]
+    private HttpContext? HttpContext { get; set; }
+
     private string _message = string.Empty;
 
     private const string _defaultMessage = "Beklager, men vi kunne ikke finde den side du leder efter.";
+
+    protected override void OnInitialized()
+    {
+        // Only set while prerendering, so crawlers don't index missing pages
+        if (HttpContext is { Response.HasStarted: false })
+        {
+            HttpContext.Response.StatusCode = StatusCodes.Status404NotFound;
+        }
+    }
 
     protected override void OnParametersSet()
     {

@@ -198,6 +198,7 @@
         if (result.Succeeded)
         {
             Logger.LogInformation("User created an account using {Name} provider.", _externalLoginInfo!.LoginProvider);
+            JordnaerMetrics.RegistrationsCounter.Add(1);
 
             var userProfile = _externalLoginInfo!.Principal.ToUserProfile(user.Id);
 
@@ -240,6 +241,7 @@
             _externalLoginInfo.LoginProvider));
 
             await SignInManager.SignInAsync(user, isPersistent: false, _externalLoginInfo.LoginProvider);
+            JordnaerMetrics.FirstLoginCounter.Add(1);
 
             // Redirect new external users to profile completion
             if (!string.IsNullOrWhiteSpace(ReturnUrl))

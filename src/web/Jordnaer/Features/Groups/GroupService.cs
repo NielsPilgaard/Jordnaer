@@ -332,6 +332,11 @@ public class GroupService(
 				"Det lykkedes ikke at opdatere medlemskabet. Prøv igen senere.");
 		}
 
+		if (wasPending && newStatus == MembershipStatus.Active)
+		{
+			JordnaerMetrics.GroupJoinsCounter.Add(1);
+		}
+
 		// Send in-app notifications for approval/rejection
 		if (wasPending)
 		{

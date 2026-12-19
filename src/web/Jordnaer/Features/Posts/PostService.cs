@@ -1,5 +1,6 @@
 ﻿using Jordnaer.Database;
 using Jordnaer.Features.Authentication;
+using Jordnaer.Features.Metrics;
 using Jordnaer.Shared;
 using Microsoft.EntityFrameworkCore;
 using OneOf;
@@ -51,6 +52,8 @@ public class PostService(IDbContextFactory<JordnaerDbContext> contextFactory, Cu
 		context.Posts.Add(post);
 
 		await context.SaveChangesAsync(cancellationToken);
+
+		JordnaerMetrics.PostsCreatedCounter.Add(1);
 
 		return new Success();
 	}

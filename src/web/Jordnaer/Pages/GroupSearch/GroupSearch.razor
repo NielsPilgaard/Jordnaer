@@ -8,7 +8,6 @@
 @inject GroupSearchResultCache Cache
 @inject IHjemGroupProvider HjemGroupProvider
 
-@attribute [Sitemap]
 @implements IDisposable
 
 <MetadataComponent Title="Opdag Grupper" Description="Søg efter grupper" />
@@ -16,6 +15,25 @@
 <MudLoading @bind-Loading="_isSearching" Darken Overlap>
 
     <GroupSearchForm OnFiltersChanged="OnFiltersChanged" @bind-Filter="_filter" Groups="@_searchResult.Groups" AdditionalMarkers="@_hjemMarkers" />
+
+    @if (_searchResult.Groups.Count > 0)
+    {
+        <MudContainer MaxWidth="MaxWidth.Medium" Class="mt-8">
+            <MudText Typo="Typo.h5" HtmlTag="h2" Class="mb-4">Grupper på Mini Møder (@_searchResult.Groups.Count)</MudText>
+            <MudGrid Spacing="3">
+                @foreach (var group in _searchResult.Groups)
+                {
+                    <MudItem @key="group.Id" xs="12" sm="6">
+                        <GroupCard Group="group" />
+                    </MudItem>
+                }
+            </MudGrid>
+        </MudContainer>
+    }
+    else if (!_isSearching)
+    {
+        <MudText Align="Align.Center" Class="mt-8">Ingen grupper matchede din søgning.</MudText>
+    }
 
 </MudLoading>
 

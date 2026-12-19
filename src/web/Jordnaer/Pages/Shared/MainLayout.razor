@@ -21,3 +21,14 @@
 </MudLayout>
 
 <BlazorErrorFooter />
+
+@code {
+    protected override void OnAfterRender(bool firstRender)
+    {
+        // Runs once per interactive page load, which leaves out most crawlers
+        if (firstRender)
+        {
+            JordnaerMetrics.VisitsCounter.Add(1);
+        }
+    }
+}
