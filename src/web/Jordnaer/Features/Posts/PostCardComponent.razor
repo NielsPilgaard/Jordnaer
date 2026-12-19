@@ -8,9 +8,9 @@
 
 <MudCard Class="mb-4 warm-shadow warm-rounded" Elevation="3">
     @* Header Section - Author Info *@
-    <MudCardHeader Style="@($"border-bottom: 1px solid {JordnaerPalette.BeigeBackground}; padding-bottom: 12px;")">
+    <MudCardHeader Style="@($"border-bottom: 1px solid {JordnaerPalette.Care}; padding-bottom: 12px;")">
         <CardHeaderAvatar>
-            <MudAvatar Color="Color.Secondary">
+            <MudAvatar Class="initials-avatar">
                 @if (string.IsNullOrEmpty(PostItem.Author.ProfilePictureUrl))
                 {
                     @GetAvatarInitial()
@@ -22,20 +22,20 @@
             </MudAvatar>
         </CardHeaderAvatar>
         <CardHeaderContent>
-            <MudText Typo="Typo.body1" Style="@($"font-weight: 600; color: {JordnaerPalette.BlueBody};")">
+            <MudText Typo="Typo.body1" Style="@($"font-weight: 600; color: {JordnaerPalette.Meeting};")">
                 <MudLink Underline="Underline.Hover" title="@_title" Href="@($"/{PostItem.Author.UserName}")"
                     Color="Color.Inherit">
                     @PostItem.Author.DisplayName
                 </MudLink>
             </MudText>
-            <MudText Typo="Typo.body2" Style="@($"color: {JordnaerPalette.BlueBody}; opacity: 0.7; cursor: pointer;")"
+            <MudText Typo="Typo.body2" Style="@($"color: {JordnaerPalette.Meeting}; opacity: 0.7; cursor: pointer;")"
                 @onclick="ToggleTimeDisplay"
                 title="@(_showExactTime ? "Klik for at vise relativ tid" : "Klik for at vise præcis tid")">
                 @GetDisplayTime()
             </MudText>
             @if (PostItem.ZipCode is not null && !string.IsNullOrEmpty(PostItem.City))
             {
-                <MudText Typo="Typo.caption" Style="@($"color: {JordnaerPalette.BlueBody}; opacity: 0.6;")">
+                <MudText Typo="Typo.caption" Style="@($"color: {JordnaerPalette.Meeting}; opacity: 0.6;")">
                     📍 @PostItem.ZipCode, @PostItem.City.Sanitize()
                 </MudText>
             }
@@ -74,7 +74,7 @@
     <MudLink Href="@($"/posts/{PostItem.Id}")" Style="text-decoration: none; color: inherit; display: block;" Color="Color.Inherit" Underline="Underline.None">
         <MudCardContent Style="padding: 16px; min-height: 60px;">
             <MudText Typo="Typo.body1"
-                Style="@($"color: {JordnaerPalette.BlueBody}; line-height: 1.6; white-space: pre-wrap; word-wrap: break-word;")">
+                Style="@($"color: {JordnaerPalette.Meeting}; line-height: 1.6; white-space: pre-wrap; word-wrap: break-word;")">
                 @PostItem.Text.SanitizeHtml()
             </MudText>
         </MudCardContent>
@@ -83,7 +83,7 @@
     @* Categories Section *@
     @if (PostItem.Categories.Any())
     {
-        <MudDivider Style="@($"background-color: {JordnaerPalette.BeigeBackground}; opacity: 0.5;")" />
+        <MudDivider Style="@($"background-color: {JordnaerPalette.Care}; opacity: 0.5;")" />
         <MudCardActions Style="padding: 12px 16px;">
             <MudStack Row Spacing="1" Wrap="Wrap.Wrap">
                 @foreach (var (category, index) in PostItem.Categories.Select((c, i) => (c, i)))
@@ -116,9 +116,9 @@
     private static readonly CultureInfo DanishCulture = new("da-DK");
     private static readonly (string bg, string fg)[] CategoryColors =
     [
-        (JordnaerPalette.YellowBackground.Value, JordnaerPalette.White.Value),
-        (JordnaerPalette.GreenBackground.Value, JordnaerPalette.White.Value),
-        (JordnaerPalette.BeigeBackground.Value, JordnaerPalette.BlueBody.Value)
+        (JordnaerPalette.Joy.Value, JordnaerPalette.Meeting.Value),
+        (JordnaerPalette.Calm.Value, JordnaerPalette.White.Value),
+        (JordnaerPalette.Care.Value, JordnaerPalette.Meeting.Value)
     ];
 
     private Uri BaseUri => Navigation.BaseUri.Contains("localhost")

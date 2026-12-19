@@ -50,7 +50,7 @@
                 <MudItem xs="12">
                     <MudCollapse @bind-Expanded="ExpandAdvancedSearch">
                         <MudPaper Elevation="0" Class="pa-4 mt-2"
-                            Style="@($"background-color: {JordnaerPalette.PaleBlueBackground}40; border-radius: 8px;")">
+                            Style="@($"background-color: {JordnaerPalette.PlayLight}; border-radius: 8px;")">
 
                             @* Name search *@
                             <MudTextField @bind-Value="Filter.Name" Label="Søg på navn"
@@ -60,7 +60,7 @@
 
                             @* Children filters section *@
                             <MudText Typo="Typo.subtitle1" Class="mt-5 mb-3"
-                                Style="@($"color: {JordnaerPalette.RedHeader}; font-weight: 500;")">
+                                Style="@($"color: {JordnaerPalette.Accent}; font-weight: 500;")">
                                 <MudIcon Icon="@Icons.Material.Filled.ChildCare" Size="Size.Small" Class="mr-1" />
                                 Børn
                             </MudText>
@@ -95,7 +95,7 @@
                 <MudItem xs="12">
 
                     <MudButtonGroup OverrideStyles="false" Style="width: 100%;">
-                        <MudButton FullWidth Variant="Variant.Filled" Color="Color.Success"
+                        <MudButton FullWidth Variant="Variant.Filled" Color="Color.Primary"
                             ButtonType="ButtonType.Submit" Size="Size.Large"
                             StartIcon="@Icons.Material.Filled.Search">
                             Søg

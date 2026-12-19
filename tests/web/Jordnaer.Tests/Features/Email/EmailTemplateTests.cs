@@ -1,5 +1,7 @@
 using FluentAssertions;
+using Jordnaer.Extensions;
 using Jordnaer.Features.Email;
+using Jordnaer.Features.Theme;
 using Xunit;
 
 namespace Jordnaer.Tests.Features.Email;
@@ -69,7 +71,7 @@ public class EmailTemplateTests
 		var result = EmailTemplate.Button("https://example.com", "Click");
 
 		// Assert
-		result.Should().Contain("background-color: #dbab45");
+		result.Should().Contain($"background-color: {JordnaerPalette.Calm.ToHex()}");
 	}
 
 	[Fact]
@@ -89,7 +91,7 @@ public class EmailTemplateTests
 		var result = EmailTemplate.Button("https://example.com", "Click", backgroundColor: "not-a-color");
 
 		// Assert
-		result.Should().Contain("background-color: #dbab45");
+		result.Should().Contain($"background-color: {JordnaerPalette.Calm.ToHex()}");
 	}
 
 	[Fact]

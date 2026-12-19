@@ -16,22 +16,22 @@
 	@* Desktop Navigation - Icons with Labels *@
 	<div class="topbar-desktop" style="display: flex; gap: 4px;">
 		<MudButton Href="/" StartIcon="@Icons.Material.Filled.Home" Variant="Variant.Text"
-			Class="@GetNavLinkClass("/", useExactMatch: true)" Style="@JordnaerPalette.BlueBody.ToTextColor()">
+			Class="@GetNavLinkClass("/", useExactMatch: true)" Style="@JordnaerPalette.Meeting.ToTextColor()">
 			Hjem
 		</MudButton>
 		<MudButton Href="/users" StartIcon="@Icons.Material.Filled.PersonSearch" Variant="Variant.Text"
-			Class="@GetNavLinkClass("/users")" Style="@JordnaerPalette.BlueBody.ToTextColor()">
+			Class="@GetNavLinkClass("/users")" Style="@JordnaerPalette.Meeting.ToTextColor()">
 			Søg
 		</MudButton>
 
 		<MudButton Href="/groups" StartIcon="@Icons.Material.Filled.Groups" Variant="Variant.Text"
-			Class="@GetNavLinkClass("/groups")" Style="@JordnaerPalette.BlueBody.ToTextColor()">
+			Class="@GetNavLinkClass("/groups")" Style="@JordnaerPalette.Meeting.ToTextColor()">
 			Grupper
 		</MudButton>
 
 		<Feature Name="@FeatureFlags.Posts">
 			<MudButton Href="/posts" StartIcon="@Icons.Material.Filled.Feed" Variant="Variant.Text"
-				Class="@GetNavLinkClass("/posts")" Style="@JordnaerPalette.BlueBody.ToTextColor()">
+				Class="@GetNavLinkClass("/posts")" Style="@JordnaerPalette.Meeting.ToTextColor()">
 				Opslag
 			</MudButton>
 		</Feature>
@@ -41,7 +41,7 @@
 				<MudBadge Content="@_unreadChatCount" Visible="@(_unreadChatCount > 0)" Color="Color.Info" Overlap="true"
 					Class="mx-0" BadgeClass="badge-offset">
 					<MudButton Href="/chat" StartIcon="@Icons.Material.Filled.Chat" Variant="Variant.Text"
-						Class="@GetNavLinkClass("/chat")" Style="@JordnaerPalette.BlueBody.ToTextColor()">
+						Class="@GetNavLinkClass("/chat")" Style="@JordnaerPalette.Meeting.ToTextColor()">
 						Chat
 					</MudButton>
 				</MudBadge>
@@ -54,26 +54,26 @@
 		<input type="checkbox" id="mobile-menu-toggle" class="mobile-menu-toggle" />
 		<label for="mobile-menu-toggle" class="backdrop"></label>
 		<label for="mobile-menu-toggle" class="mobile-menu-button" aria-label="Toggle navigation menu">
-			<MudIcon Icon="@Icons.Material.Filled.Menu" Style="@JordnaerPalette.BlueBody.ToTextColor()" />
+			<MudIcon Icon="@Icons.Material.Filled.Menu" Style="@JordnaerPalette.Meeting.ToTextColor()" />
 		</label>
 
 		<nav class="mobile-menu-dropdown" aria-label="Mobile navigation"
 			onclick="document.getElementById('mobile-menu-toggle').checked = false;">
-			<a href="/" class="@GetMobileNavLinkClass("/", true)" style="@JordnaerPalette.BlueBody.ToTextColor()">
+			<a href="/" class="@GetMobileNavLinkClass("/", true)" style="@JordnaerPalette.Meeting.ToTextColor()">
 				<MudIcon Icon="@Icons.Material.Filled.Home" Size="Size.Small" Style="margin-right: 0.75rem;" />
 				Hjem
 			</a>
-			<a href="/users" class="@GetMobileNavLinkClass("/users")" style="@JordnaerPalette.BlueBody.ToTextColor()">
+			<a href="/users" class="@GetMobileNavLinkClass("/users")" style="@JordnaerPalette.Meeting.ToTextColor()">
 				<MudIcon Icon="@Icons.Material.Filled.PersonSearch" Size="Size.Small" Style="margin-right: 0.75rem;" />
 				Søg
 			</a>
-			<a href="/groups" class="@GetMobileNavLinkClass("/groups")" style="@JordnaerPalette.BlueBody.ToTextColor()">
+			<a href="/groups" class="@GetMobileNavLinkClass("/groups")" style="@JordnaerPalette.Meeting.ToTextColor()">
 				<MudIcon Icon="@Icons.Material.Filled.Groups" Size="Size.Small" Style="margin-right: 0.75rem;" />
 				Grupper
 			</a>
 
 			<Feature Name="@FeatureFlags.Posts">
-				<a href="/posts" class="@GetMobileNavLinkClass("/posts")" style="@JordnaerPalette.BlueBody.ToTextColor()">
+				<a href="/posts" class="@GetMobileNavLinkClass("/posts")" style="@JordnaerPalette.Meeting.ToTextColor()">
 					<MudIcon Icon="@Icons.Material.Filled.Feed" Size="Size.Small" Style="margin-right: 0.75rem;" />
 					Opslag
 				</a>
@@ -81,7 +81,7 @@
 
 			<AuthorizeView>
 				<Authorized>
-					<a href="/chat" class="@GetMobileNavLinkClass("/chat")" style="@JordnaerPalette.BlueBody.ToTextColor()">
+					<a href="/chat" class="@GetMobileNavLinkClass("/chat")" style="@JordnaerPalette.Meeting.ToTextColor()">
 						<MudIcon Icon="@Icons.Material.Filled.Chat" Size="Size.Small" Style="margin-right: 0.75rem;" />
 						Chat
 						@if (_unreadChatCount > 0)
@@ -107,29 +107,29 @@
 						<input type="checkbox" id="backoffice-menu-toggle" class="profile-menu-toggle" />
 						<label for="backoffice-menu-toggle" class="backdrop"></label>
 						<label for="backoffice-menu-toggle" class="profile-menu-button"
-							style="@JordnaerPalette.BlueBody.ToTextColor()">
+							style="@JordnaerPalette.Meeting.ToTextColor()">
 							<MudIcon Icon="@Icons.Material.Filled.AdminPanelSettings" Style="margin-right: 0.25rem;" />
 							<span class="font-open-sans-medium">Backoffice</span>
 							<MudIcon Icon="@Icons.Material.Filled.ArrowDropDown" Style="margin-left: 0.25rem;" />
 						</label>
 						<nav class="profile-menu-dropdown" aria-label="Backoffice menu"
 							onclick="document.getElementById('backoffice-menu-toggle').checked = false;">
-							<a href="/backoffice/users" class="@GetProfileMenuItemClass("/backoffice/users")" style="@JordnaerPalette.BlueBody.ToTextColor()">
+							<a href="/backoffice/users" class="@GetProfileMenuItemClass("/backoffice/users")" style="@JordnaerPalette.Meeting.ToTextColor()">
 								<MudIcon Icon="@Icons.Material.Filled.People" Size="Size.Small"
 									Style="margin-right: 0.75rem;" />
 								Brugere
 							</a>
-							<a href="/backoffice/partners" class="@GetProfileMenuItemClass("/backoffice/partners")" style="@JordnaerPalette.BlueBody.ToTextColor()">
+							<a href="/backoffice/partners" class="@GetProfileMenuItemClass("/backoffice/partners")" style="@JordnaerPalette.Meeting.ToTextColor()">
 								<MudIcon Icon="@Icons.Material.Filled.Business" Size="Size.Small"
 									Style="margin-right: 0.75rem;" />
 								Partnere
 							</a>
-							<a href="/backoffice/emails" class="@GetProfileMenuItemClass("/backoffice/emails")" style="@JordnaerPalette.BlueBody.ToTextColor()">
+							<a href="/backoffice/emails" class="@GetProfileMenuItemClass("/backoffice/emails")" style="@JordnaerPalette.Meeting.ToTextColor()">
 								<MudIcon Icon="@Icons.Material.Filled.Email" Size="Size.Small"
 									Style="margin-right: 0.75rem;" />
 								Emails
 							</a>
-							<a href="/backoffice/hjem-groups" class="@GetProfileMenuItemClass("/backoffice/hjem-groups")" style="@JordnaerPalette.BlueBody.ToTextColor()">
+							<a href="/backoffice/hjem-groups" class="@GetProfileMenuItemClass("/backoffice/hjem-groups")" style="@JordnaerPalette.Meeting.ToTextColor()">
 								<MudIcon Icon="@Icons.Material.Filled.Groups" Size="Size.Small"
 									Style="margin-right: 0.75rem;" />
 								HJEM Grupper
@@ -144,38 +144,38 @@
 				<input type="checkbox" id="profile-menu-toggle" class="profile-menu-toggle" />
 				<label for="profile-menu-toggle" class="backdrop"></label>
 				<label for="profile-menu-toggle" class="profile-menu-button"
-					style="@JordnaerPalette.BlueBody.ToTextColor()">
+					style="@JordnaerPalette.Meeting.ToTextColor()">
 					<MudIcon Icon="@Icons.Material.Filled.Person" Style="margin-right: 0.25rem;" />
 					<span class="font-open-sans-medium">Profil</span>
 					<MudIcon Icon="@Icons.Material.Filled.ArrowDropDown" Style="margin-left: 0.25rem;" />
 				</label>
 				<nav class="profile-menu-dropdown" aria-label="Profile menu"
 					onclick="document.getElementById('profile-menu-toggle').checked = false;">
-					<a href="/profile" class="@GetProfileMenuItemClass("/profile")" style="@JordnaerPalette.BlueBody.ToTextColor()">
+					<a href="/profile" class="@GetProfileMenuItemClass("/profile")" style="@JordnaerPalette.Meeting.ToTextColor()">
 						<MudIcon Icon="@Icons.Material.Filled.Person" Size="Size.Small"
 							Style="margin-right: 0.75rem;" />
 						Profil
 					</a>
 					<AuthorizeView Policy="@AuthorizationPolicies.PartnerAccess" Context="desktopPartnerContext">
 						<Authorized>
-							<a href="/partner/dashboard" class="@GetProfileMenuItemClass("/partner/dashboard")" style="@JordnaerPalette.BlueBody.ToTextColor()">
+							<a href="/partner/dashboard" class="@GetProfileMenuItemClass("/partner/dashboard")" style="@JordnaerPalette.Meeting.ToTextColor()">
 								<MudIcon Icon="@Icons.Material.Filled.Business" Size="Size.Small"
 									Style="margin-right: 0.75rem;" />
 								Partner Dashboard
 							</a>
 						</Authorized>
 					</AuthorizeView>
-					<a href="/settings/notifications" class="@GetProfileMenuItemClass("/settings/notifications")" style="@JordnaerPalette.BlueBody.ToTextColor()">
+					<a href="/settings/notifications" class="@GetProfileMenuItemClass("/settings/notifications")" style="@JordnaerPalette.Meeting.ToTextColor()">
 						<MudIcon Icon="@Icons.Material.Filled.Notifications" Size="Size.Small"
 							Style="margin-right: 0.75rem;" />
 						Notifikationer
 					</a>
-					<a href="/Account/Manage" class="@GetProfileMenuItemClass("/Account/Manage")" style="@JordnaerPalette.BlueBody.ToTextColor()">
+					<a href="/Account/Manage" class="@GetProfileMenuItemClass("/Account/Manage")" style="@JordnaerPalette.Meeting.ToTextColor()">
 						<MudIcon Icon="@Icons.Material.Filled.Settings" Size="Size.Small"
 							Style="margin-right: 0.75rem;" />
 						Kontoindstillinger
 					</a>
-					<a href="/Account/Logout" class="profile-menu-item" style="@JordnaerPalette.BlueBody.ToTextColor()">
+					<a href="/Account/Logout" class="profile-menu-item" style="@JordnaerPalette.Meeting.ToTextColor()">
 						<MudIcon Icon="@Icons.Material.Filled.Logout" Size="Size.Small"
 							Style="margin-right: 0.75rem;" />
 						Log ud
@@ -190,28 +190,28 @@
 						<input type="checkbox" id="backoffice-menu-toggle-mobile" class="profile-menu-toggle" />
 						<label for="backoffice-menu-toggle-mobile" class="backdrop"></label>
 						<label for="backoffice-menu-toggle-mobile" class="profile-menu-button"
-							style="@JordnaerPalette.BlueBody.ToTextColor()">
+							style="@JordnaerPalette.Meeting.ToTextColor()">
 							<MudIcon Icon="@Icons.Material.Filled.AdminPanelSettings" Size="Size.Medium" />
 							<MudIcon Icon="@Icons.Material.Filled.ArrowDropDown" Size="Size.Small" Style="margin-left: -0.25rem;" />
 						</label>
 						<nav class="profile-menu-dropdown" aria-label="Backoffice menu"
 							onclick="document.getElementById('backoffice-menu-toggle-mobile').checked = false;">
-							<a href="/backoffice/users" class="@GetProfileMenuItemClass("/backoffice/users")" style="@JordnaerPalette.BlueBody.ToTextColor()">
+							<a href="/backoffice/users" class="@GetProfileMenuItemClass("/backoffice/users")" style="@JordnaerPalette.Meeting.ToTextColor()">
 								<MudIcon Icon="@Icons.Material.Filled.People" Size="Size.Small"
 									Style="margin-right: 0.75rem;" />
 								Brugere
 							</a>
-							<a href="/backoffice/partners" class="@GetProfileMenuItemClass("/backoffice/partners")" style="@JordnaerPalette.BlueBody.ToTextColor()">
+							<a href="/backoffice/partners" class="@GetProfileMenuItemClass("/backoffice/partners")" style="@JordnaerPalette.Meeting.ToTextColor()">
 								<MudIcon Icon="@Icons.Material.Filled.Business" Size="Size.Small"
 									Style="margin-right: 0.75rem;" />
 								Partnere
 							</a>
-							<a href="/backoffice/emails" class="@GetProfileMenuItemClass("/backoffice/emails")" style="@JordnaerPalette.BlueBody.ToTextColor()">
+							<a href="/backoffice/emails" class="@GetProfileMenuItemClass("/backoffice/emails")" style="@JordnaerPalette.Meeting.ToTextColor()">
 								<MudIcon Icon="@Icons.Material.Filled.Email" Size="Size.Small"
 									Style="margin-right: 0.75rem;" />
 								Emails
 							</a>
-							<a href="/backoffice/hjem-groups" class="@GetProfileMenuItemClass("/backoffice/hjem-groups")" style="@JordnaerPalette.BlueBody.ToTextColor()">
+							<a href="/backoffice/hjem-groups" class="@GetProfileMenuItemClass("/backoffice/hjem-groups")" style="@JordnaerPalette.Meeting.ToTextColor()">
 								<MudIcon Icon="@Icons.Material.Filled.Groups" Size="Size.Small"
 									Style="margin-right: 0.75rem;" />
 								HJEM Grupper
@@ -226,37 +226,37 @@
 				<input type="checkbox" id="profile-menu-toggle-mobile" class="profile-menu-toggle" />
 				<label for="profile-menu-toggle-mobile" class="backdrop"></label>
 				<label for="profile-menu-toggle-mobile" class="profile-menu-button"
-					style="@JordnaerPalette.BlueBody.ToTextColor()">
+					style="@JordnaerPalette.Meeting.ToTextColor()">
 					<MudIcon Icon="@Icons.Material.Filled.Person" Size="Size.Medium" />
 					<MudIcon Icon="@Icons.Material.Filled.ArrowDropDown" Size="Size.Small" Style="margin-left: -0.25rem;" />
 				</label>
 				<nav class="profile-menu-dropdown" aria-label="Profile menu"
 					onclick="document.getElementById('profile-menu-toggle-mobile').checked = false;">
-					<a href="/profile" class="@GetProfileMenuItemClass("/profile")" style="@JordnaerPalette.BlueBody.ToTextColor()">
+					<a href="/profile" class="@GetProfileMenuItemClass("/profile")" style="@JordnaerPalette.Meeting.ToTextColor()">
 						<MudIcon Icon="@Icons.Material.Filled.Person" Size="Size.Small"
 							Style="margin-right: 0.75rem;" />
 						Profil
 					</a>
 					<AuthorizeView Policy="@AuthorizationPolicies.PartnerAccess" Context="mobilePartnerContext">
 						<Authorized>
-							<a href="/partner/dashboard" class="@GetProfileMenuItemClass("/partner/dashboard")" style="@JordnaerPalette.BlueBody.ToTextColor()">
+							<a href="/partner/dashboard" class="@GetProfileMenuItemClass("/partner/dashboard")" style="@JordnaerPalette.Meeting.ToTextColor()">
 								<MudIcon Icon="@Icons.Material.Filled.Business" Size="Size.Small"
 									Style="margin-right: 0.75rem;" />
 								Partner Dashboard
 							</a>
 						</Authorized>
 					</AuthorizeView>
-					<a href="/settings/notifications" class="@GetProfileMenuItemClass("/settings/notifications")" style="@JordnaerPalette.BlueBody.ToTextColor()">
+					<a href="/settings/notifications" class="@GetProfileMenuItemClass("/settings/notifications")" style="@JordnaerPalette.Meeting.ToTextColor()">
 						<MudIcon Icon="@Icons.Material.Filled.Notifications" Size="Size.Small"
 							Style="margin-right: 0.75rem;" />
 						Notifikationer
 					</a>
-					<a href="/Account/Manage" class="@GetProfileMenuItemClass("/Account/Manage")" style="@JordnaerPalette.BlueBody.ToTextColor()">
+					<a href="/Account/Manage" class="@GetProfileMenuItemClass("/Account/Manage")" style="@JordnaerPalette.Meeting.ToTextColor()">
 						<MudIcon Icon="@Icons.Material.Filled.Settings" Size="Size.Small"
 							Style="margin-right: 0.75rem;" />
 						Kontoindstillinger
 					</a>
-					<a href="/Account/Logout" class="profile-menu-item" style="@JordnaerPalette.BlueBody.ToTextColor()">
+					<a href="/Account/Logout" class="profile-menu-item" style="@JordnaerPalette.Meeting.ToTextColor()">
 						<MudIcon Icon="@Icons.Material.Filled.Logout" Size="Size.Small"
 							Style="margin-right: 0.75rem;" />
 						Log ud
@@ -268,13 +268,13 @@
 			<div class="topbar-desktop">
 				<MudButton Href="/Account/Register" StartIcon="@Icons.Material.Filled.Login" Variant="Variant.Outlined"
 					Class="font-open-sans-semibold"
-					Style="@($"{JordnaerPalette.BlueBody.ToTextColor()}; border-color: {JordnaerPalette.BlueBody}")">
+					Style="@($"{JordnaerPalette.Meeting.ToTextColor()}; border-color: {JordnaerPalette.Meeting}")">
 					Opret konto
 				</MudButton>
 			</div>
 			<div class="topbar-mobile">
 				<MudIconButton Href="/Account/Register" Icon="@Icons.Material.Filled.Login" Variant="Variant.Outlined"
-					Style="@($"{JordnaerPalette.BlueBody.ToTextColor()}; border-color: {JordnaerPalette.BlueBody}")"
+					Style="@($"{JordnaerPalette.Meeting.ToTextColor()}; border-color: {JordnaerPalette.Meeting}")"
 					Size="Size.Medium" title="Opret konto" aria-label="Opret konto" />
 			</div>
 		</NotAuthorized>

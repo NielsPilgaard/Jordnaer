@@ -8,51 +8,34 @@ This document provides practical guidelines for using the Jordnaer (Mini Møder)
 
 ## Color Palette
 
-### CSS Variables
+The palette is called Sommereng. It was chosen in [task 07](../tasks/07-color-palette.md) and replaces the colors in the PDF guide.
 
-All brand colors are available as CSS variables:
+| Role | Hex | C# (`JordnaerPalette`) | CSS variable | Use it for |
+|---|---|---|---|---|
+| GLÆDE | `#F5B335` | `Joy` | `--color-glaede` | Cards, highlights and initials |
+| RO | `#2F7D5B` | `Calm` | `--color-ro` | Main buttons and links |
+| MØDE | `#22384F` | `Meeting` | `--color-moede` | Body text |
+| MØDE, softer | `#4F6175` | `MeetingLight` | - | Labels and captions |
+| MØDE red | `#A93A21` | `Accent` | `--color-moede-red` | Headings, quotes and payoffs |
+| OMSORG | `#FFF1D2` | `Care` | `--color-omsorg` | Bands and highlighted boxes |
+| OMSORG, lighter | `#FFF8E8` | `CareLight` | - | Larger areas with longer text |
+| LEG | `#7CC4E8` | `Play` | `--color-leg` | Cards and chips |
+| LEG, lighter | `#E3F3FB` | `PlayLight` | - | Larger areas |
 
-```css
---color-glaede: #dbab45;      /* Joy - primary yellow-orange */
---color-ro: #878e64;          /* Calm - secondary green */
---color-moede: #41556b;       /* Meeting - body text blue */
---color-moede-red: #673417;   /* Meeting - small text/quotes red-brown */
---color-omsorg: #cfc1a6;      /* Care - light beige background */
---color-leg: #a9c0cf;         /* Play - light blue background */
-```
+`Success`, `Warning` and `ErrorRed` are for messages only.
 
-### C# Palette (JordnaerPalette.cs)
+### Rules
 
-For Blazor components, use the `JordnaerPalette` class:
+- **One main button per view**, in `Color.Primary` (RO). Other actions are outlined or plain text.
+- **Yellow and light blue are never text colors.** Put MØDE text on top of them, never white.
+- **White text only on RO, MØDE, the accent and the message colors.**
+- **White is the page background.** Use OMSORG for bands and boxes, not whole pages.
+- **Initials** in an avatar use the `initials-avatar` class.
+- **Don't hardcode brand colors.** Use `JordnaerPalette` in C# and Razor, and the CSS variables in stylesheets. Email
+  clients don't support CSS variables, so emails use `JordnaerPalette` with `ToHex()`.
 
-```csharp
-using Jordnaer.Features.Theme;
-
-// Background colors
-JordnaerPalette.YellowBackground   // #dbab45 (GLÆDE)
-JordnaerPalette.GreenBackground    // #878e64 (RO)
-JordnaerPalette.BeigeBackground    // #cfc1a6 (OMSORG)
-JordnaerPalette.PaleBlueBackground // #a9c0cf (LEG)
-
-// Text colors
-JordnaerPalette.BlueBody           // #41556b (MØDE - body text)
-JordnaerPalette.RedHeader          // #673417 (MØDE - small text/quotes)
-
-// Transparent variants
-JordnaerPalette.BeigeBackground60  // 60% opacity
-JordnaerPalette.PaleBlueBackground40 // 40% opacity
-```
-
-### Usage Guidelines
-
-- **GLÆDE (Yellow)**: Primary color for heading backgrounds and key elements
-- **RO (Green)**: Secondary color for heading backgrounds, success actions (save buttons)
-- **MØDE (Blue)**: Body text color - use for readable text
-- **MØDE Red (Red-brown)**: Small text, payoffs, quotes
-- **OMSORG (Beige)**: Background when yellow/green are too saturated
-- **LEG (Blue)**: Lighter background option
-
-⚠️ **Accessibility Note**: Avoid yellow or light colors for body text (readability issues)
+`JordnaerPaletteTests` fails if a text and background pair in the theme has a contrast below 4.5:1, or if `app.css` and
+`JordnaerPalette` disagree.
 
 ## Typography
 
@@ -72,19 +55,18 @@ JordnaerPalette.PaleBlueBackground40 // 40% opacity
 - Cherry Bomb One is **opt-in** for marketing pages and special emphasis
 
 **Cherry Bomb One Headings (Optional)**
-- Add `.heading-yellow`, `.heading-green`, or `.heading-blue` classes when you want the fun brand font
+- Add the `.heading-green` or `.heading-blue` class when you want the fun brand font
 - Letter spacing: `0.11em`, lowercase transform
 - Best for short words and main headings on public-facing pages
 
 ```html
-<h1 class="heading-yellow">velkommen til jordnaer</h1>
-<h2 class="heading-green">find nye venner</h2>
-<h3 class="heading-blue">lokal fællesskab</h3>
+<h1 class="heading-green">find nye venner</h1>
+<h2 class="heading-blue">lokal fællesskab</h2>
 ```
 
 **Or just use MudBlazor directly with inline styles:**
 ```razor
-<MudText Typo="Typo.h4" Style="@($"color: {JordnaerPalette.RedHeader}; font-family: 'Cherry Bomb One', cursive; letter-spacing: 0.11em;")">
+<MudText Typo="Typo.h4" Style="@($"color: {JordnaerPalette.Accent}; font-family: 'Cherry Bomb One', cursive; letter-spacing: 0.11em;")">
     Din Profil
 </MudText>
 ```
@@ -100,7 +82,7 @@ All body text automatically uses **Open Sans Light** with MØDE blue color.
 
 ```html
 <p>This is standard body text in Open Sans Light.</p>
-<p class="small-text">Small text or quote in red-brown.</p>
+<p class="small-text">Small text or quote in brick red.</p>
 ```
 
 ### CSS Classes
@@ -112,8 +94,8 @@ All body text automatically uses **Open Sans Light** with MØDE blue color.
 .font-open-sans-medium    /* Open Sans Medium */
 
 .subheading               /* Subheading style (Open Sans + tracking) */
-.subheading-red          /* Subheading in red-brown */
-.small-text              /* Small text in red-brown */
+.subheading-red          /* Subheading in brick red */
+.small-text              /* Small text in brick red */
 ```
 
 ## Creating Visual Variety
@@ -124,21 +106,20 @@ All body text automatically uses **Open Sans Light** with MØDE blue color.
 
 **CSS Classes** (easiest):
 ```html
-<h1 class="heading-yellow">overskrift 1</h1>
-<h2 class="heading-green">overskrift 2</h2>
-<h3 class="heading-blue">overskrift 3</h3>
+<h1 class="heading-green">overskrift 1</h1>
+<h2 class="heading-blue">overskrift 2</h2>
 ```
 
 **Inline Styles** (when you need more control):
 ```razor
-<MudText Typo="Typo.h4" Style="@($"color: {JordnaerPalette.RedHeader};")">
+<MudText Typo="Typo.h4" Style="@($"color: {JordnaerPalette.Accent};")">
     Section Title
 </MudText>
 ```
 
-**Plain Colors** (simplest):
+**CSS variables** (plain HTML):
 ```html
-<h2 style="color: #41556b;">Simple heading</h2>
+<h2 style="color: var(--color-moede);">Simple heading</h2>
 ```
 
 ### Background Color Utilities
@@ -157,7 +138,7 @@ For custom backgrounds:
 <div class="bg-glaede">Yellow background</div>
 <div class="bg-ro">Green background</div>
 <div class="bg-moede">Blue background</div>
-<div class="bg-omsorg">Beige background</div>
+<div class="bg-omsorg">Cream background</div>
 <div class="bg-leg">Light blue background</div>
 ```
 
@@ -166,11 +147,11 @@ For custom backgrounds:
 If you want to add visual interest (especially on public pages), you can vary colors:
 ```html
 <section>
-  <h2 class="heading-yellow">første sektion</h2>
+  <h2 class="heading-green">første sektion</h2>
   <p>Content...</p>
 </section>
 <section>
-  <h2 class="heading-green">anden sektion</h2>
+  <h2 class="heading-blue">anden sektion</h2>
   <p>Content...</p>
 </section>
 ```
@@ -203,8 +184,6 @@ Use whichever fits your needs. MiniDivider adds brand personality, MudDivider is
 
 We have some nice-to-have interactive effects already set up:
 - Buttons have smooth hover effects
-- Links transition to GLÆDE yellow on hover
-- Input fields show yellow outline when focused
 - Cards can use `.warm-shadow` class for soft shadows
 
 Feel free to use these utility classes when they help:
@@ -223,20 +202,19 @@ But don't stress about it - MudBlazor's defaults usually look fine.
 ```razor
 @using Jordnaer.Features.Theme
 
-<!-- Green save button -->
-<MudButton ButtonType="ButtonType.Submit"
-           Style="@($"background-color: {JordnaerPalette.GreenBackground}; color: white;")">
+<!-- Main button -->
+<MudButton ButtonType="ButtonType.Submit" Variant="Variant.Filled" Color="Color.Primary">
     Gem
 </MudButton>
 
 <!-- Section heading with brand color -->
 <MudText Typo="Typo.h4"
-         Style="@($"color: {JordnaerPalette.RedHeader}; font-family: 'Cherry Bomb One', cursive; letter-spacing: 0.11em;")">
+         Style="@($"color: {JordnaerPalette.Accent}; font-family: 'Cherry Bomb One', cursive; letter-spacing: 0.11em;")">
     Din Profil
 </MudText>
 
 <!-- Or keep it simple -->
-<MudText Typo="Typo.h5" Style="@($"color: {JordnaerPalette.BlueBody};")">
+<MudText Typo="Typo.h5" Style="@($"color: {JordnaerPalette.Meeting};")">
     Section Title
 </MudText>
 ```
@@ -245,7 +223,7 @@ But don't stress about it - MudBlazor's defaults usually look fine.
 
 ```html
 <button type="submit" class="account-button-primary">Log ind</button>
-<h1 class="heading-yellow">velkommen</h1>
+<h1 class="heading-green">velkommen</h1>
 ```
 
 Use whatever approach makes sense for your component.
@@ -255,12 +233,13 @@ Use whatever approach makes sense for your component.
 **Important**: Keep text readable!
 
 ✅ **Good contrast combinations**:
-- MØDE blue (#41556b) on white
-- MØDE red (#673417) on white
-- White text on green, yellow, or blue backgrounds
+- MØDE navy, MØDE red or RO green on white
+- MØDE navy on yellow, cream or light blue
+- White on RO green or MØDE navy
 
 ❌ **Bad contrast** (avoid):
-- Yellow, beige, or light blue text on white backgrounds
+- Yellow, cream or light blue text
+- White text on yellow, cream or light blue
 
 ## Quick Guidelines
 

@@ -7,7 +7,11 @@ window.leafletInterop = {
   maps: {},
 
   // Primary color from Jordnaer design system (MØDE blue)
-  primaryColor: "#41556b",
+  get primaryColor() {
+    return getComputedStyle(document.documentElement)
+      .getPropertyValue("--color-moede")
+      .trim();
+  },
 
   /**
    * Initializes a Leaflet map instance

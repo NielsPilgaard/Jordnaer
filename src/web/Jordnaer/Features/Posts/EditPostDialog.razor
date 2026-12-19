@@ -15,7 +15,7 @@
     <DialogActions>
         <MudButton OnClick="Cancel" Variant="Variant.Text">Annuller</MudButton>
         <MudButton OnClick="SaveChanges" Variant="Variant.Filled"
-            Style="@($"background-color: {JordnaerPalette.YellowBackground}; color: white;")" Disabled="@_isSaving">
+            Color="Color.Primary" Disabled="@_isSaving">
             @if (_isSaving)
             {
                 <MudProgressCircular Class="ms-n1" Size="Size.Small" Indeterminate="true" />

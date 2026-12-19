@@ -14,7 +14,7 @@
     <MudBadge Content="@(_unreadCount > 99 ? "99+" : _unreadCount)" Visible="@(_unreadCount > 0)"
         Color="Color.Error" Overlap="true" Class="mx-0" BadgeClass="badge-offset">
         <MudIconButton Icon="@Icons.Material.Filled.Notifications"
-            Style="@JordnaerPalette.BlueBody.ToTextColor()"
+            Style="@JordnaerPalette.Meeting.ToTextColor()"
             OnClick="ToggleDropdown"
             aria-label="Notifikationer" />
     </MudBadge>
@@ -24,7 +24,7 @@
         <div class="notification-backdrop" @onclick="CloseDropdown"></div>
         <div class="notification-dropdown">
             <div class="d-flex justify-space-between align-center pa-3" style="border-bottom: 1px solid var(--mud-palette-divider);">
-                <MudText Typo="Typo.subtitle2" Style="@($"color: {JordnaerPalette.BlueBody}; font-weight: 600;")">
+                <MudText Typo="Typo.subtitle2" Style="@($"color: {JordnaerPalette.Meeting}; font-weight: 600;")">
                     Notifikationer
                 </MudText>
                 @if (_unreadCount > 0)
