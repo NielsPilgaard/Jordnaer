@@ -256,16 +256,22 @@
 			return;
 		}
 
-		_loadedGroupName = GroupName;
+		var groupName = GroupName;
+		_loadedGroupName = groupName;
 		_isLoading = true;
 		_group = null;
 
-		var group = (await GroupService.GetSlimGroupByNameAsync(GroupName)).Match<GroupSlim?>(found => found, _ => null);
+		var group = (await GroupService.GetSlimGroupByNameAsync(groupName)).Match<GroupSlim?>(found => found, _ => null);
 		if (group is not null)
 		{
 			_isLoggedIn = (await AuthenticationState).User.Identity?.IsAuthenticated is true;
 			_currentUser = await ProfileCache.GetProfileAsync();
-			await LoadMembershipAsync(group);
+			await LoadMembershipAsync(group, groupName);
+		}
+
+		if (groupName != GroupName)
+		{
+			return;
 		}
 
 		_group = group;
@@ -274,26 +280,31 @@
 
 	/// <summary>
 	/// Loads everything that depends on who is looking, so call it again after a change to their membership.
+	/// Changes nothing if the visitor has moved on from <paramref name="groupName"/>, because
+	/// one group's membership must never unlock another group's posts or address.
 	/// </summary>
-	private async Task LoadMembershipAsync(GroupSlim group)
+	private async Task LoadMembershipAsync(GroupSlim group, string groupName)
 	{
-		_groupMembers = [];
-		_admins = [];
-		_pendingRequestCount = 0;
-
 		var membership = _isLoggedIn ? await GroupService.GetCurrentUsersGroupMembershipAsync(group.Id) : null;
-		_mainButton = GroupMainButtonRules.For(_isLoggedIn, membership);
-		_isOwner = membership?.OwnershipLevel is OwnershipLevel.Owner;
-		_mapArea = GroupMapArea.For(group, IsMember);
+		var mainButton = GroupMainButtonRules.For(_isLoggedIn, membership);
+		var groupMembers = _isLoggedIn
+			? await GroupService.GetGroupMembersWithRolesByPredicateAsync(
+				x => x.GroupId == group.Id && x.MembershipStatus == MembershipStatus.Active)
+			: [];
+		var pendingRequestCount = mainButton is GroupMainButton.Invite
+			? await GroupService.GetPendingMembershipCountAsync(group.Id)
+			: 0;
 
-		if (!_isLoggedIn)
+		if (groupName != GroupName)
 		{
 			return;
 		}
 
-		_groupMembers = await GroupService.GetGroupMembersWithRolesByPredicateAsync(
-			x => x.GroupId == group.Id && x.MembershipStatus == MembershipStatus.Active);
-
+		_mainButton = mainButton;
+		_isOwner = membership?.OwnershipLevel is OwnershipLevel.Owner;
+		_mapArea = GroupMapArea.For(group, IsMember);
+		_pendingRequestCount = pendingRequestCount;
+		_groupMembers = groupMembers;
 		_admins = _groupMembers
 			.Where(member => member.PermissionLevel is PermissionLevel.Admin)
 			.Select(member => new UserSlim
@@ -304,11 +315,6 @@
 				UserName = member.UserName
 			})
 			.ToList();
-
-		if (_mainButton is GroupMainButton.Invite)
-		{
-			_pendingRequestCount = await GroupService.GetPendingMembershipCountAsync(group.Id);
-		}
 	}
 
 	private async Task RequestMembership()
@@ -325,20 +331,21 @@
 
 	private async Task LeaveGroup()
 	{
+		var groupName = GroupName;
 		var confirmed = await DialogService.ShowMessageBox(
 			"Forlad gruppen?",
-			$"Du kan ikke længere se opslag i {GroupName}. Du kan altid anmode om at blive medlem igen.",
+			$"Du kan ikke længere se opslag i {groupName}. Du kan altid anmode om at blive medlem igen.",
 			yesText: "Forlad gruppen",
 			cancelText: "Annuller");
 
-		if (confirmed is not true)
+		if (confirmed is not true || groupName != GroupName)
 		{
 			return;
 		}
 
 		await SaveAsync(async () =>
 		{
-			var response = await MembershipService.LeaveMembership(GroupName, CancellationToken);
+			var response = await MembershipService.LeaveMembership(groupName, CancellationToken);
 			response.Switch(
 				_ => Snackbar.Add("Du har forladt gruppen", Severity.Success),
 				error => Snackbar.Add(error.Value, Severity.Warning));
@@ -369,7 +376,9 @@
 
 	private async Task SaveAsync(Func<Task> save)
 	{
-		if (_isSaving || _group is null)
+		var group = _group;
+		var groupName = GroupName;
+		if (_isSaving || group is null)
 		{
 			return;
 		}
@@ -378,7 +387,7 @@
 		try
 		{
 			await save();
-			await LoadMembershipAsync(_group);
+			await LoadMembershipAsync(group, groupName);
 		}
 		finally
 		{

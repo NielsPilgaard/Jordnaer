@@ -123,15 +123,27 @@
 			return;
 		}
 
-		_loadedUserName = UserName;
+		var userName = UserName;
+		_loadedUserName = userName;
 		_isLoading = true;
 		_profile = null;
 
-		var profile = (await ProfileService.GetUserProfile(UserName, CancellationToken))
+		var profile = (await ProfileService.GetUserProfile(userName, CancellationToken))
 			.Match<ProfileDto?>(success => success.Value, _ => null);
+		var isLoggedIn = (await AuthenticationState).User.Identity?.IsAuthenticated is true;
+		var currentUser = profile is not null && isLoggedIn ? await ProfileCache.GetProfileAsync() : null;
+		var sharedGroups = profile is not null && isLoggedIn
+			? await GroupService.GetSharedGroupsAsync(profile.Id, CancellationToken)
+			: [];
+
+		// The visitor can open another profile while this one loads
+		if (userName != UserName)
+		{
+			return;
+		}
 
 		// Not [Authorize], because this route also catches mistyped URLs, which should be a 404 and not a login page
-		if (profile is not null && (await AuthenticationState).User.Identity?.IsAuthenticated is not true)
+		if (profile is not null && !isLoggedIn)
 		{
 			_requiresLogin = true;
 			return;
@@ -139,8 +151,8 @@
 
 		if (profile is not null)
 		{
-			_currentUser = await ProfileCache.GetProfileAsync();
-			_sharedGroups = await GroupService.GetSharedGroupsAsync(profile.Id, CancellationToken);
+			_currentUser = currentUser;
+			_sharedGroups = sharedGroups;
 			_chatMembers =
 			[
 				new UserSlim
