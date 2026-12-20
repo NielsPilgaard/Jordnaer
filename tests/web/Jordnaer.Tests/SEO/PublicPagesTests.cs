@@ -94,6 +94,20 @@ public class PublicPagesTests(JordnaerWebApplicationFactory factory)
 	}
 
 	[Fact]
+	public async Task Pages_DoNotLoadMapOrCropperLibraries_UpFront()
+	{
+		using var client = factory.CreateClient();
+
+		var html = await client.GetStringAsync("/about");
+
+		// The import map lists every script without loading it, so only look at the tags
+		var loaded = Regex.Matches(html, "<(?:script|link)[^>]+(?:href|src)=\"([^\"]+)\"").Select(match => match.Groups[1].Value).ToList();
+		loaded.Should().Contain(asset => asset.Contains("leaflet-interop"));
+		loaded.Should().NotContain(asset =>
+			asset.Contains("unpkg.com") || asset.Contains("cropper.min") || asset.Contains("marker-cluster"));
+	}
+
+	[Fact]
 	public async Task Fonts_InStylesheet_Exist()
 	{
 		using var client = factory.CreateClient();

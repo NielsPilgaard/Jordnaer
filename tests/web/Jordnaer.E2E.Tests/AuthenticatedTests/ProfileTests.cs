@@ -1,3 +1,4 @@
+using System.Text.RegularExpressions;
 using Jordnaer.E2E.Tests.Infrastructure;
 using Microsoft.Playwright.NUnit;
 using NUnit.Framework;
@@ -45,6 +46,22 @@ public class ProfileTests : BrowserTest
 		// Restore original name
 		await profilePage.FillFirstNameAsync("User");
 		await profilePage.SaveAsync();
+
+		await page.CloseAsync();
+	}
+
+	[Test]
+	public async Task Cropper_Is_Loaded_When_A_Picture_Is_Selected()
+	{
+		var page = await SetUpFixture.Context.NewPageAsync();
+		var profilePage = page.CreateProfilePage();
+		await profilePage.NavigateAsync(SetUpFixture.BaseUrl);
+		Assert.That(await profilePage.IsCropperLoadedAsync(), Is.False);
+
+		await profilePage.SelectProfilePictureAsync(await page.ScreenshotAsync());
+
+		await Expect(profilePage.GetCropBox()).ToBeVisibleAsync();
+		await Expect(profilePage.GetCropPreview()).ToHaveAttributeAsync("src", new Regex("^data:image/png"));
 
 		await page.CloseAsync();
 	}

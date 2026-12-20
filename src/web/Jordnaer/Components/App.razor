@@ -37,17 +37,6 @@
     <link rel="stylesheet" href="@Assets["css/chat.css"]" />
     <link rel="stylesheet" href="@Assets["Jordnaer.styles.css"]" />
 
-    @* Leaflet.js for map search functionality *@
-    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
-        integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="" />
-    @* Leaflet.markercluster for group location clustering *@
-    <link rel="stylesheet" href="https://unpkg.com/leaflet.markercluster@1.5.3/dist/MarkerCluster.css"
-        integrity="sha384-pmjIAcz2bAn0xukfxADbZIb3t8oRT9Sv0rvO+BR5Csr6Dhqq+nZs59P0pPKQJkEV" crossorigin="" />
-    <link rel="stylesheet" href="@Assets["css/marker-cluster.css"]" />
-
-    @* Cropper.js for image cropping functionality *@
-    <link rel="stylesheet" href="@Assets["lib/cropperjs/cropper.min.css"]" />
-
     <ImportMap />
 
     <HeadOutlet @rendermode="RenderModeForPage" />
@@ -68,22 +57,15 @@
     <script src="@Assets["js/boot.js"]"></script>
 
     <script src="/_content/MudBlazor/MudBlazor.min.js"></script>
+    @* Loads Leaflet, Cropper and Quill when a component needs them *@
+    <script src="@Assets["js/asset-loader.js"]"></script>
     <script async src="@Assets["js/scroll.js"]"></script>
     <script async src="@Assets["js/geolocation.js"]"></script>
     <script async src="@Assets["js/utilities.js"]"></script>
     <script async src="@Assets["js/quill-loader.js"]"></script>
     <script async src="/_content/CodeBeam.MudBlazor.Extensions/MudExtensions.min.js"></script>
 
-    @* Leaflet.js for map search functionality *@
-    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
-        integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
-    @* Leaflet.markercluster for group location clustering *@
-    <script src="https://unpkg.com/leaflet.markercluster@1.5.3/dist/leaflet.markercluster.js"
-        integrity="sha384-eXVCORTRlv4FUUgS/xmOyr66XBVraen8ATNLMESp92FKXLAMiKkerixTiBvXriZr" crossorigin=""></script>
     <script src="@Assets["js/leaflet-interop.js"]"></script>
-
-    @* Cropper.js for image cropping functionality *@
-    <script src="@Assets["lib/cropperjs/cropper.min.js"]"></script>
     <script src="@Assets["js/image-cropper.js"]"></script>
 </body>
 

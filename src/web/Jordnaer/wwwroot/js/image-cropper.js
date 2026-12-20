@@ -1,37 +1,16 @@
 // Image cropper functionality using Cropper.js
-// Requires Cropper.js library to be loaded
 
 window.imageCropper = {
     croppers: new Map(), // Map of componentId -> { cropper, componentId }
 
     /**
-     * Wait for Cropper.js library to be loaded
-     * @returns {Promise<boolean>} Promise that resolves when Cropper is available
+     * Loads Cropper.js the first time an image is cropped
+     * @returns {Promise<void>}
      */
-    waitForCropper: function () {
-        return new Promise((resolve, reject) => {
-            // If Cropper is already available, resolve immediately
-            if (typeof Cropper !== 'undefined') {
-                resolve(true);
-                return;
-            }
-
-            // Otherwise, wait up to 3 seconds for it to load
-            let attempts = 0;
-            const maxAttempts = 30; // 30 attempts * 100ms = 3 seconds
-
-            const checkInterval = setInterval(() => {
-                attempts++;
-
-                if (typeof Cropper !== 'undefined') {
-                    clearInterval(checkInterval);
-                    resolve(true);
-                } else if (attempts >= maxAttempts) {
-                    clearInterval(checkInterval);
-                    reject(new Error('Cropper.js library failed to load within 3 seconds'));
-                }
-            }, 100);
-        });
+    ensureLoaded: function () {
+        return assetLoader.load(
+            [{ url: '/lib/cropperjs/cropper.min.css' }],
+            [{ url: '/lib/cropperjs/cropper.min.js' }]);
     },
 
     /**
@@ -41,8 +20,7 @@ window.imageCropper = {
      * @returns {Promise<void>} Promise that resolves when initialization is complete
      */
     initializeCropper: async function (imageElementId, componentId) {
-        // Wait for Cropper.js to be available
-        await this.waitForCropper();
+        await this.ensureLoaded();
 
         const image = document.getElementById(imageElementId);
         if (!image) {
