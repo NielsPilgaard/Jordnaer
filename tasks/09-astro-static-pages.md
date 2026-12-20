@@ -1,0 +1,109 @@
+---
+title: 'Task 09: Static pages in Astro'
+status: 'In progress'
+description: >-
+  Build the logged-out landing page and the pages with fixed text as static HTML with Astro, served by the
+  existing ASP.NET app on the same domain. Pages that show data from the database stay in Blazor.
+purpose: 'Spec for moving the static pages out of Blazor, and for the asset fixes that speed up the remaining pages.'
+---
+
+# Task 09: Static pages in Astro
+
+## TL;DR
+
+A visitor on a phone waits 7-8 seconds for the main content, because every page loads all of Blazor, MudBlazor and the map.
+First cut the assets every page loads. Then build the static pages in Astro and let ASP.NET serve them, in the same
+container and on the same domain.
+
+## Current state
+
+One mobile Lighthouse run per page against production, 2026-12-20:
+
+| Page | Performance | SEO | Largest Contentful Paint |
+|---|---|---|---|
+| `/` | 61 | 92 | 7.6 s |
+| `/about` | 62 | 100 | 7.9 s |
+| `/groups/discover` | 61 | 100 | 8.3 s |
+
+Blazor already prerenders the HTML, so search engines can read the pages. The gain is mainly speed.
+
+## Decision: same domain, same container
+
+Skoleoverblikket and Kupro have a static site on the main domain and the app on `app.`. Mini Møder does not copy that:
+
+- Group pages, and later the [local pages](06-local-pages.md), bring in search traffic. They come from the database, so they
+  stay in Blazor, and they belong on the main domain.
+- Moving the app would affect logins, the Facebook and Google redirect addresses, and links in emails already sent.
+- One container means no new service, routing rules or deployment.
+
+## Scope
+
+| Page | Where | Why |
+|---|---|---|
+| `/` logged out | Astro | First impression. Design comes from [task 01](01-landing-page-and-navigation.md) |
+| `/` logged in | Blazor | Dashboard |
+| `/about`, `/privacy`, `/terms`, `/operation`, `/how-do-i/delete-my-user` | Astro | Fixed text |
+| `/contact`, `/partner-contact` | Blazor | Send email through the app |
+| `/partnere`, `/groups/*`, `/posts/*` | Blazor | Data from the database |
+
+All URLs stay the same.
+
+## Steps
+
+### 1. Lighter assets on every page
+
+- [x] Serve MudBlazor and MudExtensions compressed. `App.razor` links to their plain URLs, because SDK 11.0.100 publishes no
+      compressed variant for the fingerprinted ones. `MudBlazor.min.css` goes from 611 KB to 41 KB.
+      `PageAssets_AreServedCompressed` guards it.
+- [ ] Load Leaflet and Cropper only when a map or an image cropper is shown. Follow the pattern in `js/quill-loader.js`.
+- [ ] Convert the four fonts from TTF to WOFF2. They are 131-213 KB each and are sent uncompressed.
+- [ ] Add `<link rel="canonical">` to `MetadataComponent`, without the query string.
+- [ ] Deploy, run Lighthouse again and add the numbers above.
+
+### 2. Astro project
+
+- [ ] Create `site/` with static output and no client framework. `Skoleoverblikket/site` is a good starting point.
+- [ ] Move the color and font variables from `app.css` to a file of their own that both the app and `site/` import.
+- [ ] Build a layout with header, footer, page title, description, canonical link and share image. Allow pinch zoom.
+- [ ] Build the site in a Node stage in the `Dockerfile`, before `dotnet publish`. Put CSS, JS and images in `wwwroot`, so
+      they get compressed. Put the HTML outside `wwwroot`, so each page has only one URL.
+- [ ] Build `site/` before the tests in `website_backend_ci.yml` and `website_cd.yml`, and add `site/**` to the CI paths.
+- [ ] Describe in `AGENTS.md` how to build the site locally. If the HTML is missing, the app must say so clearly at startup.
+
+### 3. Pages with fixed text
+
+- [ ] Move the five pages, add an endpoint for each, and delete the Razor versions.
+- [ ] Serve the HTML compressed. The app does not compress HTTPS responses today, but these pages hold no secrets, so it is safe here.
+- [ ] Make links to these pages from Blazor do a full page load, for example with `Target="_top"`. Otherwise the Blazor router
+      matches `/about` to `/{userName}` and looks for a profile. The links are in `Footer.razor`; those in `CookieBanner.razor`
+      already open a new tab.
+
+### 4. Landing page
+
+- [ ] Build the design from task 01 in Astro, as one responsive page instead of separate mobile and desktop versions.
+- [ ] After authentication, answer `GET /` with the static page when the visitor is logged out. Otherwise continue to Blazor.
+      Send `Cache-Control: private, no-cache`, so a cached landing page never replaces the dashboard.
+- [ ] In `MainLandingPage.razor`, replace the logged-out part with a forced reload of `/`. It is still reached when a
+      logged-out visitor clicks "Hjem" on a Blazor page. Remove the `OutputCache` attribute, which has no effect today.
+- [ ] Add a small cached endpoint that returns up to three real groups with name, picture, postcode area and member count.
+      The page fetches them after load, and hides the section if there are none or the call fails.
+
+## Details that are easy to miss
+
+- **Visits:** `jordnaer_visits_total` is counted in `MainLayout.razor` once Blazor has started. Static pages must count visits
+  too, with a small script that calls an endpoint. Otherwise the [funnel](00-TASK-EXECUTION-ORDER.md#measuring) loses its first step.
+- **Cookie notice:** it must also appear on static pages, and share the `cookie-consent` key in local storage with the app,
+  so nobody has to accept twice.
+- **Header:** a static page does not know whether the visitor is logged in. Show the same links to everyone ("Hjem", "Grupper",
+  "Opslag"), and "Opret konto" only on the landing page.
+- **Posts:** links to posts are behind the `Posts` feature flag, which is on in production. Static pages cannot read it, so
+  turning the flag off also means editing `site/`.
+
+## Done when
+
+- `/` and `/about` score at least 95 in Lighthouse performance on mobile, with Largest Contentful Paint under 2.5 s.
+- The static pages load neither Blazor nor MudBlazor, and open no SignalR connection.
+- Logged-in users get the dashboard on `/`, also right after logging in and after logging out and in again.
+- Every link to a static page works from both a static page and a Blazor page.
+- `PublicPagesTests` covers `/` logged out and logged in, and each static page.
+- Visits are still counted, and the cookie notice is shown only until it is accepted.
