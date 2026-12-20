@@ -1,6 +1,6 @@
 @font-face {
     font-family: 'Open Sans Light';
-    src: url('../fonts/OpenSans-Light.ttf') format('truetype');
+    src: url('../fonts/OpenSans-Light.woff2') format('woff2');
     font-weight: 300; /* Light */
     font-display: swap;
 }
@@ -12,7 +12,7 @@
 
 @font-face {
     font-family: 'Open Sans Bold';
-    src: url('../fonts/OpenSans-Bold.ttf') format('truetype');
+    src: url('../fonts/OpenSans-Bold.woff2') format('woff2');
     font-weight: 600;
     font-display: swap;
 }
@@ -24,7 +24,7 @@
 
 @font-face {
     font-family: 'Open Sans Medium';
-    src: url('../fonts/OpenSans-Medium.ttf') format('truetype');
+    src: url('../fonts/OpenSans-Medium.woff2') format('woff2');
     font-weight: 500;
     font-display: swap;
 }
@@ -36,7 +36,7 @@
 
 @font-face {
     font-family: 'Cherry Bomb One';
-    src: url('../fonts/CherryBombOne-Regular.ttf') format('truetype');
+    src: url('../fonts/CherryBombOne-Regular.woff2') format('woff2');
     font-display: swap;
 }
 

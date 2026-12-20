@@ -94,6 +94,23 @@ public class PublicPagesTests(JordnaerWebApplicationFactory factory)
 	}
 
 	[Fact]
+	public async Task Fonts_InStylesheet_Exist()
+	{
+		using var client = factory.CreateClient();
+
+		var css = await client.GetStringAsync("/css/fonts.css");
+		var fonts = Regex.Matches(css, @"url\('\.\.(/fonts/[^']+)'\)").Select(match => match.Groups[1].Value).ToList();
+
+		fonts.Should().HaveCount(4);
+		foreach (var font in fonts)
+		{
+			using var response = await client.GetAsync(font);
+			response.StatusCode.Should().Be(HttpStatusCode.OK, font);
+			response.Content.Headers.ContentType?.MediaType.Should().Be("font/woff2");
+		}
+	}
+
+	[Fact]
 	public async Task DefaultShareImage_Exists()
 	{
 		using var client = factory.CreateClient();
