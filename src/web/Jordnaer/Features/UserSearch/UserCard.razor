@@ -1,114 +1,26 @@
-@using Jordnaer.Features.Theme
-
-@{
-    var isNavigable = !string.IsNullOrEmpty(User.UserName);
-    var cardClass = isNavigable ? "user-card pa-4" : "user-card pa-4 non-navigable";
-    RenderFragment cardContent = @<MudPaper Elevation="3" Class="@cardClass"
-        Style="transition: all 0.2s ease; background-color: white; display: flex; flex-direction: column; height: 100%;">
-        <div class="d-flex flex-column">
-            @* Avatar and Basic Info *@
-            <div class="d-flex gap-3 mb-3">
-                <InitialAvatar Name="@User.DisplayName" PictureUrl="@User.ProfilePictureUrl" Size="80" />
-
-                <div class="flex-grow-1" style="min-width: 0;">
-                    <MudText Typo="Typo.h6" Style="font-weight: 600; overflow: hidden; text-overflow: ellipsis;">
-                        @User.DisplayName
-                    </MudText>
-                    @if (!string.IsNullOrEmpty(User.UserName))
-                    {
-                        <MudText Typo="Typo.body2" Style="overflow: hidden; text-overflow: ellipsis; color: var(--color-moede);">
-                            @("@" + User.UserName)
-                        </MudText>
-                    }                    @{
-                        var location = User.DisplayLocation();
-                    }
-                    @if (!string.IsNullOrEmpty(location))
-                    {
-                        <div class="d-flex align-center gap-1 mt-1">
-                            <MudIcon Icon="@Icons.Material.Filled.Place" Size="Size.Small" Style="color: var(--color-moede);" />
-                            <MudText Typo="Typo.body2" Style="overflow: hidden; text-overflow: ellipsis; color: var(--color-moede);">
-                                @location
-                            </MudText>
-                        </div>
-                    }
-                </div>
-            </div>
-
-            @* Children *@
-            @if (User.Children.Count > 0)
-            {
-                <MudDivider Class="mb-3" Style="background-color: #e0e0e0; opacity: 0.5;" />
-                <div class="mb-3">
-                    <MudText Typo="Typo.body2" Style="font-weight: 500;" Class="mb-2">Børn</MudText>
-                    <div class="d-flex flex-wrap gap-2">
-                        @foreach (var child in User.Children.OrderByDescending(c => c.Age))
-                        {
-                            <MudChip T="string" Size="Size.Small" Variant="Variant.Filled" Color="Color.Info">
-                                @child.FirstName
-                                @if (child.Age is not null)
-                                {
-                                    <text>, @child.Age år</text>
-                                }
-                            </MudChip>
-                        }
-                    </div>
-                </div>
-            }
-
-            @* Categories *@
-            @if (User.Categories.Count > 0)
-            {
-                <MudDivider Class="mb-3" Style="background-color: #e0e0e0; opacity: 0.5;" />
-                <div>
-                    <div class="d-flex align-center gap-1 mb-2">
-                        <MudIcon Icon="@Icons.Material.Filled.Star" Size="Size.Small" Color="Color.Default" />
-                        <MudText Typo="Typo.body2" Style="font-weight: 500;">Interesseret i</MudText>
-                    </div>
-                    <div class="d-flex flex-wrap gap-1">
-                        @foreach (var category in User.Categories.Take(4))
-                        {
-                            <MudChip T="string" Size="Size.Small" Variant="Variant.Outlined" Color="Color.Info">
-                                @category
-                            </MudChip>
-                        }
-                        @if (User.Categories.Count > 4)
-                        {
-                            <MudChip T="string" Size="Size.Small" Variant="Variant.Outlined" Color="Color.Info">
-                                +@(User.Categories.Count - 4)
-                            </MudChip>
-                        }
-                    </div>
-                </div>
-            }
-        </div>
-    </MudPaper>;
-}
-
-@if (isNavigable)
-{
-    <MudLink Href="@($"/{Uri.EscapeDataString(User.UserName!)}")" Style="text-decoration: none; color: inherit; display: block;" Color="Color.Inherit" Underline="Underline.None">
-        @cardContent
-    </MudLink>
-}
-else
-{
-    @cardContent
-}
-
-<style>
-    .user-card:hover {
-        transform: translateY(-2px);
-        box-shadow: 0 8px 16px rgba(0, 0, 0, 0.15) !important;
-    }
-
-    .non-navigable.user-card:hover {
-        transform: none;
-        box-shadow: none !important;
-        cursor: default;
-    }
-</style>
+<SearchCard Name="@(User.DisplayName?.Trim() ?? User.UserName ?? "")" PictureUrl="@User.ProfilePictureUrl" Class="search-card-person"
+			Href="@(HasProfile ? $"/{Uri.EscapeDataString(User.UserName!)}" : null)"
+			Subtitle="@(HasProfile ? $"@{User.UserName}" : null)" Categories="User.Categories">
+	<Details>
+		@if (User.DisplayLocation() is { } location)
+		{
+			<IconDetail Icon="@Icons.Material.Filled.Place">@location</IconDetail>
+		}
+		@if (User.Children.Count > 0)
+		{
+			<IconDetail Icon="@Icons.Material.Filled.ChildCare">@ChildrenText</IconDetail>
+		}
+	</Details>
+</SearchCard>
 
 @code {
-    [Parameter]
-    public required UserDto User { get; set; }
+	[Parameter, EditorRequired]
+	public required UserDto User { get; set; }
+
+	private bool HasProfile => !string.IsNullOrEmpty(User.UserName);
+
+	// Non-breaking spaces, so a line never starts with "år"
+	private string ChildrenText => string.Join(", ", User.Children
+		.OrderByDescending(child => child.Age)
+		.Select(child => child.Age is null ? child.FirstName : $"{child.FirstName}\u00A0{child.Age}\u00A0år"));
 }

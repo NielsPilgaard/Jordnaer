@@ -49,6 +49,9 @@ color across the full width. Groups are cream, and people are light blue (`page-
   `page-notice` for the one thing that needs attention.
 - Leave out sections and facts that have no content.
 
+Search results use `SearchCard`, with cream categories for groups and light blue for people, so they match the page they
+lead to.
+
 ## Typography
 
 ### Font Families

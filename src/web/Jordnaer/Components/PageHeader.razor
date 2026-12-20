@@ -19,7 +19,7 @@
 			}
 			@if (Categories.Count > 0)
 			{
-				<ul class="page-header-categories" aria-label="Kategorier">
+				<ul class="category-pills" aria-label="Kategorier">
 					@foreach (var category in Categories)
 					{
 						<li>@category</li>
@@ -54,7 +54,7 @@
 	public IReadOnlyCollection<string> Categories { get; set; } = [];
 
 	/// <summary>
-	/// Short facts below the name, such as place and number of members. Use one <see cref="PageHeaderDetail"/> for each.
+	/// Short facts below the name, such as place and number of members. Use one <see cref="IconDetail"/> for each.
 	/// </summary>
 	[Parameter]
 	public RenderFragment? Details { get; set; }

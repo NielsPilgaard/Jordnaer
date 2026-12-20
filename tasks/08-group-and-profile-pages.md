@@ -1,6 +1,6 @@
 ---
 title: 'Task 08: Redesign the group and profile pages'
-status: 'In progress'
+status: 'Done'
 description: >-
   Rebuild the public group page and profile page around one clear header and one main action, with content in the order
   a visiting parent needs it. Profiles, members and family search require login.

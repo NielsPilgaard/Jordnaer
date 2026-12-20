@@ -39,11 +39,14 @@
                 }
             </div>
 
-            <MudTextField Adornment="Adornment.Start"
-                          AdornmentIcon="@Icons.Material.Filled.Place"
-                          ReadOnly
-                          T="string"
-                          Text="@UserGroupAccess.Group.DisplayLocation()" />
+            @if (UserGroupAccess.Group.DisplayLocation() is { } location)
+            {
+                <MudTextField Adornment="Adornment.Start"
+                              AdornmentIcon="@Icons.Material.Filled.Place"
+                              ReadOnly
+                              T="string"
+                              Text="@location" />
+            }
 
             <MudText Class="mt-3" Typo="Typo.body1">
                 @UserGroupAccess.Group.ShortDescription.Sanitize()

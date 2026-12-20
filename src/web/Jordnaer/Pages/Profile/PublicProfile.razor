@@ -29,11 +29,11 @@
 		<Details>
 			@if (_profile.DisplayLocation is not null)
 			{
-				<PageHeaderDetail Icon="@Icons.Material.Filled.Place">@_profile.DisplayLocation</PageHeaderDetail>
+				<IconDetail Icon="@Icons.Material.Filled.Place">@_profile.DisplayLocation</IconDetail>
 			}
 			@if (_profile.Age is not null)
 			{
-				<PageHeaderDetail Icon="@Icons.Material.Filled.Cake">@_profile.Age år</PageHeaderDetail>
+				<IconDetail Icon="@Icons.Material.Filled.Cake">@_profile.Age år</IconDetail>
 			}
 		</Details>
 		<Buttons>
@@ -165,8 +165,6 @@
 	{
 		var members = group.MemberCount.ToMemberCountText();
 
-		return group.ZipCode is null && string.IsNullOrEmpty(group.City)
-			? members
-			: $"{group.DisplayLocation()} · {members}";
+		return group.DisplayLocation() is { } location ? $"{location} · {members}" : members;
 	}
 }

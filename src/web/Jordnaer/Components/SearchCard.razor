@@ -1,0 +1,78 @@
+@* One result in a search: a group or a person *@
+@if (Href is null)
+{
+	<article class="search-card @Class">@Content</article>
+}
+else
+{
+	<a href="@Href" class="search-card @Class">@Content</a>
+}
+
+@code {
+	private const int MaxCategories = 4;
+
+	[Parameter, EditorRequired]
+	public required string Name { get; set; }
+
+	[Parameter, EditorRequired]
+	public string? PictureUrl { get; set; }
+
+	[Parameter]
+	public bool SquarePicture { get; set; }
+
+	/// <summary>
+	/// The card is not a link when this is empty.
+	/// </summary>
+	[Parameter]
+	public string? Href { get; set; }
+
+	[Parameter]
+	public string? Subtitle { get; set; }
+
+	[Parameter]
+	public string? Text { get; set; }
+
+	[Parameter]
+	public string? Class { get; set; }
+
+	[Parameter]
+	public IReadOnlyCollection<string> Categories { get; set; } = [];
+
+	/// <summary>
+	/// Short facts next to the picture. Use one <see cref="IconDetail"/> for each.
+	/// </summary>
+	[Parameter]
+	public RenderFragment? Details { get; set; }
+
+	private RenderFragment Content =>
+		@<text>
+			<div class="search-card-top">
+				<InitialAvatar Name="@Name" PictureUrl="@PictureUrl" Size="72" Square="SquarePicture" />
+				<div class="search-card-info">
+					<h3 class="search-card-name">@Name</h3>
+					@if (!string.IsNullOrWhiteSpace(Subtitle))
+					{
+						<span class="search-card-subtitle">@Subtitle</span>
+					}
+					@Details
+				</div>
+			</div>
+			@if (!string.IsNullOrWhiteSpace(Text))
+			{
+				<p class="search-card-text">@Text</p>
+			}
+			@if (Categories.Count > 0)
+			{
+				<ul class="category-pills" aria-label="Kategorier">
+					@foreach (var category in Categories.Take(MaxCategories))
+					{
+						<li>@category</li>
+					}
+					@if (Categories.Count > MaxCategories)
+					{
+						<li>+@(Categories.Count - MaxCategories)</li>
+					}
+				</ul>
+			}
+		</text>;
+}
