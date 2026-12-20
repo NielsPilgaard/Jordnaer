@@ -26,11 +26,7 @@ public class ProfileDto
 
 	public DateTime CreatedUtc { get; set; } = DateTime.UtcNow;
 
-	public string? DisplayLocation => ZipCode is not null && City is not null
-		? $"{ZipCode}, {City}"
-		: ZipCode is not null
-			? ZipCode.ToString()!
-			: City;
+	public string? DisplayLocation => LocationText.For(ZipCode, City);
 
 	public string DisplayName => FirstName is not null
 		? $"{FirstName} {LastName}"

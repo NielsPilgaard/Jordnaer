@@ -369,13 +369,13 @@ body, p {
     font-family: var(--font-body-bold);
 }
 
-.page-header-detail {
+.icon-detail {
     display: inline-flex;
     align-items: center;
     gap: 6px;
 }
 
-.page-header-categories {
+.category-pills {
     display: flex;
     flex-wrap: wrap;
     gap: 8px;
@@ -384,7 +384,7 @@ body, p {
     list-style: none;
 }
 
-.page-header-categories li {
+.category-pills li {
     padding: 4px 14px;
     border-radius: 16px;
     background-color: white;
@@ -518,6 +518,82 @@ body, p {
 
 .group-member-role {
     font-size: 0.8rem;
+}
+
+/* Results in group and user search (SearchCard.razor) */
+.search-card {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    height: 100%;
+    padding: 18px;
+    border: 1px solid var(--mud-palette-lines-default);
+    border-radius: 20px;
+    background-color: white;
+    color: var(--color-moede);
+    text-decoration: none;
+    overflow-wrap: anywhere;
+}
+
+a.search-card {
+    transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+a.search-card:hover {
+    border-color: var(--color-ro);
+    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.12);
+}
+
+.search-card-top {
+    display: flex;
+    gap: 16px;
+}
+
+.search-card-info {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: 2px;
+    min-width: 0;
+}
+
+.search-card-name {
+    margin: 0;
+    hyphens: auto;
+    font-family: var(--font-body-bold);
+    font-size: 1.15rem;
+    line-height: 1.3;
+}
+
+.search-card-info .icon-detail {
+    align-items: flex-start;
+}
+
+.search-card-info .icon-detail .mud-icon-root {
+    flex-shrink: 0;
+    margin-top: 2px;
+}
+
+.search-card-text {
+    display: -webkit-box;
+    margin: 0;
+    overflow: hidden;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+}
+
+.search-card .category-pills {
+    gap: 6px;
+}
+
+.search-card .category-pills li {
+    padding: 3px 12px;
+    background-color: var(--color-omsorg);
+    font-size: 0.85rem;
+}
+
+.search-card-person .category-pills li {
+    background-color: color-mix(in srgb, var(--color-leg) 22%, white);
 }
 
 .child-cards {
