@@ -35,16 +35,7 @@
                 <MudCard Class="mb-4" Style="cursor: pointer;" @onclick="ExpandCreateForm">
                     <MudCardContent Class="pa-3">
                         <MudStack Row AlignItems="AlignItems.Center" Spacing="3">
-                            <MudAvatar Class="initials-avatar">
-                                @if (string.IsNullOrEmpty(_userProfile?.ProfilePictureUrl))
-                                {
-                                    @_userProfile?.DisplayName?.FirstOrDefault()
-                                }
-                                else
-                                {
-                                    <MudImage Src="@_userProfile.ProfilePictureUrl" />
-                                }
-                            </MudAvatar>
+                            <InitialAvatar Name="@_userProfile?.DisplayName" PictureUrl="@_userProfile?.ProfilePictureUrl" />
                             <MudTextField T="string" Placeholder="Hvad tænker du på?" Variant="Variant.Outlined" ReadOnly
                                 FullWidth Class="warm-rounded" />
                         </MudStack>

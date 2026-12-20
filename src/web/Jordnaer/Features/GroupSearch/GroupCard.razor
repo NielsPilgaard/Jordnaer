@@ -4,18 +4,7 @@
     <div class="d-flex flex-column">
         @* Group Image/Avatar and Basic Info *@
         <div class="d-flex gap-3 mb-3">
-            @if (!string.IsNullOrEmpty(Group.ProfilePictureUrl))
-            {
-                <MudAvatar Size="Size.Large" Style="width: 80px; height: 80px;">
-                    <MudImage Src="@Group.ProfilePictureUrl" Alt="@Group.Name" />
-                </MudAvatar>
-            }
-            else
-            {
-                <MudAvatar Size="Size.Large" Class="initials-avatar" Style="width: 80px; height: 80px; font-size: 2rem;">
-                    @Group.Name?.FirstOrDefault()
-                </MudAvatar>
-            }
+            <InitialAvatar Name="@Group.Name" PictureUrl="@Group.ProfilePictureUrl" Size="80" Square />
 
             <div class="flex-grow-1" style="min-width: 0;">
                 <MudText Typo="Typo.h6" Style="font-weight: 600; overflow: hidden; text-overflow: ellipsis;">

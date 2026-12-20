@@ -6,16 +6,7 @@
 <MudCard Class="pa-3 my-3" Elevation="3">
     <MudCardHeader>
         <CardHeaderAvatar>
-            <MudAvatar Class="initials-avatar">
-                @if (string.IsNullOrEmpty(PostItem.Author.ProfilePictureUrl))
-                {
-                    @PostItem.Author.DisplayName.FirstOrDefault()
-                }
-                else
-                {
-                    <MudImage Src="@PostItem.Author.ProfilePictureUrl" />
-                }
-            </MudAvatar>
+            <InitialAvatar Name="@PostItem.Author.DisplayName" PictureUrl="@PostItem.Author.ProfilePictureUrl" />
         </CardHeaderAvatar>
         <CardHeaderContent>
             <MudText Typo="Typo.body1">

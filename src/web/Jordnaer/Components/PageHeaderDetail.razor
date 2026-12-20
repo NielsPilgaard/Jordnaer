@@ -1,0 +1,12 @@
+<span class="page-header-detail">
+	<MudIcon Icon="@Icon" Size="Size.Small" aria-hidden="true" />
+	<span>@ChildContent</span>
+</span>
+
+@code {
+	[Parameter, EditorRequired]
+	public required string Icon { get; set; }
+
+	[Parameter, EditorRequired]
+	public required RenderFragment ChildContent { get; set; }
+}

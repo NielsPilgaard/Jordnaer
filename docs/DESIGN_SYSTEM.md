@@ -30,12 +30,23 @@ The palette is called Sommereng. It was chosen in [task 07](../tasks/07-color-pa
 - **Yellow and light blue are never text colors.** Put MØDE text on top of them, never white.
 - **White text only on RO, MØDE, the accent and the message colors.**
 - **White is the page background.** Use OMSORG for bands and boxes, not whole pages.
-- **Initials** in an avatar use the `initials-avatar` class.
+- **Avatars** for people and groups use `InitialAvatar`. It shows the picture, or an initial on a brand color.
 - **Don't hardcode brand colors.** Use `JordnaerPalette` in C# and Razor, and the CSS variables in stylesheets. Email
   clients don't support CSS variables, so emails use `JordnaerPalette` with `ToHex()`.
 
 `JordnaerPaletteTests` fails if a text and background pair in the theme has a contrast below 4.5:1, or if `app.css` and
 `JordnaerPalette` disagree.
+
+## Pages with a colored header
+
+Pages about one group or one person start with `PageHeader`: picture, name, short facts and buttons on a light brand
+color across the full width. The group page is an example.
+
+- Show one filled button, and at most one or two outlined ones. Put the rest in a `MudMenu` labelled "Flere valg".
+- Put `page-columns` below the header, with `page-main` for the content and `page-side` for a narrow right column.
+- Start each section with `<h2 class="page-section-title">`. Use space between sections instead of boxes, and
+  `page-notice` for the one thing that needs attention.
+- Leave out sections and facts that have no content.
 
 ## Typography
 

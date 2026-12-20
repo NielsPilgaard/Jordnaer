@@ -33,6 +33,8 @@
         _userProfile = await ProfileCache.GetProfileAsync();
     }
 
+    public Task FocusAsync() => _textEditor.FocusAsync();
+
     private async Task CreatePostAsync()
     {
         _postText = await _textEditor.GetHtmlAsync();

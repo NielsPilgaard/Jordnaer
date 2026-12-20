@@ -1,0 +1,48 @@
+@* Decorative: always show the name next to it *@
+<span class="@($"initial-avatar {ColorClass} {(Square ? "initial-avatar-square" : "")} {Class}")" style="@(Size is null ? null : $"--avatar-size: {Size}px")" aria-hidden="true">
+	@_initial
+	@if (_pictureUrl is not null)
+	{
+		@* A picture that fails to load is hidden, so the initial shows instead *@
+		<img src="@_pictureUrl" alt="" loading="lazy" onerror="this.style.display='none'" @key="_pictureUrl" />
+	}
+</span>
+
+@code {
+	private static readonly string[] ColorClasses = ["bg-glaede", "bg-leg", "bg-ro"];
+
+	private string _initial = "?";
+	private string? _pictureUrl;
+
+	[Parameter, EditorRequired]
+	public string? Name { get; set; }
+
+	[Parameter, EditorRequired]
+	public string? PictureUrl { get; set; }
+
+	/// <summary>
+	/// In pixels. Set <c>--avatar-size</c> in CSS instead when the size depends on the screen.
+	/// </summary>
+	[Parameter]
+	public int? Size { get; set; }
+
+	[Parameter]
+	public bool Square { get; set; }
+
+	[Parameter]
+	public string? Class { get; set; }
+
+	// The same name always gets the same color
+	private string ColorClass => ColorClasses[(Name ?? "").Sum(character => character) % ColorClasses.Length];
+
+	protected override void OnParametersSet()
+	{
+		var name = Name?.Trim();
+		_initial = string.IsNullOrEmpty(name) ? "?" : StringInfo.GetNextTextElement(name).ToUpperInvariant();
+
+		// Everyone gets the default picture until they upload one. An initial tells people apart, the default doesn't.
+		_pictureUrl = string.IsNullOrEmpty(PictureUrl) || PictureUrl == ProfileConstants.Default_Profile_Picture
+			? null
+			: PictureUrl;
+	}
+}
