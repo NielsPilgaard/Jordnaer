@@ -24,9 +24,10 @@
     <meta name="facebook-domain-verification" content="ispr6bue0cvuoatohe859eubl32ujh" />
 
     @* Framework CSS - loaded first *@
+    @* _content files use plain URLs: SDK 11.0.100 publishes no compressed variant for their fingerprinted URLs *@
     <link rel="stylesheet" href="@Assets["bootstrap/bootstrap.min.css"]" />
-    <link rel="stylesheet" href="@Assets["_content/MudBlazor/MudBlazor.min.css"]" />
-    <link rel="stylesheet" href="@Assets["_content/CodeBeam.MudBlazor.Extensions/MudExtensions.min.css"]" />
+    <link rel="stylesheet" href="/_content/MudBlazor/MudBlazor.min.css" />
+    <link rel="stylesheet" href="/_content/CodeBeam.MudBlazor.Extensions/MudExtensions.min.css" />
 
     @* Custom CSS - loaded after frameworks for proper override cascade *@
     <link rel="stylesheet" href="@Assets["css/fonts.css"]" />
@@ -66,12 +67,12 @@
     <script src="@Assets["_framework/blazor.web.js"]" autostart="false"></script>
     <script src="@Assets["js/boot.js"]"></script>
 
-    <script src="@Assets["_content/MudBlazor/MudBlazor.min.js"]"></script>
+    <script src="/_content/MudBlazor/MudBlazor.min.js"></script>
     <script async src="@Assets["js/scroll.js"]"></script>
     <script async src="@Assets["js/geolocation.js"]"></script>
     <script async src="@Assets["js/utilities.js"]"></script>
     <script async src="@Assets["js/quill-loader.js"]"></script>
-    <script async src="@Assets["_content/CodeBeam.MudBlazor.Extensions/MudExtensions.min.js"]"></script>
+    <script async src="/_content/CodeBeam.MudBlazor.Extensions/MudExtensions.min.js"></script>
 
     @* Leaflet.js for map search functionality *@
     <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"

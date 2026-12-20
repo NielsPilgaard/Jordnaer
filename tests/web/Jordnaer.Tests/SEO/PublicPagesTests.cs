@@ -104,4 +104,31 @@ public class PublicPagesTests(JordnaerWebApplicationFactory factory)
 
 		html.Should().Contain($"href=\"{GroupPath(group)}\"");
 	}
+
+	[Fact]
+	public async Task PageAssets_AreServedCompressed()
+	{
+		using var client = factory.CreateClient();
+
+		var html = await client.GetStringAsync("/about");
+		var assets = Regex.Matches(html, "(?:href|src)=\"(/?[^\":]+\\.(?:css|js))\"")
+						  .Select(match => "/" + match.Groups[1].Value.TrimStart('/'))
+						  .ToList();
+
+		var uncompressed = new List<string>();
+		foreach (var asset in assets)
+		{
+			using var request = new HttpRequestMessage(HttpMethod.Get, asset);
+			request.Headers.AcceptEncoding.ParseAdd("gzip");
+			using var response = await client.SendAsync(request);
+
+			if (!response.Content.Headers.ContentEncoding.Contains("gzip"))
+			{
+				uncompressed.Add(asset);
+			}
+		}
+
+		assets.Should().Contain(asset => asset.Contains("MudBlazor"));
+		uncompressed.Should().BeEmpty();
+	}
 }
