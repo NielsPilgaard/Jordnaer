@@ -9,8 +9,8 @@ window.imageCropper = {
      */
     ensureLoaded: function () {
         return assetLoader.load(
-            [{ url: '/lib/cropperjs/cropper.min.css' }],
-            [{ url: '/lib/cropperjs/cropper.min.js' }]);
+            [{ url: assetLoader.urls.cropperCss }],
+            [{ url: assetLoader.urls.cropperJs }]);
     },
 
     /**

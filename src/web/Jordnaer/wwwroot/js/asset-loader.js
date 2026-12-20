@@ -1,6 +1,9 @@
 // Loads scripts and stylesheets the first time a component needs them
 window.assetLoader = {
     assets: new Map(), // URL -> { element, promise }
+    timeoutMilliseconds: 15000,
+    // Fingerprinted URLs of local assets, set on this script's tag in App.razor
+    urls: { ...document.currentScript?.dataset },
 
     /**
      * Resolves when everything is loaded. Safe to call from several components at once.
@@ -35,13 +38,23 @@ window.assetLoader = {
         }
 
         const promise = new Promise((resolve, reject) => {
-            element.onload = () => resolve();
-            element.onerror = () => {
+            const fail = reason => {
+                clearTimeout(timeout);
+                element.onload = element.onerror = null;
                 // Forget the failure, so the next call tries again
-                this.assets.delete(url);
+                if (this.assets.get(url)?.element === element) {
+                    this.assets.delete(url);
+                }
                 element.remove();
-                reject(new Error(`Could not load ${url}`));
+                reject(new Error(`Could not load ${url}: ${reason}`));
             };
+            // A stalled connection fires neither onload nor onerror
+            const timeout = setTimeout(() => fail('timed out'), this.timeoutMilliseconds);
+            element.onload = () => {
+                clearTimeout(timeout);
+                resolve();
+            };
+            element.onerror = () => fail('failed');
         });
         this.assets.set(url, { element, promise });
 

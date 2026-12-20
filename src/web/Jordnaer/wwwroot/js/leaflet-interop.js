@@ -29,7 +29,7 @@ window.leafletInterop = {
           integrity:
             "sha384-pmjIAcz2bAn0xukfxADbZIb3t8oRT9Sv0rvO+BR5Csr6Dhqq+nZs59P0pPKQJkEV",
         },
-        { url: "/css/marker-cluster.css" },
+        { url: assetLoader.urls.markerClusterCss },
       ],
       [
         {

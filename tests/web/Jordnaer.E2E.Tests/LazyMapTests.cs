@@ -24,12 +24,13 @@ public class LazyMapTests : PlaywrightTest
 	private const int SlowLoadMilliseconds = 3_000;
 
 	private IPage _page = null!;
+	private Guid _groupId;
 	private GroupSearchPage _groupSearchPage = null!;
 
 	[SetUp]
 	public async Task OpenGroupsPage()
 	{
-		await AddGroupWithZipCodeLocationAsync();
+		_groupId = await AddGroupWithZipCodeLocationAsync();
 
 		_page = await SetUpFixture.Browser.NewPageAsync();
 		_groupSearchPage = _page.CreateGroupSearchPage();
@@ -39,7 +40,16 @@ public class LazyMapTests : PlaywrightTest
 	}
 
 	[TearDown]
-	public async Task ClosePage() => await _page.CloseAsync();
+	public async Task CleanUp()
+	{
+		await _page.CloseAsync();
+
+		var contextFactory = SetUpFixture.Services.GetRequiredService<IDbContextFactory<JordnaerDbContext>>();
+		await using var context = await contextFactory.CreateDbContextAsync();
+		await context.Groups.Where(group => group.Id == _groupId).ExecuteDeleteAsync();
+
+		await SetUpFixture.Services.GetRequiredService<IFusionCache>().ClearAsync();
+	}
 
 	[Test]
 	public async Task Group_Markers_Are_Shown_When_Leaflet_Loads_Slowly()
@@ -95,7 +105,7 @@ public class LazyMapTests : PlaywrightTest
 			await route.ContinueAsync();
 		});
 
-	private static async Task AddGroupWithZipCodeLocationAsync()
+	private static async Task<Guid> AddGroupWithZipCodeLocationAsync()
 	{
 		var contextFactory = SetUpFixture.Services.GetRequiredService<IDbContextFactory<JordnaerDbContext>>();
 		await using var context = await contextFactory.CreateDbContextAsync();
@@ -115,5 +125,7 @@ public class LazyMapTests : PlaywrightTest
 
 		// The unfiltered search is cached
 		await SetUpFixture.Services.GetRequiredService<IFusionCache>().ClearAsync();
+
+		return groupId;
 	}
 }

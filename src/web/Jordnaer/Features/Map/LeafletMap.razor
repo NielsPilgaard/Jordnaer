@@ -1,13 +1,23 @@
 @implements IAsyncDisposable
 @inject ILeafletMapInterop LeafletMapInterop
 @inject ILogger<LeafletMap> Logger
+@inject NavigationManager NavigationManager
 
+@if (_loadFailed)
+{
+	<MudAlert Severity="Severity.Warning" Class="mb-2">
+		Kortet kunne ikke indlæses.
+		<MudButton Variant="Variant.Text" Color="Color.Primary" Size="Size.Small" OnClick="() => NavigationManager.Refresh(forceReload: true)">Prøv igen</MudButton>
+	</MudAlert>
+}
 <div id="@MapId" style="@MapStyle"></div>
 
 @code {
 	private DotNetObjectReference<LeafletMap>? _dotNetHelper;
 	private readonly TaskCompletionSource<bool> _initialization = new(TaskCreationOptions.RunContinuationsAsynchronously);
 	private bool _isInitialized;
+	private bool _mapCreated;
+	private bool _loadFailed;
 	private bool _isDisposed;
 
 	[Parameter]
@@ -60,6 +70,10 @@
 			// Loading Leaflet takes time, so the visitor may have left the page
 			if (_isDisposed)
 			{
+				if (success)
+				{
+					await LeafletMapInterop.DisposeMapAsync(MapId);
+				}
 				return;
 			}
 
@@ -67,8 +81,12 @@
 			{
 				Logger.LogWarning("Failed to initialize map {MapId}", MapId);
 				_initialization.TrySetResult(false);
+				_loadFailed = true;
+				StateHasChanged();
 				return;
 			}
+
+			_mapCreated = true;
 
 			// Setup click handler
 			await LeafletMapInterop.SetupClickHandlerAsync(MapId, _dotNetHelper);
@@ -220,7 +238,7 @@
 		_isDisposed = true;
 		_initialization.TrySetResult(false);
 
-		if (_isInitialized)
+		if (_mapCreated)
 		{
 			await LeafletMapInterop.DisposeMapAsync(MapId);
 		}

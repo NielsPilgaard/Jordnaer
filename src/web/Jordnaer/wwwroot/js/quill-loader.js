@@ -8,8 +8,8 @@ window.QuillLoader = {
             ],
             [
                 { url: 'https://cdn.quilljs.com/1.3.6/quill.js' },
-                { url: '/_content/WYSIWYGTextEditor/quill-blot-formatter.min.js' },
-                { url: '/_content/WYSIWYGTextEditor/BlazorQuill.js' }
+                { url: '_content/WYSIWYGTextEditor/quill-blot-formatter.min.js' },
+                { url: '_content/WYSIWYGTextEditor/BlazorQuill.js' }
             ]);
     },
 

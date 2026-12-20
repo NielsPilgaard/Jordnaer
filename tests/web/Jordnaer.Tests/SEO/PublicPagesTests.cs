@@ -2,10 +2,12 @@ using System.Net;
 using System.Text.RegularExpressions;
 using FluentAssertions;
 using Jordnaer.Database;
+using Jordnaer.Extensions;
 using Jordnaer.Shared;
 using Jordnaer.Tests.Infrastructure;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Options;
 using Xunit;
 using Group = Jordnaer.Shared.Group;
 
@@ -81,16 +83,17 @@ public class PublicPagesTests(JordnaerWebApplicationFactory factory)
 	}
 
 	[Fact]
-	public async Task GroupPage_HasOneCanonicalLink_WithoutQueryString()
+	public async Task GroupPage_HasOneCanonicalLink_OnPublicUrl_WithoutQueryStringOrTrailingSlash()
 	{
 		var group = await AddGroupAsync();
 		using var client = factory.CreateClient();
 
-		var html = await client.GetStringAsync($"{GroupPath(group)}?utm_source=facebook");
+		var html = await client.GetStringAsync($"{GroupPath(group)}/?utm_source=facebook");
+		var baseUrl = new Uri(factory.Services.GetRequiredService<IOptions<AppOptions>>().Value.BaseUrl);
 
 		var links = Regex.Matches(html, "<link rel=\"canonical\" href=\"([^\"]*)\"");
 		links.Should().ContainSingle();
-		WebUtility.HtmlDecode(links[0].Groups[1].Value).Should().Be(new Uri(client.BaseAddress!, GroupPath(group)).AbsoluteUri);
+		WebUtility.HtmlDecode(links[0].Groups[1].Value).Should().Be(new Uri(baseUrl, GroupPath(group)).AbsoluteUri);
 	}
 
 	[Fact]

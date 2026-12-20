@@ -58,7 +58,10 @@
 
     <script src="/_content/MudBlazor/MudBlazor.min.js"></script>
     @* Loads Leaflet, Cropper and Quill when a component needs them *@
-    <script src="@Assets["js/asset-loader.js"]"></script>
+    <script src="@Assets["js/asset-loader.js"]"
+            data-cropper-css="@Assets["lib/cropperjs/cropper.min.css"]"
+            data-cropper-js="@Assets["lib/cropperjs/cropper.min.js"]"
+            data-marker-cluster-css="@Assets["css/marker-cluster.css"]"></script>
     <script async src="@Assets["js/scroll.js"]"></script>
     <script async src="@Assets["js/geolocation.js"]"></script>
     <script async src="@Assets["js/utilities.js"]"></script>
