@@ -25,7 +25,7 @@ Only steps 1-2 of 09 come before 01, because the landing page in 01 is built in 
 | 06 | [Local pages](06-local-pages.md) | Search traffic for "legegruppe + by" | - | Planned |
 | 02 | [Events](02-events.md) | A concrete reason to join and return | - | Deferred: large and error-prone |
 
-Build 05 and 06 without events. They can be added if 02 is picked up again.
+Build 04, 05 and 06 without events. Event alerts, digests and pages can be added if 02 is picked up again.
 
 ## Scope rules
 
