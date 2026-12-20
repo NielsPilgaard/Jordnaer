@@ -58,6 +58,19 @@ public class ProfilePage(IPage page)
 		await page.WaitForLoadStateAsync(LoadState.NetworkIdle);
 	}
 
+	public async Task SelectProfilePictureAsync(byte[] pngBytes) =>
+		await ProfilePictureInput.SetInputFilesAsync(new FilePayload
+		{
+			Name = "billede.png",
+			MimeType = "image/png",
+			Buffer = pngBytes
+		});
+
+	public async Task<bool> IsCropperLoadedAsync() =>
+		await page.EvaluateAsync<bool>("() => typeof Cropper !== 'undefined'");
+
+	public ILocator GetCropBox() => page.Locator(".cropper-crop-box");
+	public ILocator GetCropPreview() => page.Locator(".mud-dialog img[id^='preview-150-']");
 	public ILocator GetFirstNameField() => FirstNameField;
 	public ILocator GetLastNameField() => LastNameField;
 	public ILocator GetUsernameField() => UsernameField;

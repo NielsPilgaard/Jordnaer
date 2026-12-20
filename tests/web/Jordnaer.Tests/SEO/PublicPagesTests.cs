@@ -2,10 +2,12 @@ using System.Net;
 using System.Text.RegularExpressions;
 using FluentAssertions;
 using Jordnaer.Database;
+using Jordnaer.Extensions;
 using Jordnaer.Shared;
 using Jordnaer.Tests.Infrastructure;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Options;
 using Xunit;
 using Group = Jordnaer.Shared.Group;
 
@@ -78,6 +80,51 @@ public class PublicPagesTests(JordnaerWebApplicationFactory factory)
 		titles.Should().ContainSingle();
 		WebUtility.HtmlDecode(titles[0].Groups[1].Value).Should().Contain(group.Name);
 		html.Should().Contain($"/Account/Register?returnUrl={Uri.EscapeDataString(GroupPath(group))}");
+	}
+
+	[Fact]
+	public async Task GroupPage_HasOneCanonicalLink_OnPublicUrl_WithoutQueryStringOrTrailingSlash()
+	{
+		var group = await AddGroupAsync();
+		using var client = factory.CreateClient();
+
+		var html = await client.GetStringAsync($"{GroupPath(group)}/?utm_source=facebook");
+		var baseUrl = new Uri(factory.Services.GetRequiredService<IOptions<AppOptions>>().Value.BaseUrl);
+
+		var links = Regex.Matches(html, "<link rel=\"canonical\" href=\"([^\"]*)\"");
+		links.Should().ContainSingle();
+		WebUtility.HtmlDecode(links[0].Groups[1].Value).Should().Be(new Uri(baseUrl, GroupPath(group)).AbsoluteUri);
+	}
+
+	[Fact]
+	public async Task Pages_DoNotLoadMapOrCropperLibraries_UpFront()
+	{
+		using var client = factory.CreateClient();
+
+		var html = await client.GetStringAsync("/about");
+
+		// The import map lists every script without loading it, so only look at the tags
+		var loaded = Regex.Matches(html, "<(?:script|link)[^>]+(?:href|src)=\"([^\"]+)\"").Select(match => match.Groups[1].Value).ToList();
+		loaded.Should().Contain(asset => asset.Contains("leaflet-interop"));
+		loaded.Should().NotContain(asset =>
+			asset.Contains("unpkg.com") || asset.Contains("cropper.min") || asset.Contains("marker-cluster"));
+	}
+
+	[Fact]
+	public async Task Fonts_InStylesheet_Exist()
+	{
+		using var client = factory.CreateClient();
+
+		var css = await client.GetStringAsync("/css/fonts.css");
+		var fonts = Regex.Matches(css, @"url\('\.\.(/fonts/[^']+)'\)").Select(match => match.Groups[1].Value).ToList();
+
+		fonts.Should().HaveCount(4);
+		foreach (var font in fonts)
+		{
+			using var response = await client.GetAsync(font);
+			response.StatusCode.Should().Be(HttpStatusCode.OK, font);
+			response.Content.Headers.ContentType?.MediaType.Should().Be("font/woff2");
+		}
 	}
 
 	[Fact]

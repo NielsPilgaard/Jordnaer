@@ -1,12 +1,24 @@
 @implements IAsyncDisposable
 @inject ILeafletMapInterop LeafletMapInterop
 @inject ILogger<LeafletMap> Logger
+@inject NavigationManager NavigationManager
 
+@if (_loadFailed)
+{
+	<MudAlert Severity="Severity.Warning" Class="mb-2">
+		Kortet kunne ikke indlæses.
+		<MudButton Variant="Variant.Text" Color="Color.Primary" Size="Size.Small" OnClick="() => NavigationManager.Refresh(forceReload: true)">Prøv igen</MudButton>
+	</MudAlert>
+}
 <div id="@MapId" style="@MapStyle"></div>
 
 @code {
 	private DotNetObjectReference<LeafletMap>? _dotNetHelper;
+	private readonly TaskCompletionSource<bool> _initialization = new(TaskCreationOptions.RunContinuationsAsynchronously);
 	private bool _isInitialized;
+	private bool _mapCreated;
+	private bool _loadFailed;
+	private bool _isDisposed;
 
 	[Parameter]
 	public string MapId { get; set; } = $"map-{Guid.NewGuid()}";
@@ -37,6 +49,11 @@
 	/// </summary>
 	public bool IsInitialized => _isInitialized;
 
+	/// <summary>
+	/// Completes when the map is ready. Returns false if it could not be loaded or was removed first.
+	/// </summary>
+	public Task<bool> WaitForInitializationAsync() => _initialization.Task;
+
 	protected override async Task OnAfterRenderAsync(bool firstRender)
 	{
 		if (firstRender)
@@ -50,13 +67,37 @@
 			InitialLongitude,
 			InitialZoom);
 
-			if (success)
+			// Loading Leaflet takes time, so the visitor may have left the page
+			if (_isDisposed)
 			{
-				// Setup click handler
-				await LeafletMapInterop.SetupClickHandlerAsync(MapId, _dotNetHelper!);
-				_isInitialized = true;
-				await OnMapInitialized.InvokeAsync();
+				if (success)
+				{
+					await LeafletMapInterop.DisposeMapAsync(MapId);
+				}
+				return;
 			}
+
+			if (!success)
+			{
+				Logger.LogWarning("Failed to initialize map {MapId}", MapId);
+				_initialization.TrySetResult(false);
+				_loadFailed = true;
+				StateHasChanged();
+				return;
+			}
+
+			_mapCreated = true;
+
+			// Setup click handler
+			await LeafletMapInterop.SetupClickHandlerAsync(MapId, _dotNetHelper);
+			if (_isDisposed)
+			{
+				return;
+			}
+
+			_isInitialized = true;
+			_initialization.TrySetResult(true);
+			await OnMapInitialized.InvokeAsync();
 		}
 	}
 
@@ -194,7 +235,10 @@
 
 	public async ValueTask DisposeAsync()
 	{
-		if (_isInitialized)
+		_isDisposed = true;
+		_initialization.TrySetResult(false);
+
+		if (_mapCreated)
 		{
 			await LeafletMapInterop.DisposeMapAsync(MapId);
 		}

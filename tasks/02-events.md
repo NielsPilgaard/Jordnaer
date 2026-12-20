@@ -1,6 +1,6 @@
 ---
 title: 'Task 02: Events (Begivenheder)'
-status: 'Planned'
+status: 'Deferred'
 description: >-
   First version of events: create, list, view, RSVP and share local meetups, including weekly ones.
   Invitations, payments and live updates are left out.

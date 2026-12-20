@@ -55,9 +55,10 @@ All URLs stay the same.
 - [x] Serve MudBlazor and MudExtensions compressed. `App.razor` links to their plain URLs, because SDK 11.0.100 publishes no
       compressed variant for the fingerprinted ones. `MudBlazor.min.css` goes from 611 KB to 41 KB.
       `PageAssets_AreServedCompressed` guards it.
-- [ ] Load Leaflet and Cropper only when a map or an image cropper is shown. Follow the pattern in `js/quill-loader.js`.
-- [ ] Convert the four fonts from TTF to WOFF2. They are 131-213 KB each and are sent uncompressed.
-- [ ] Add `<link rel="canonical">` to `MetadataComponent`, without the query string.
+- [x] Load Leaflet and Cropper only when a map or an image cropper is shown. `js/asset-loader.js` does this, also for Quill.
+      `LazyMapTests` covers slow and failed loads, and leaving the page while Leaflet loads.
+- [x] Convert the four fonts from TTF to WOFF2. Together they go from 606 KB to 254 KB, with all characters kept.
+- [x] Add `<link rel="canonical">` to `MetadataComponent`, without the query string. `og:url` uses the same address.
 - [ ] Deploy, run Lighthouse again and add the numbers above.
 
 ### 2. Astro project
@@ -91,7 +92,7 @@ All URLs stay the same.
 ## Details that are easy to miss
 
 - **Visits:** `jordnaer_visits_total` is counted in `MainLayout.razor` once Blazor has started. Static pages must count visits
-  too, with a small script that calls an endpoint. Otherwise the [funnel](00-TASK-EXECUTION-ORDER.md#measuring) loses its first step.
+  too, with a small script that calls an endpoint. Otherwise the [funnel](index.md#measuring) loses its first step.
 - **Cookie notice:** it must also appear on static pages, and share the `cookie-consent` key in local storage with the app,
   so nobody has to accept twice.
 - **Header:** a static page does not know whether the visitor is logged in. Show the same links to everyone ("Hjem", "Grupper",

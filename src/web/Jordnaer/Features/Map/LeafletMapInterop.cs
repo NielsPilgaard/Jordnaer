@@ -9,7 +9,8 @@ namespace Jordnaer.Features.Map;
 public interface ILeafletMapInterop
 {
 	/// <summary>
-	/// Initializes a Leaflet map instance
+	/// Initializes a Leaflet map instance, and loads Leaflet first if needed.
+	/// Returns false if Leaflet could not be loaded or the map is no longer on the page.
 	/// </summary>
 	Task<bool> InitializeMapAsync(string mapId, double lat, double lng, int zoom);
 
@@ -102,8 +103,10 @@ public class LeafletMapInterop(IJSRuntime jsRuntime, ILogger<LeafletMapInterop> 
 
 	public async Task<bool> InitializeMapAsync(string mapId, double lat, double lng, int zoom)
 	{
-		return await _jsRuntime.InvokeVoidAsyncWithErrorHandling(
+		var (success, initialized) = await _jsRuntime.InvokeAsyncWithErrorHandling<bool>(
 			"leafletInterop.initializeMap", mapId, lat, lng, zoom);
+
+		return success && initialized;
 	}
 
 	public async Task<bool> SetupClickHandlerAsync<T>(string mapId, DotNetObjectReference<T> dotNetHelper) where T : class

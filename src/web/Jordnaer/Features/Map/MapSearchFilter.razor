@@ -370,15 +370,13 @@
     }
 
     /// <summary>
-    /// Helper method to wait for map initialization with polling
+    /// Waits until the map is ready, could not be loaded, or was removed
     /// </summary>
     private async Task WaitForMapInitializationAsync()
     {
-        var attempts = 0;
-        while (_mapComponent?.IsInitialized != true && attempts < 20)
+        if (_mapComponent is not null)
         {
-            await Task.Delay(50);
-            attempts++;
+            await _mapComponent.WaitForInitializationAsync();
         }
     }
 

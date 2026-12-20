@@ -14,15 +14,54 @@ window.leafletInterop = {
   },
 
   /**
+   * Loads Leaflet and the marker cluster plugin the first time a map is shown
+   * @returns {Promise<void>}
+   */
+  ensureLoaded: function () {
+    return assetLoader.load(
+      [
+        {
+          url: "https://unpkg.com/leaflet@1.9.4/dist/leaflet.css",
+          integrity: "sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=",
+        },
+        {
+          url: "https://unpkg.com/leaflet.markercluster@1.5.3/dist/MarkerCluster.css",
+          integrity:
+            "sha384-pmjIAcz2bAn0xukfxADbZIb3t8oRT9Sv0rvO+BR5Csr6Dhqq+nZs59P0pPKQJkEV",
+        },
+        { url: assetLoader.urls.markerClusterCss },
+      ],
+      [
+        {
+          url: "https://unpkg.com/leaflet@1.9.4/dist/leaflet.js",
+          integrity: "sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=",
+        },
+        {
+          url: "https://unpkg.com/leaflet.markercluster@1.5.3/dist/leaflet.markercluster.js",
+          integrity:
+            "sha384-eXVCORTRlv4FUUgS/xmOyr66XBVraen8ATNLMESp92FKXLAMiKkerixTiBvXriZr",
+        },
+      ],
+    );
+  },
+
+  /**
    * Initializes a Leaflet map instance
    * @param {string} mapId - The HTML element ID for the map container
    * @param {number} lat - Initial latitude
    * @param {number} lng - Initial longitude
    * @param {number} zoom - Initial zoom level
-   * @returns {boolean} Success status
+   * @returns {Promise<boolean>} Success status
    */
-  initializeMap: function (mapId, lat, lng, zoom) {
+  initializeMap: async function (mapId, lat, lng, zoom) {
     try {
+      await this.ensureLoaded();
+
+      // The visitor may have left the page while Leaflet was loading
+      if (!document.getElementById(mapId)) {
+        return false;
+      }
+
       if (this.maps[mapId]) {
         this.maps[mapId].map.remove();
       }
