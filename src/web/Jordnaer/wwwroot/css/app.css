@@ -11,6 +11,7 @@
     --color-moede-red: #A93A21;   /* Accent - headings and quotes */
     --color-omsorg: #FFF1D2;      /* Care - light surface */
     --color-leg: #7CC4E8;         /* Play - light blue surface */
+    --color-leg-light: #E3F3FB;   /* Play, lighter - larger areas and filter chips */
 
     /* Active State Colors */
     --color-active-bg: color-mix(in srgb, var(--color-leg) 30%, transparent);
@@ -29,6 +30,12 @@
     /* Transitions */
     --transition-fast: 200ms ease;
     --transition-medium: 300ms ease;
+}
+
+/* Open Sans Light is too thin to read at chip size */
+.mud-chip:not(.chat-chip) {
+    font-family: var(--font-body-medium);
+    font-weight: 500;
 }
 
 body {
