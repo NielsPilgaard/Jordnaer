@@ -10,7 +10,8 @@
     private IEnumerable<GroupMarkerData>? _previousGroups;
 
     [Parameter]
-    public string MapId { get; set; } = "group-map-search";
+    // Unique, so a map still loading after the visitor left cannot take over or dispose the next one
+    public string MapId { get; set; } = $"group-map-search-{Guid.NewGuid()}";
 
     [Parameter]
     public double InitialLatitude { get; set; } = 56.0; // Center of Denmark

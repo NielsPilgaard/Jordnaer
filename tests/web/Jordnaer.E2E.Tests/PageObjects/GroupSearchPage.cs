@@ -9,12 +9,15 @@ namespace Jordnaer.E2E.Tests.PageObjects;
 public class GroupSearchPage(IPage page)
 {
 	public const string LeafletScriptPattern = "**/leaflet.js";
+	public const string MarkerClusterScriptPattern = "**/leaflet.markercluster.js";
 
 	// On the groups page, which links to the search page
 	public ILocator SearchLink => page.Locator("a[href='/groups/discover']").First;
 
 	// A group on its own, or a cluster of groups
 	public ILocator FirstGroupMarker => page.Locator(".leaflet-marker-icon").First;
+
+	public ILocator MapLoadFailedMessage => page.GetByText("Kortet kunne ikke indlæses.");
 
 	public async Task NavigateToGroupsAsync(string baseUrl)
 	{

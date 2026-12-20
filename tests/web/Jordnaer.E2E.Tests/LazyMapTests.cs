@@ -65,6 +65,8 @@ public class LazyMapTests : PlaywrightTest
 	public async Task Map_Works_When_Visitor_Leaves_While_Leaflet_Loads_And_Returns()
 	{
 		await DelayLeafletAsync();
+		// The first map is still loading when the visitor comes back
+		await DelayAsync(GroupSearchPage.MarkerClusterScriptPattern);
 
 		var leafletRequest = _page.WaitForRequestAsync(GroupSearchPage.LeafletScriptPattern);
 		await _groupSearchPage.OpenFromGroupsAsync();
@@ -81,15 +83,10 @@ public class LazyMapTests : PlaywrightTest
 	[Test]
 	public async Task Map_Is_Loaded_Again_After_Leaflet_Failed_To_Load()
 	{
-		var failed = new TaskCompletionSource();
-		await _page.RouteAsync(GroupSearchPage.LeafletScriptPattern, async route =>
-		{
-			await route.AbortAsync();
-			failed.TrySetResult();
-		});
+		await _page.RouteAsync(GroupSearchPage.LeafletScriptPattern, route => route.AbortAsync());
 
 		await _groupSearchPage.OpenFromGroupsAsync();
-		await failed.Task.WaitAsync(TimeSpan.FromSeconds(15));
+		await Expect(_groupSearchPage.MapLoadFailedMessage).ToBeVisibleAsync(new() { Timeout = 15_000 });
 
 		await _page.UnrouteAsync(GroupSearchPage.LeafletScriptPattern);
 		await _groupSearchPage.ReturnToGroupsAsync();
@@ -98,8 +95,10 @@ public class LazyMapTests : PlaywrightTest
 		await Expect(_groupSearchPage.FirstGroupMarker).ToBeVisibleAsync(new() { Timeout = 15_000 });
 	}
 
-	private async Task DelayLeafletAsync() =>
-		await _page.RouteAsync(GroupSearchPage.LeafletScriptPattern, async route =>
+	private Task DelayLeafletAsync() => DelayAsync(GroupSearchPage.LeafletScriptPattern);
+
+	private async Task DelayAsync(string urlPattern) =>
+		await _page.RouteAsync(urlPattern, async route =>
 		{
 			await Task.Delay(SlowLoadMilliseconds);
 			await route.ContinueAsync();
