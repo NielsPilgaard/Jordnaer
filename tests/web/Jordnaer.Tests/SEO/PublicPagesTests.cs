@@ -81,6 +81,19 @@ public class PublicPagesTests(JordnaerWebApplicationFactory factory)
 	}
 
 	[Fact]
+	public async Task GroupPage_HasOneCanonicalLink_WithoutQueryString()
+	{
+		var group = await AddGroupAsync();
+		using var client = factory.CreateClient();
+
+		var html = await client.GetStringAsync($"{GroupPath(group)}?utm_source=facebook");
+
+		var links = Regex.Matches(html, "<link rel=\"canonical\" href=\"([^\"]*)\"");
+		links.Should().ContainSingle();
+		WebUtility.HtmlDecode(links[0].Groups[1].Value).Should().Be(new Uri(client.BaseAddress!, GroupPath(group)).AbsoluteUri);
+	}
+
+	[Fact]
 	public async Task DefaultShareImage_Exists()
 	{
 		using var client = factory.CreateClient();

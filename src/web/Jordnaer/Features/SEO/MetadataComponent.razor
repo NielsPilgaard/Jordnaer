@@ -2,6 +2,7 @@
 
 <PageTitle>@_fullTitle</PageTitle>
 <HeadContent>
+    <link rel="canonical" href="@_canonicalUrl" />
     <meta property="og:title" content="@_fullTitle" />
     <meta property="og:site_name" content="Mini Møder" />
     <meta property="og:url" content="@_canonicalUrl" />
@@ -31,7 +32,7 @@
 @code {
     private string _fullTitle => Title is _defaultTitle ? _defaultTitle : $"{Title}{TitleSuffix}";
     private const string _defaultTitle = "Mini Møder";
-    private string _canonicalUrl => NavigationManager.Uri;
+    private string _canonicalUrl => new Uri(NavigationManager.Uri).GetLeftPart(UriPartial.Path);
     private string _defaultImageUrl => new Uri(new Uri(NavigationManager.BaseUri), "images/minimoeder_logo_payoff_ogimage.png").ToString();
     private string _absoluteImageUrl => string.IsNullOrEmpty(ImageUrl) || ImageUrl.StartsWith("http")
         ? ImageUrl ?? _defaultImageUrl
