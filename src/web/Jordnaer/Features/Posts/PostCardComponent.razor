@@ -10,16 +10,7 @@
     @* Header Section - Author Info *@
     <MudCardHeader Style="@($"border-bottom: 1px solid {JordnaerPalette.Care}; padding-bottom: 12px;")">
         <CardHeaderAvatar>
-            <MudAvatar Class="initials-avatar">
-                @if (string.IsNullOrEmpty(PostItem.Author.ProfilePictureUrl))
-                {
-                    @GetAvatarInitial()
-                }
-                else
-                {
-                    <MudImage Src="@PostItem.Author.ProfilePictureUrl" />
-                }
-            </MudAvatar>
+            <InitialAvatar Name="@_avatarName" PictureUrl="@PostItem.Author.ProfilePictureUrl" />
         </CardHeaderAvatar>
         <CardHeaderContent>
             <MudText Typo="Typo.body1" Style="@($"font-weight: 600; color: {JordnaerPalette.Meeting};")">
@@ -99,6 +90,9 @@
 
 @code {
     private string _title => $"Gå til {PostItem.Author.UserName.Sanitize()}'s profil";
+    private string? _avatarName => string.IsNullOrWhiteSpace(PostItem.Author.DisplayName)
+        ? PostItem.Author.UserName
+        : PostItem.Author.DisplayName;
     private bool _showExactTime = false;
 
     [Parameter, EditorRequired]
@@ -149,24 +143,6 @@
         }
 
         return PostItem.CreatedUtc.Humanize(culture: DanishCulture);
-    }
-
-    private string GetAvatarInitial()
-    {
-        // Try DisplayName first
-        if (!string.IsNullOrEmpty(PostItem.Author.DisplayName))
-        {
-            return PostItem.Author.DisplayName[0].ToString();
-        }
-
-        // Fallback to UserName
-        if (!string.IsNullOrEmpty(PostItem.Author.UserName))
-        {
-            return PostItem.Author.UserName[0].ToString();
-        }
-
-        // Final fallback
-        return "?";
     }
 
     private string GetCategoryChipStyle(int index)

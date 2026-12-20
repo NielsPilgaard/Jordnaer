@@ -18,6 +18,18 @@ window.QuillLoader = {
         this.isLoaded = true;
     },
 
+    // Waits up to 5 seconds, because the editor may still be loading
+    async focusEditor() {
+        for (let attempt = 0; attempt < 50; attempt++) {
+            const editor = document.querySelector('.ql-editor');
+            if (editor) {
+                editor.focus();
+                return;
+            }
+            await new Promise(resolve => setTimeout(resolve, 100));
+        }
+    },
+
     async loadResources() {
         // Load CSS files
         await Promise.all([

@@ -241,10 +241,302 @@ body, p {
     text-transform: lowercase;
 }
 
-/* Avatars that show initials instead of a picture */
+/* Yellow background for a MudAvatar with an icon or initials. Prefer InitialAvatar.razor for people and groups. */
 .mud-avatar.initials-avatar {
     background-color: var(--color-glaede);
     color: var(--color-moede);
+}
+
+/* Avatar with a picture, or an initial when there is none (InitialAvatar.razor) */
+.initial-avatar {
+    position: relative;
+    display: inline-flex;
+    flex-shrink: 0;
+    align-items: center;
+    justify-content: center;
+    width: var(--avatar-size, 40px);
+    height: var(--avatar-size, 40px);
+    border-radius: 50%;
+    overflow: hidden;
+    color: var(--color-moede);
+    font-family: var(--font-heading);
+    font-size: calc(var(--avatar-size, 40px) * 0.45);
+    line-height: 1;
+}
+
+.initial-avatar.bg-ro {
+    color: white;
+}
+
+.initial-avatar-square {
+    border-radius: 15%;
+}
+
+.initial-avatar img {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    background-color: white;
+}
+
+/* ========================================
+   PAGES WITH A COLORED HEADER
+   Used by the group page. See PageHeader.razor.
+   ======================================== */
+
+/* The top bar isn't fixed, so the header can start right below it */
+.mud-main-content:has(.page-header) {
+    padding-top: 0;
+}
+
+.page-header {
+    --page-header-color: var(--color-omsorg);
+    padding: 8px 0 28px;
+    background-color: var(--page-header-color);
+    /* Fills the full window width without causing sideways scrolling */
+    box-shadow: 0 0 0 100vmax var(--page-header-color);
+    clip-path: inset(0 -100vmax);
+}
+
+.page-header-leg {
+    --page-header-color: color-mix(in srgb, var(--color-leg) 22%, white);
+}
+
+.page-header-back.mud-button-root {
+    margin-left: -8px;
+    text-transform: none;
+}
+
+.page-header-content {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 16px 36px;
+}
+
+.page-header-picture {
+    --avatar-size: 96px;
+}
+
+.page-header-info {
+    display: flex;
+    flex: 1 1 300px;
+    flex-direction: column;
+    gap: 10px;
+    min-width: 0;
+}
+
+.page-header-name,
+.page-section-title {
+    margin: 0;
+    color: var(--color-moede);
+    font-family: var(--font-heading);
+    font-weight: 400;
+    letter-spacing: 0.03em;
+    hyphens: auto;
+    overflow-wrap: anywhere;
+}
+
+.page-header-name {
+    font-size: 2rem;
+    line-height: 1.12;
+}
+
+.page-section-title {
+    margin-bottom: 12px;
+    font-size: 1.6rem;
+    line-height: 1.2;
+}
+
+.page-header-subtitle,
+.page-header-message {
+    margin: 0;
+    font-size: 1.1rem;
+    overflow-wrap: anywhere;
+}
+
+.page-header-message {
+    width: 100%;
+    font-family: var(--font-body-bold);
+}
+
+.page-header-details {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px 20px;
+    font-family: var(--font-body-bold);
+}
+
+.page-header-detail {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.page-header-categories {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.page-header-categories li {
+    padding: 4px 14px;
+    border-radius: 16px;
+    background-color: white;
+    font-family: var(--font-body-bold);
+    font-size: 0.9rem;
+}
+
+.page-header-buttons {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px;
+    margin-top: 6px;
+}
+
+.page-header-buttons > .mud-button-root,
+.page-header-menu .mud-button-root {
+    min-height: 48px;
+    border-radius: 24px;
+    box-shadow: none;
+    font-family: var(--font-body-bold);
+    font-size: 1rem;
+    text-transform: none;
+}
+
+.page-header-buttons > .mud-button-root {
+    flex: 1 1 auto;
+    padding: 0 22px;
+}
+
+/* "Anmodning sendt" is information too, so it has to be readable */
+.page-header-buttons > .mud-button-root:disabled {
+    background-color: color-mix(in srgb, var(--color-moede) 12%, transparent) !important;
+    color: var(--color-moede) !important;
+}
+
+.page-header-menu .mud-button-root {
+    width: 48px;
+}
+
+.plain-button.mud-button-root {
+    margin-left: -8px;
+    font-family: var(--font-body-bold);
+    text-transform: none;
+}
+
+/* Below the header: one column on phones, and a narrow right column on desktop */
+.page-columns {
+    display: grid;
+    gap: 36px 64px;
+    padding-top: 32px;
+}
+
+.page-main,
+.page-side {
+    display: flex;
+    flex-direction: column;
+    gap: 36px;
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+
+.page-notice {
+    display: flex;
+    gap: 16px;
+    padding: 22px;
+    border-radius: 20px;
+    background-color: color-mix(in srgb, var(--color-leg) 22%, white);
+}
+
+.page-notice p {
+    margin: 4px 0 0;
+}
+
+.page-side .mud-link {
+    font-size: 1rem;
+}
+
+.page-hint {
+    margin: 10px 0 0;
+    font-size: 0.95rem;
+}
+
+.page-icon-link.mud-link {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 44px;
+    margin-top: 4px;
+}
+
+.group-members {
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 16px 8px;
+    margin: 0 0 8px;
+    padding: 0;
+    list-style: none;
+    font-size: 0.9rem;
+    text-align: center;
+}
+
+.group-members li,
+.group-members a {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    max-width: 100%;
+    color: var(--color-moede);
+    text-decoration: none;
+}
+
+.group-members a:hover .group-member-name {
+    text-decoration: underline;
+}
+
+.group-member-name {
+    max-width: 100%;
+    margin-top: 4px;
+    overflow: hidden;
+    font-family: var(--font-body-bold);
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.group-member-role {
+    font-size: 0.8rem;
+}
+
+@media (min-width: 600px) {
+    .page-header {
+        padding-bottom: 40px;
+    }
+
+    .page-header-picture {
+        --avatar-size: 170px;
+    }
+
+    .page-header-name {
+        font-size: 2.8rem;
+    }
+
+    .page-header-buttons > .mud-button-root {
+        flex-grow: 0;
+    }
+}
+
+@media (min-width: 960px) {
+    .page-columns {
+        grid-template-columns: minmax(0, 1fr) 340px;
+        padding-top: 44px;
+    }
 }
 
 /* Background color utilities */

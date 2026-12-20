@@ -1,54 +1,45 @@
-@if (GroupMembers is null)
+<ul class="group-members" id="group-members">
+	@foreach (var member in _showAll ? GroupMembers : GroupMembers.Take(MaxCollapsed))
+	{
+		<li @key="member.Id" title="@member.DisplayName">
+			@if (string.IsNullOrEmpty(member.UserName))
+			{
+				@MemberContent(member)
+			}
+			else
+			{
+				<a href="/@Uri.EscapeDataString(member.UserName)">@MemberContent(member)</a>
+			}
+		</li>
+	}
+</ul>
+@if (GroupMembers.Count > MaxCollapsed)
 {
-    <MudLoading Overlap="false" Loading="true" />
+	<MudButton Variant="Variant.Text" Color="Color.Primary" Class="plain-button" OnClick="() => _showAll = !_showAll"
+			   aria-expanded="@(_showAll ? "true" : "false")" aria-controls="group-members">
+		@(_showAll ? "Vis færre" : $"Se alle {GroupMembers.Count} medlemmer")
+	</MudButton>
 }
-else
-{
-    <MudList ReadOnly="CurrentUserIsAdmin" T="RenderFragment">
-        <MudListSubheader>
-            @if (CurrentUserIsAdmin)
-            {
-                <MudListItem Icon="@Icons.Material.Filled.Edit"
-                             Href="@($"/groups/{GroupName}/members".Sanitize())">
-                    Medlemmer
-                </MudListItem>
-            }
-            else
-            {
-                <MudListItem>
-                    <MudText Typo="Typo.h6">Medlemmer</MudText>
-                </MudListItem>
-            }
-        </MudListSubheader>
-        <MudDivider />
-        @foreach (var member in GroupMembers)
-        {
-            <MudListItem Href="@($"/{member.UserName.Sanitize()}")">
-                <MudAvatar Size="Size.Large" Class="mr-3">
-                    <MudImage Src="@member.ProfilePictureUrl" loading="lazy" Alt="Avatar" />
-                </MudAvatar>
-                <div class="d-flex align-center gap-2">
-                    <MudText>@member.DisplayName.Sanitize()</MudText>
-                    @if (member.OwnershipLevel == OwnershipLevel.Owner)
-                    {
-                        <MudChip Size="Size.Small" Color="Color.Primary" Variant="Variant.Filled">Ejer</MudChip>
-                    }
-                    else if (member.PermissionLevel == PermissionLevel.Admin)
-                    {
-                        <MudChip Size="Size.Small" Color="Color.Info" Variant="Variant.Outlined">Admin</MudChip>
-                    }
-                </div>
-            </MudListItem>
-        }
-    </MudList>
-}
+
 @code {
-    [Parameter, EditorRequired]
-    public string? GroupName { get; set; }
+	private const int MaxCollapsed = 5;
 
-    [Parameter, EditorRequired]
-    public bool CurrentUserIsAdmin { get; set; } = false;
+	private bool _showAll = false;
 
-    [Parameter, EditorRequired]
-    public required List<GroupMemberSlim>? GroupMembers { get; set; }
+	[Parameter, EditorRequired]
+	public required List<GroupMemberSlim> GroupMembers { get; set; }
+
+	private static RenderFragment MemberContent(GroupMemberSlim member) =>
+		@<text>
+			<InitialAvatar Name="@member.DisplayName" PictureUrl="@member.ProfilePictureUrl" Size="52" />
+			<span class="group-member-name">@member.DisplayName.Trim().Split(' ')[0]</span>
+			@if (member.OwnershipLevel is OwnershipLevel.Owner)
+			{
+				<span class="group-member-role">Ejer</span>
+			}
+			else if (member.PermissionLevel is PermissionLevel.Admin)
+			{
+				<span class="group-member-role">Admin</span>
+			}
+		</text>;
 }

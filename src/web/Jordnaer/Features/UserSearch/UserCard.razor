@@ -8,18 +8,7 @@
         <div class="d-flex flex-column">
             @* Avatar and Basic Info *@
             <div class="d-flex gap-3 mb-3">
-                @if (!string.IsNullOrEmpty(User.ProfilePictureUrl))
-                {
-                    <MudAvatar Size="Size.Large" Style="width: 80px; height: 80px;">
-                        <MudImage Src="@User.ProfilePictureUrl" Alt="@User.DisplayName" />
-                    </MudAvatar>
-                }
-                else
-                {
-                    <MudAvatar Size="Size.Large" Class="initials-avatar" Style="width: 80px; height: 80px; font-size: 2rem;">
-                        @User.DisplayName?.FirstOrDefault()
-                    </MudAvatar>
-                }
+                <InitialAvatar Name="@User.DisplayName" PictureUrl="@User.ProfilePictureUrl" Size="80" />
 
                 <div class="flex-grow-1" style="min-width: 0;">
                     <MudText Typo="Typo.h6" Style="font-weight: 600; overflow: hidden; text-overflow: ellipsis;">

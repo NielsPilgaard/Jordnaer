@@ -1,0 +1,69 @@
+@inject IJSRuntime JsRuntime
+
+<header class="page-header @BackgroundClass">
+	<MudButton Class="page-header-back" Variant="Variant.Text" Color="Color.Inherit"
+			   StartIcon="@Icons.Material.Filled.ArrowBack" OnClick="GoBackAsync">
+		Tilbage
+	</MudButton>
+	<div class="page-header-content">
+		<InitialAvatar Name="@Name" PictureUrl="@PictureUrl" Square="SquarePicture" Class="page-header-picture" />
+		<div class="page-header-info">
+			<h1 class="page-header-name">@Name</h1>
+			@if (!string.IsNullOrWhiteSpace(Subtitle))
+			{
+				<p class="page-header-subtitle">@Subtitle</p>
+			}
+			@if (Details is not null)
+			{
+				<div class="page-header-details">@Details</div>
+			}
+			@if (Categories.Count > 0)
+			{
+				<ul class="page-header-categories" aria-label="Kategorier">
+					@foreach (var category in Categories)
+					{
+						<li>@category</li>
+					}
+				</ul>
+			}
+			@if (Buttons is not null)
+			{
+				<div class="page-header-buttons">@Buttons</div>
+			}
+		</div>
+	</div>
+</header>
+
+@code {
+	[Parameter, EditorRequired]
+	public required string Name { get; set; }
+
+	[Parameter, EditorRequired]
+	public string? PictureUrl { get; set; }
+
+	[Parameter]
+	public bool SquarePicture { get; set; }
+
+	[Parameter]
+	public string? Subtitle { get; set; }
+
+	[Parameter]
+	public string BackgroundClass { get; set; } = "";
+
+	[Parameter]
+	public IReadOnlyCollection<string> Categories { get; set; } = [];
+
+	/// <summary>
+	/// Short facts below the name, such as place and number of members. Use one <see cref="PageHeaderDetail"/> for each.
+	/// </summary>
+	[Parameter]
+	public RenderFragment? Details { get; set; }
+
+	/// <summary>
+	/// One filled main button. Put everything else in a menu.
+	/// </summary>
+	[Parameter]
+	public RenderFragment? Buttons { get; set; }
+
+	private async Task GoBackAsync() => await JsRuntime.GoBackAsync();
+}

@@ -142,18 +142,13 @@
     {
         if (_useWysiwyg)
         {
-            if (!_isQuillLoaded)
-            {
-                return;
-            }
-
             try
             {
-                await JsRuntime.InvokeVoidAsync("eval", "document.querySelector('.ql-editor')?.focus()");
+                await JsRuntime.InvokeVoidAsync("QuillLoader.focusEditor");
             }
             catch (Exception)
             {
-                // Editor may not be ready yet
+                // The page may have been closed while waiting for the editor
             }
         }
         else
