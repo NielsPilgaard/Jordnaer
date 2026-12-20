@@ -3,7 +3,6 @@ using Jordnaer.E2E.Tests.Infrastructure;
 using Jordnaer.Shared;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Playwright;
 using Microsoft.Playwright.NUnit;
 using NUnit.Framework;
 
@@ -13,7 +12,7 @@ namespace Jordnaer.E2E.Tests.AuthenticatedTests;
 [TestFixture]
 [Category(nameof(TestCategory.UI))]
 [Category(nameof(TestCategory.Authenticated))]
-public class GroupDetailsTests : PlaywrightTest
+public class GroupDetailsTests : BrowserTest
 {
 	private static IDbContextFactory<JordnaerDbContext> ContextFactory =>
 		SetUpFixture.Services.GetRequiredService<IDbContextFactory<JordnaerDbContext>>();
@@ -23,34 +22,21 @@ public class GroupDetailsTests : PlaywrightTest
 	{
 		var groupName = await AddGroupWithInviteForUserAAsync();
 		var page = await SetUpFixture.Context.NewPageAsync();
-		await page.GotoAsync($"{SetUpFixture.BaseUrl}/groups/{groupName}");
-		await page.WaitForLoadStateAsync(LoadState.NetworkIdle);
+		var groupPage = page.CreateGroupDetailsPage();
+		await groupPage.NavigateToAsync(SetUpFixture.BaseUrl, groupName);
 
-		await Button(page, "Acceptér").ClickAsync();
-		await Button(page, "Skriv opslag").ClickAsync();
-		await Expect(page.GetByPlaceholder("Del noget med gruppen...")).ToBeFocusedAsync();
+		await groupPage.AcceptButton.ClickAsync();
+		await groupPage.WritePostButton.ClickAsync();
+		await Expect(groupPage.PostField).ToBeFocusedAsync();
 
-		await LeaveAsync(page, "Annuller");
-		await Expect(Button(page, "Skriv opslag")).ToBeVisibleAsync();
+		await groupPage.CancelLeaveAsync();
+		await Expect(groupPage.WritePostButton).ToBeVisibleAsync();
 
-		await LeaveAsync(page, "Forlad gruppen");
-		await Expect(Button(page, "Bliv medlem")).ToBeVisibleAsync();
-		await Expect(page.GetByText("Opslag er kun for medlemmer")).ToBeVisibleAsync();
+		await groupPage.LeaveAsync();
+		await Expect(groupPage.JoinButton).ToBeVisibleAsync();
+		await Expect(groupPage.MembersOnlyNotice).ToBeVisibleAsync();
 
 		await page.CloseAsync();
-	}
-
-	private static ILocator Button(IPage page, string name) =>
-		page.GetByRole(AriaRole.Button, new PageGetByRoleOptions { Name = name, Exact = true });
-
-	private static async Task LeaveAsync(IPage page, string answer)
-	{
-		await Button(page, "Flere valg").ClickAsync();
-		await page.Locator(".mud-menu-item", new PageLocatorOptions { HasText = "Forlad gruppen" }).ClickAsync();
-
-		var dialog = page.GetByRole(AriaRole.Dialog);
-		await dialog.GetByRole(AriaRole.Button, new LocatorGetByRoleOptions { Name = answer, Exact = true }).ClickAsync();
-		await dialog.WaitForAsync(new LocatorWaitForOptions { State = WaitForSelectorState.Hidden });
 	}
 
 	private static async Task<string> AddGroupWithInviteForUserAAsync()

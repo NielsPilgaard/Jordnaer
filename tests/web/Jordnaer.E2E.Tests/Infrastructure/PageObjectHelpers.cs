@@ -14,6 +14,7 @@ public static class PageObjectHelpers
 	public static TopBarPage CreateTopBarPage(this IPage page) => new(page);
 	public static NotificationsPage CreateNotificationsPage(this IPage page) => new(page);
 	public static GroupPage CreateGroupPage(this IPage page) => new(page);
+	public static GroupDetailsPage CreateGroupDetailsPage(this IPage page) => new(page);
 	public static ProfilePage CreateProfilePage(this IPage page) => new(page);
 	public static PostPage CreatePostPage(this IPage page) => new(page);
 }
