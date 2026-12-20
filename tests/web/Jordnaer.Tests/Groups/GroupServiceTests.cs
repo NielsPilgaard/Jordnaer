@@ -264,6 +264,57 @@ public class GroupServiceTests : IAsyncLifetime
 		result.Value.Should().BeOfType<Success>();
 	}
 
+	[Fact]
+	public async Task GetSharedGroupsAsync_ReturnsOnlyGroupsWhereBothAreActiveMembers()
+	{
+		// Arrange
+		var otherUserId = Guid.NewGuid().ToString();
+		AddUserProfile();
+		AddUserProfile(otherUserId);
+
+		var shared = AddGroup();
+		AddMembership(shared, otherUserId, MembershipStatus.Active);
+
+		AddGroup();
+		AddGroup(otherUserId);
+		foreach (var status in Enum.GetValues<MembershipStatus>().Except([MembershipStatus.Active]))
+		{
+			AddMembership(AddGroup(), otherUserId, status);
+			AddMembership(AddGroup(otherUserId), _userProfileId, status);
+		}
+
+		await _context.SaveChangesAsync();
+
+		// Act
+		var groups = await _groupService.GetSharedGroupsAsync(otherUserId);
+
+		// Assert
+		groups.Should().ContainSingle().Which.Should().BeEquivalentTo(new { shared.Id, shared.Name, MemberCount = 2 });
+	}
+
+	[Fact]
+	public async Task GetSharedGroupsAsync_ReturnsNothing_ForYourOwnProfile()
+	{
+		// Arrange
+		AddUserProfile();
+		AddGroup();
+		await _context.SaveChangesAsync();
+
+		// Act
+		var groups = await _groupService.GetSharedGroupsAsync(_userProfileId);
+
+		// Assert
+		groups.Should().BeEmpty();
+	}
+
+	private static void AddMembership(Group group, string userId, MembershipStatus status) =>
+		group.Memberships.Add(new GroupMembership
+		{
+			GroupId = group.Id,
+			UserProfileId = userId,
+			MembershipStatus = status
+		});
+
 	public Group AddGroup(string? userId = null)
 	{
 		var groupId = Guid.NewGuid();

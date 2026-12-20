@@ -283,7 +283,7 @@ body, p {
 
 /* ========================================
    PAGES WITH A COLORED HEADER
-   Used by the group page. See PageHeader.razor.
+   Used by the group and profile pages. See PageHeader.razor.
    ======================================== */
 
 /* The top bar isn't fixed, so the header can start right below it */
@@ -438,6 +438,12 @@ body, p {
     padding-top: 32px;
 }
 
+.page-single {
+    max-width: 840px;
+    padding-top: 32px;
+}
+
+.page-single,
 .page-main,
 .page-side {
     display: flex;
@@ -512,6 +518,65 @@ body, p {
 
 .group-member-role {
     font-size: 0.8rem;
+}
+
+.child-cards {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr));
+    gap: 16px;
+}
+
+.child-card {
+    display: flex;
+    gap: 16px;
+    padding: 20px;
+    border-radius: 20px;
+    background-color: var(--color-omsorg);
+}
+
+.child-card:nth-child(even) {
+    background-color: color-mix(in srgb, var(--color-ro) 15%, white);
+}
+
+.child-card > div {
+    align-self: center;
+    min-width: 0;
+}
+
+.child-card p:last-child {
+    margin-bottom: 0;
+}
+
+.child-card-name {
+    margin: 0;
+    font-family: var(--font-body-bold);
+    font-size: 1.2rem;
+}
+
+.shared-groups {
+    margin: 0;
+    padding: 0;
+    border-top: 1px solid var(--mud-palette-lines-default);
+    list-style: none;
+}
+
+.shared-groups a {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    padding: 14px 0;
+    border-bottom: 1px solid var(--mud-palette-lines-default);
+    color: var(--color-moede);
+    text-decoration: none;
+}
+
+.shared-groups a:hover strong {
+    text-decoration: underline;
+}
+
+.shared-group-details {
+    display: block;
+    font-size: 0.95rem;
 }
 
 @media (min-width: 600px) {

@@ -55,6 +55,7 @@ All page interactions live in `PageObjects/`. Each class receives `IPage` via pr
 | `GroupPage` | `PageObjects/GroupPage.cs` | Create/search groups |
 | `GroupDetailsPage` | `PageObjects/GroupDetailsPage.cs` | One group's page: join, write, leave |
 | `ProfilePage` | `PageObjects/ProfilePage.cs` | Edit profile fields |
+| `PublicProfilePage` | `PageObjects/PublicProfilePage.cs` | A person's public profile |
 | `PostPage` | `PageObjects/PostPage.cs` | Create/delete posts |
 
 ## Adding a new E2E test

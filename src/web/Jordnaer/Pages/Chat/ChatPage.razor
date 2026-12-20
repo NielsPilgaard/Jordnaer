@@ -20,7 +20,7 @@
 
 <MetadataComponent Title="Chat" Description="Her kan du skrive med andre" />
 
-<MudLoading @bind-Loading="_isLoading" Darken Overlap>
+<MudLoading Loading="@(_isLoading || _isLayoutKnown is false)" Darken Overlap>
     <MudContainer MaxWidth="MaxWidth.Large" Class="my-6">
 
         @if (_isMobile)
@@ -98,6 +98,8 @@
 
     private bool _isLoading = true;
     private bool _isMobile = true;
+    // Switching layout recreates the search box, so the page stays covered until we know which layout to show
+    private bool _isLayoutKnown;
     private readonly Guid _breakpointObserverId = Guid.NewGuid();
 
     private bool LastMessageWasSentSuccessfullyByCurrentUser;
@@ -116,9 +118,10 @@
         lambda: async args =>
         {
             var isMobile = args.Breakpoint <= Breakpoint.Sm;
-            if (isMobile != _isMobile)
+            if (isMobile != _isMobile || _isLayoutKnown is false)
             {
                 _isMobile = isMobile;
+                _isLayoutKnown = true;
                 await InvokeAsync(StateHasChanged);
             }
         },

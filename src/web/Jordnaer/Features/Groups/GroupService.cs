@@ -122,6 +122,44 @@ public class GroupService(
 		return groups;
 	}
 
+	/// <summary>
+	/// Gets the groups that both the current user and <paramref name="otherUserId"/> are active members of.
+	/// Never shows other groups the person is in.
+	/// </summary>
+	public async Task<List<GroupSlim>> GetSharedGroupsAsync(string otherUserId, CancellationToken cancellationToken = default)
+	{
+		logger.LogFunctionBegan();
+
+		if (currentUser.Id is null || currentUser.Id == otherUserId)
+		{
+			return [];
+		}
+
+		await using var context = await contextFactory.CreateDbContextAsync(cancellationToken);
+
+		return await context.Groups
+			.AsNoTracking()
+			.Where(group =>
+				group.Memberships.Any(membership => membership.UserProfileId == currentUser.Id &&
+													membership.MembershipStatus == MembershipStatus.Active) &&
+				group.Memberships.Any(membership => membership.UserProfileId == otherUserId &&
+													membership.MembershipStatus == MembershipStatus.Active))
+			.OrderBy(group => group.Name)
+			.Select(group => new GroupSlim
+			{
+				Id = group.Id,
+				Name = group.Name,
+				ShortDescription = group.ShortDescription,
+				Description = null,
+				ZipCode = group.ZipCode,
+				City = group.City,
+				ProfilePictureUrl = group.ProfilePictureUrl,
+				MemberCount = group.Memberships.Count(membership => membership.MembershipStatus == MembershipStatus.Active),
+				Categories = Array.Empty<string>()
+			})
+			.ToListAsync(cancellationToken);
+	}
+
 	public async Task<List<UserSlim>> GetGroupMembersByPredicateAsync(Expression<Func<GroupMembership, bool>> predicate, CancellationToken cancellationToken = default)
 	{
 		logger.LogFunctionBegan();
