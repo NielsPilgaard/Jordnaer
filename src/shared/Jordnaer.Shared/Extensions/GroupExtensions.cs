@@ -16,4 +16,6 @@ public static class GroupExtensions
 
         return groupDto.City ?? "Ikke angivet";
     }
+
+    public static string ToMemberCountText(this int count) => count is 1 ? "1 medlem" : $"{count} medlemmer";
 }

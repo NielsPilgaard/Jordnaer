@@ -1,115 +1,172 @@
 @page "/{userName}"
 
+@inherits CancellableComponent
+
 @inject IProfileService ProfileService
-@inject IJSRuntime JsRuntime
 @inject IProfileCache ProfileCache
+@inject GroupService GroupService
 
 <MudLoading @bind-Loading="_isLoading" Darken Overlap>
-    @if (_requiresLogin)
-    {
-        <RedirectToLogin />
-        return;
-    }
-    @if (_profile is null && _isLoading is false)
-    {
-        <NotFoundComponent Message="Ingen person med det navn fundet." />
-        return;
-    }
-    @if (_profile is null)
-    {
-        return;
-    }
+	@if (_requiresLogin)
+	{
+		<RedirectToLogin />
+		return;
+	}
+	@if (_profile is null && _isLoading is false)
+	{
+		<NotFoundComponent Message="Ingen person med det navn fundet." />
+		return;
+	}
+	@if (_profile is null)
+	{
+		return;
+	}
 
-    <MetadataComponent Title="@($"{UserName}'s profil")"
-        Description="@($"Beskrivelse af {UserName}:\n {_profile?.Description}")" ImageUrl="@_profile?.ProfilePictureUrl" />
+	<MetadataComponent Title="@Name" ImageUrl="@_profile.ProfilePictureUrl" />
 
-    <MudContainer MaxWidth="MaxWidth.Medium" Class="mt-4">
+	<PageHeader Name="@Name" PictureUrl="@_profile.ProfilePictureUrl" Subtitle="@($"@{_profile.UserName}")"
+				BackgroundClass="page-header-leg" Categories="_profile.Categories.Select(category => category.Name).ToArray()">
+		<Details>
+			@if (_profile.DisplayLocation is not null)
+			{
+				<PageHeaderDetail Icon="@Icons.Material.Filled.Place">@_profile.DisplayLocation</PageHeaderDetail>
+			}
+			@if (_profile.Age is not null)
+			{
+				<PageHeaderDetail Icon="@Icons.Material.Filled.Cake">@_profile.Age år</PageHeaderDetail>
+			}
+		</Details>
+		<Buttons>
+			@if (IsOwnProfile)
+			{
+				<MudButton Href="/profile" Color="Color.Primary" Variant="Variant.Filled" StartIcon="@Icons.Material.Filled.Edit">
+					Redigér profil
+				</MudButton>
+			}
+			else
+			{
+				<OpenChat Disabled="_currentUser is null" Recipients="_chatMembers" Text="@($"Skriv til {ShortName}")" />
+			}
+		</Buttons>
+	</PageHeader>
 
-        <!-- Top Action Bar -->
-        <div class="d-flex align-center justify-space-between mb-6 gap-4">
-            <BackButton />
+	<div class="page-single">
+		@if (!string.IsNullOrWhiteSpace(_profile.Description))
+		{
+			<section>
+				<h2 class="page-section-title">Om @ShortName</h2>
+				@MarkdownRenderer.SanitizeAndRenderMarkupString(_profile.Description)
+			</section>
+		}
 
-            <div class="d-flex gap-2">
-                @if (_currentUserId != _profile?.Id)
-                {
-                    <OpenChat Disabled="@_disableOpenChatButton" Recipients="_userIds" />
-                }
-                else
-                {
-                    <MudButton Href="/profile" Color="Color.Primary" Variant="Variant.Filled"
-                        StartIcon="@Icons.Material.Filled.Edit">
-                        Redigér Profil
-                    </MudButton>
-                }
-            </div>
-        </div>
+		@if (_profile.ChildProfiles.Count > 0)
+		{
+			<section>
+				<h2 class="page-section-title">Børn</h2>
+				<div class="child-cards">
+					@foreach (var child in _profile.ChildProfiles)
+					{
+						<ChildProfileCard Child="child" />
+					}
+				</div>
+			</section>
+		}
 
-        <MudStack Spacing="4">
-            <UserProfileCard Profile="_profile" UserName="@UserName" />
-
-            @if (_profile!.ChildProfiles.Count > 0)
-            {
-                <div class="mt-8">
-                    <MudText Typo="Typo.h5" Class="mb-4">Børn</MudText>
-                    <MudGrid Spacing="3">
-                        @foreach (var child in _profile.ChildProfiles)
-                        {
-                            <MudItem xs="12" sm="@(_profile.ChildProfiles.Count == 1 ? 12 : 6)" md="@(_profile.ChildProfiles.Count == 1 ? 12 : 6)">
-                                <ChildProfileCard Child="child" />
-                            </MudItem>
-                        }
-                    </MudGrid>
-                </div>
-            }
-        </MudStack>
-    </MudContainer>
+		@if (_sharedGroups.Count > 0)
+		{
+			<section>
+				<h2 class="page-section-title">Grupper I begge er med i</h2>
+				<ul class="shared-groups">
+					@foreach (var group in _sharedGroups)
+					{
+						<li @key="group.Id">
+							<a href="/groups/@Uri.EscapeDataString(group.Name)">
+								<InitialAvatar Name="@group.Name" PictureUrl="@group.ProfilePictureUrl" Size="56" Square />
+								<span>
+									<strong>@group.Name</strong>
+									<span class="shared-group-details">@GroupDetailsText(group)</span>
+								</span>
+							</a>
+						</li>
+					}
+				</ul>
+			</section>
+		}
+	</div>
 </MudLoading>
 
 @code {
-    private ProfileDto? _profile;
-    private bool _isLoading = true;
-    private bool _requiresLogin = false;
-    private bool _disableOpenChatButton = true;
-    private readonly List<UserSlim> _userIds = [];
-    private string? _currentUserId;
+	private string _loadedUserName = "";
+	private ProfileDto? _profile;
+	private UserProfile? _currentUser;
+	private bool _isLoading = true;
+	private bool _requiresLogin = false;
+	private List<UserSlim> _chatMembers = [];
+	private List<GroupSlim> _sharedGroups = [];
 
-    [Parameter]
-    public required string UserName { get; set; }
+	[Parameter]
+	public required string UserName { get; set; }
 
-    [CascadingParameter]
-    private Task<AuthenticationState> AuthenticationState { get; set; } = null!;
+	[CascadingParameter]
+	private Task<AuthenticationState> AuthenticationState { get; set; } = null!;
 
-    protected override async Task OnInitializedAsync()
-    {
-        var response = await ProfileService.GetUserProfile(UserName);
-        response.Switch(success =>
-        {
-            _profile = success.Value;
-            _userIds.Add(new UserSlim
-                {
-                    DisplayName = _profile.DisplayName,
-                    Id = _profile.Id,
-                    ProfilePictureUrl = _profile.ProfilePictureUrl,
-                    UserName = _profile.UserName
-                });
-        }, notFound => { });
+	private bool IsOwnProfile => _currentUser is not null && _currentUser.Id == _profile?.Id;
 
-        // Not [Authorize], because this route also catches mistyped URLs, which should be a 404 and not a login page
-        if (_profile is not null && (await AuthenticationState).User.Identity?.IsAuthenticated is not true)
-        {
-            _profile = null;
-            _requiresLogin = true;
-            return;
-        }
+	private string Name => string.IsNullOrWhiteSpace(_profile?.DisplayName) ? UserName : _profile.DisplayName.Trim();
 
-        var currentUserProfile = await ProfileCache.GetProfileAsync();
-        if (currentUserProfile is not null)
-        {
-            _disableOpenChatButton = false;
-            _userIds.Add(currentUserProfile.ToUserSlim());
-            _currentUserId = currentUserProfile.Id;
-        }
+	private string ShortName => string.IsNullOrWhiteSpace(_profile?.FirstName) ? Name : _profile.FirstName.Trim();
 
-        _isLoading = false;
-    }
+	protected override async Task OnParametersSetAsync()
+	{
+		if (_loadedUserName == UserName)
+		{
+			return;
+		}
+
+		_loadedUserName = UserName;
+		_isLoading = true;
+		_profile = null;
+
+		var profile = (await ProfileService.GetUserProfile(UserName, CancellationToken))
+			.Match<ProfileDto?>(success => success.Value, _ => null);
+
+		// Not [Authorize], because this route also catches mistyped URLs, which should be a 404 and not a login page
+		if (profile is not null && (await AuthenticationState).User.Identity?.IsAuthenticated is not true)
+		{
+			_requiresLogin = true;
+			return;
+		}
+
+		if (profile is not null)
+		{
+			_currentUser = await ProfileCache.GetProfileAsync();
+			_sharedGroups = await GroupService.GetSharedGroupsAsync(profile.Id, CancellationToken);
+			_chatMembers =
+			[
+				new UserSlim
+				{
+					DisplayName = profile.DisplayName,
+					Id = profile.Id,
+					ProfilePictureUrl = profile.ProfilePictureUrl,
+					UserName = profile.UserName
+				}
+			];
+			if (_currentUser is not null)
+			{
+				_chatMembers.Add(_currentUser.ToUserSlim());
+			}
+		}
+
+		_profile = profile;
+		_isLoading = false;
+	}
+
+	private static string GroupDetailsText(GroupSlim group)
+	{
+		var members = group.MemberCount.ToMemberCountText();
+
+		return group.ZipCode is null && string.IsNullOrEmpty(group.City)
+			? members
+			: $"{group.DisplayLocation()} · {members}";
+	}
 }

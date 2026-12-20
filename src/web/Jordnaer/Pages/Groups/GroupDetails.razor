@@ -37,7 +37,7 @@
 			}
 			@if (MemberCount > 0)
 			{
-				<PageHeaderDetail Icon="@Icons.Material.Filled.People">@MemberCountText</PageHeaderDetail>
+				<PageHeaderDetail Icon="@Icons.Material.Filled.People">@MemberCount.ToMemberCountText()</PageHeaderDetail>
 			}
 		</Details>
 		<Buttons>
@@ -230,7 +230,6 @@
 	private bool IsMember => _mainButton is GroupMainButton.WritePost or GroupMainButton.Invite;
 	private bool HasLocation => _group is not null && (_group.ZipCode is not null || !string.IsNullOrEmpty(_group.City));
 	private int MemberCount => _isLoggedIn ? _groupMembers.Count : _group?.MemberCount ?? 0;
-	private string MemberCountText => MemberCount is 1 ? "1 medlem" : $"{MemberCount} medlemmer";
 
 	private string PostsNotice => _mainButton switch
 	{

@@ -40,10 +40,11 @@ The palette is called Sommereng. It was chosen in [task 07](../tasks/07-color-pa
 ## Pages with a colored header
 
 Pages about one group or one person start with `PageHeader`: picture, name, short facts and buttons on a light brand
-color across the full width. The group page is an example.
+color across the full width. Groups are cream, and people are light blue (`page-header-leg`).
 
 - Show one filled button, and at most one or two outlined ones. Put the rest in a `MudMenu` labelled "Flere valg".
 - Put `page-columns` below the header, with `page-main` for the content and `page-side` for a narrow right column.
+  Use `page-single` instead when there is nothing for a right column.
 - Start each section with `<h2 class="page-section-title">`. Use space between sections instead of boxes, and
   `page-notice` for the one thing that needs attention.
 - Leave out sections and facts that have no content.
