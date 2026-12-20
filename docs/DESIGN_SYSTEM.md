@@ -20,7 +20,7 @@ The palette is called Sommereng. It was chosen in [task 07](../tasks/07-color-pa
 | OMSORG | `#FFF1D2` | `Care` | `--color-omsorg` | Bands and highlighted boxes |
 | OMSORG, lighter | `#FFF8E8` | `CareLight` | - | Larger areas with longer text |
 | LEG | `#7CC4E8` | `Play` | `--color-leg` | Cards and chips |
-| LEG, lighter | `#E3F3FB` | `PlayLight` | - | Larger areas |
+| LEG, lighter | `#E3F3FB` | `PlayLight` | `--color-leg-light` | Larger areas and filter chips |
 
 `Success`, `Warning` and `ErrorRed` are for messages only.
 
