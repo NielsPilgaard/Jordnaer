@@ -177,6 +177,10 @@ app.MapHub<NotificationHub>("/hubs/notifications");
 
 app.MapSitemap();
 
+// Old address of the partner page
+app.MapGet("/partners", (HttpRequest request) => Results.Redirect($"/partnere{request.QueryString}", permanent: true))
+   .ExcludeFromDescription();
+
 app.Lifetime.ApplicationStarted.Register(JordnaerMetrics.InitializeFunnelCounters);
 
 try
