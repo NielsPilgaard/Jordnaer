@@ -101,7 +101,7 @@ public class PublicPagesTests(JordnaerWebApplicationFactory factory)
 	{
 		using var client = factory.CreateClient();
 
-		var html = await client.GetStringAsync("/about");
+		var html = await client.GetStringAsync("/contact");
 
 		// The import map lists every script without loading it, so only look at the tags
 		var loaded = Regex.Matches(html, "<(?:script|link)[^>]+(?:href|src)=\"([^\"]+)\"").Select(match => match.Groups[1].Value).ToList();
@@ -157,7 +157,7 @@ public class PublicPagesTests(JordnaerWebApplicationFactory factory)
 	{
 		using var client = factory.CreateClient();
 
-		var html = await client.GetStringAsync("/about");
+		var html = await client.GetStringAsync("/contact");
 		var assets = Regex.Matches(html, "(?:href|src)=\"(/?[^\":]+\\.(?:css|js))\"")
 						  .Select(match => "/" + match.Groups[1].Value.TrimStart('/'))
 						  .ToList();

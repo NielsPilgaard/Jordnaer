@@ -1,4 +1,3 @@
-using System.Diagnostics.Metrics;
 using System.Security.Claims;
 using FluentAssertions;
 using Jordnaer.Database;
@@ -113,22 +112,5 @@ public class FunnelMetricsTests(SqlServerContainer<JordnaerDbContext> sqlServerC
 		var contextFactory = Substitute.For<IDbContextFactory<JordnaerDbContext>>();
 		contextFactory.CreateDbContextAsync(Arg.Any<CancellationToken>()).Returns(_ => sqlServerContainer.CreateContext());
 		return contextFactory;
-	}
-
-	private sealed class CountingListener : IDisposable
-	{
-		private readonly MeterListener _listener = new();
-		private int _total;
-
-		public CountingListener(Instrument instrument)
-		{
-			_listener.SetMeasurementEventCallback<int>((_, measurement, _, _) => Interlocked.Add(ref _total, measurement));
-			_listener.EnableMeasurementEvents(instrument);
-			_listener.Start();
-		}
-
-		public int Total => _total;
-
-		public void Dispose() => _listener.Dispose();
 	}
 }

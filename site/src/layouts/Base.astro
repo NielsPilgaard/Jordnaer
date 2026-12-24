@@ -1,5 +1,6 @@
 ---
 import '../styles/global.css'
+import CookieNotice from '../components/CookieNotice.astro'
 import Footer from '../components/Footer.astro'
 import Header from '../components/Header.astro'
 
@@ -51,5 +52,13 @@ const url = new URL(path, Astro.site).href
       <slot />
     </main>
     <Footer path={path} />
+    <CookieNotice />
+
+    <script>
+      // Moving around the site is one visit, so only count visitors who come from somewhere else
+      if (!document.referrer.startsWith(`${location.origin}/`)) {
+        fetch('/visits', { method: 'POST', keepalive: true })
+      }
+    </script>
   </body>
 </html>
