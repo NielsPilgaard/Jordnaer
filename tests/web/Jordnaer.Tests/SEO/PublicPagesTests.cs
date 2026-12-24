@@ -5,6 +5,7 @@ using Jordnaer.Database;
 using Jordnaer.Extensions;
 using Jordnaer.Shared;
 using Jordnaer.Tests.Infrastructure;
+using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
@@ -94,6 +95,19 @@ public class PublicPagesTests(JordnaerWebApplicationFactory factory)
 		var links = Regex.Matches(html, "<link rel=\"canonical\" href=\"([^\"]*)\"");
 		links.Should().ContainSingle();
 		WebUtility.HtmlDecode(links[0].Groups[1].Value).Should().Be(new Uri(baseUrl, GroupPath(group)).AbsoluteUri);
+	}
+
+	[Fact]
+	public async Task OldPartnersPath_RedirectsPermanently_AndKeepsQueryString()
+	{
+		using var client = factory.CreateClient(new WebApplicationFactoryClientOptions { AllowAutoRedirect = false });
+
+		using var redirect = await client.GetAsync("/partners?utm_source=facebook");
+		using var page = await client.GetAsync("/partnere");
+
+		redirect.StatusCode.Should().Be(HttpStatusCode.MovedPermanently);
+		redirect.Headers.Location?.OriginalString.Should().Be("/partnere?utm_source=facebook");
+		page.StatusCode.Should().Be(HttpStatusCode.OK);
 	}
 
 	[Fact]
