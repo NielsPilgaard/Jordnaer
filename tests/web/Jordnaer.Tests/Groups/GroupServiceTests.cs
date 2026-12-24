@@ -125,6 +125,44 @@ public class GroupServiceTests : IAsyncLifetime
 	}
 
 	[Fact]
+	public async Task CreateGroupAsync_TrimsName()
+	{
+		// Arrange
+		AddUserProfile();
+		await _context.SaveChangesAsync();
+		var name = $"Group {Guid.NewGuid():N}";
+		var group = new Group { Id = Guid.NewGuid(), Name = $" {name} ", ShortDescription = "Test" };
+
+		// Act
+		await _groupService.CreateGroupAsync(group);
+
+		// Assert
+		var savedName = await _context.Groups.Where(x => x.Id == group.Id).Select(x => x.Name).SingleAsync();
+		savedName.Should().Be(name);
+	}
+
+	[Fact]
+	public async Task UpdateGroupAsync_TrimsName_SavedWithTrailingSpace()
+	{
+		// Arrange
+		AddUserProfile();
+		var group = AddGroup();
+		await _context.SaveChangesAsync();
+		var untrimmed = $"Group {Guid.NewGuid():N} ";
+		await _context.Groups.Where(x => x.Id == group.Id)
+			.ExecuteUpdateAsync(x => x.SetProperty(g => g.Name, untrimmed));
+
+		// Act
+		var loaded = await _context.Groups.AsNoTracking().Include(x => x.Categories).SingleAsync(x => x.Id == group.Id);
+		loaded.Name = loaded.Name;
+		await _groupService.UpdateGroupAsync(loaded);
+
+		// Assert
+		var savedName = await _context.Groups.Where(x => x.Id == group.Id).Select(x => x.Name).SingleAsync();
+		savedName.Should().Be(untrimmed.TrimEnd());
+	}
+
+	[Fact]
 	public async Task CreateGroupAsync_ReturnsBadRequest_WhenGroupUsesNonUniqueName()
 	{
 		// Arrange

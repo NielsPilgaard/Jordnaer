@@ -117,6 +117,19 @@ public class PublicPagesTests(JordnaerWebApplicationFactory factory)
 	}
 
 	[Fact]
+	public async Task OldPartnersPath_RedirectsPermanently_AndKeepsQueryString()
+	{
+		using var client = factory.CreateClient(new WebApplicationFactoryClientOptions { AllowAutoRedirect = false });
+
+		using var redirect = await client.GetAsync("/partners?utm_source=facebook");
+		using var page = await client.GetAsync("/partnere");
+
+		redirect.StatusCode.Should().Be(HttpStatusCode.MovedPermanently);
+		redirect.Headers.Location?.OriginalString.Should().Be("/partnere?utm_source=facebook");
+		page.StatusCode.Should().Be(HttpStatusCode.OK);
+	}
+
+	[Fact]
 	public async Task Pages_DoNotLoadMapOrCropperLibraries_UpFront()
 	{
 		using var client = factory.CreateClient();
