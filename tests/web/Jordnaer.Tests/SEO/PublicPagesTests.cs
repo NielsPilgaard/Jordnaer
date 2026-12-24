@@ -147,11 +147,12 @@ public class PublicPagesTests(JordnaerWebApplicationFactory factory)
 			BaseAddress = new Uri("https://localhost")
 		});
 
-		using var response = await client.GetAsync("/about");
+		using var response = await client.GetAsync("/about?utm_source=facebook");
 		var html = await response.Content.ReadAsStringAsync();
 
 		response.StatusCode.Should().Be(HttpStatusCode.InternalServerError);
 		html.Should().Contain("Noget gik galt</h4>");
+		html.Should().Contain("href=\"https://localhost/about?utm_source=facebook\"", "the user can try the failed page again");
 	}
 
 	private sealed class FailingActivator(IServiceProvider provider, Func<Type, bool> shouldFail) : IComponentActivator
