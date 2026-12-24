@@ -38,7 +38,13 @@ public class Group
 
 	[MinLength(2, ErrorMessage = "Gruppe navn skal være mindst 2 karakterer langt.")]
 	[MaxLength(128, ErrorMessage = "Gruppens navn må højest være 128 karakterer lang.")]
-	public required string Name { get; set; }
+	public required string Name
+	{
+		get;
+		// The name is used in URLs, so surrounding spaces would give the group two addresses.
+		// Clearing a bound text field sets null.
+		set => field = value?.Trim()!;
+	}
 
 	[Required(ErrorMessage = "Påkrævet.")]
 	[MaxLength(200, ErrorMessage = "Gruppens beskrivelse må højest være 200 karakterer lang.")]
