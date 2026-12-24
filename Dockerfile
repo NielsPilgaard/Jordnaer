@@ -1,3 +1,15 @@
+# Static pages. Writes HTML and assets into the app's folders, see site/astro.config.mjs
+FROM node:24-alpine AS site
+WORKDIR /source/site
+
+COPY --link site/package.json site/package-lock.json ./
+RUN npm ci
+
+COPY --link site/ ./
+# The pages share fonts, images and CSS variables with the app
+COPY --link src/web/Jordnaer/wwwroot/ ../src/web/Jordnaer/wwwroot/
+RUN npm run build
+
 # https://github.com/dotnet/dotnet-docker/blob/main/samples/README.md
 FROM mcr.microsoft.com/dotnet/sdk:11.0-azurelinux3.0 AS build
 WORKDIR /source
@@ -15,6 +27,8 @@ RUN dotnet restore "${PROJECT}"
 
 # Copy all source files
 COPY --link src/ src/
+COPY --link --from=site /source/src/web/Jordnaer/StaticPages/ src/web/Jordnaer/StaticPages/
+COPY --link --from=site /source/src/web/Jordnaer/wwwroot/_astro/ src/web/Jordnaer/wwwroot/_astro/
 
 # Build argument for version
 ARG VERSION=1.0.0

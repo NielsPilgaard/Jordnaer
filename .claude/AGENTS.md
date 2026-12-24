@@ -23,9 +23,22 @@ dotnet format analyzers --verify-no-changes                               # Lint
 dotnet format style --verify-no-changes                                   # Style check
 ```
 
+`site/` holds the static pages, built with Astro. Build them before running the app or the tests, and again after changing
+`site/`. Requires Node 22.23.4 or newer.
+
+```bash
+cd site
+npm ci
+npm run build   # Writes to src/web/Jordnaer/StaticPages and src/web/Jordnaer/wwwroot/_astro (both ignored by git)
+npm run dev     # Live preview of the static pages alone
+```
+
+If the HTML is missing, the app logs an error at startup.
+
 ## Project Structure
 
 ```
+site/                                # Static pages (Astro)
 src/
 ├── web/Jordnaer/                    # Main web application
 │   ├── Features/                    # Feature modules (self-contained)

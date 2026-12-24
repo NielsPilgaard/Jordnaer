@@ -153,6 +153,8 @@ else
 	app.UseHttpsRedirection();
 }
 
+app.LogMissingStaticPages();
+
 app.MapStaticAssets();
 
 app.UseRouting();

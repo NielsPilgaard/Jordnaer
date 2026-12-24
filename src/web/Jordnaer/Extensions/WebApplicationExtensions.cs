@@ -5,6 +5,8 @@ namespace Jordnaer.Extensions;
 
 public static class WebApplicationExtensions
 {
+	private const string StaticPagesFolder = "StaticPages";
+
 	public static WebApplication MapObservabilityEndpoints(this WebApplication app)
 	{
 		// All health checks must pass for app to be considered ready to accept traffic after starting
@@ -20,6 +22,27 @@ public static class WebApplicationExtensions
 		app.MapMethods("/", [HttpMethods.Head, HttpMethods.Options], () => "Ok");
 
 		return app;
+	}
+
+	/// <summary>
+	/// The static pages are built separately, so a missing build would otherwise only show up as broken pages.
+	/// </summary>
+	public static WebApplication LogMissingStaticPages(this WebApplication app)
+	{
+		if (!HasStaticPages(app.Environment.ContentRootPath))
+		{
+			app.Logger.LogError("The static pages are missing from {Folder}. " +
+								"Build them by running 'npm ci' and 'npm run build' in the site folder.",
+				Path.Combine(app.Environment.ContentRootPath, StaticPagesFolder));
+		}
+
+		return app;
+	}
+
+	internal static bool HasStaticPages(string contentRootPath)
+	{
+		var folder = Path.Combine(contentRootPath, StaticPagesFolder);
+		return Directory.Exists(folder) && Directory.EnumerateFiles(folder, "*.html").Any();
 	}
 
 	/// <summary>

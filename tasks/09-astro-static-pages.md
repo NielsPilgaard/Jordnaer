@@ -11,19 +11,23 @@ purpose: 'Spec for moving the static pages out of Blazor, and for the asset fixe
 
 ## TL;DR
 
-A visitor on a phone waits 7-8 seconds for the main content, because every page loads all of Blazor, MudBlazor and the map.
-First cut the assets every page loads. Then build the static pages in Astro and let ASP.NET serve them, in the same
-container and on the same domain.
+A visitor on a phone waited 7-8 seconds for the main content, because every page loaded all of Blazor, MudBlazor and the map.
+Cutting the assets every page loads (step 1) brought that down to 3 seconds on `/` and `/about`. The Astro project is set up
+(step 2), but the app does not serve its pages yet. Next: step 3. ASP.NET serves the pages, in the same container and on
+the same domain.
 
 ## Current state
 
-One mobile Lighthouse run per page against production, 2026-12-20:
+Mobile Lighthouse against production, before step 1 (2026-12-20, one run) and after (2026-12-24, median of three runs):
 
 | Page | Performance | SEO | Largest Contentful Paint |
 |---|---|---|---|
-| `/` | 61 | 92 | 7.6 s |
-| `/about` | 62 | 100 | 7.9 s |
-| `/groups/discover` | 61 | 100 | 8.3 s |
+| `/` | 61 → 94 | 92 → 92 | 7.6 s → 3.0 s |
+| `/about` | 62 → 95 | 100 → 100 | 7.9 s → 2.8 s |
+| `/groups/discover` | 61 → 80 | 100 → 100 | 8.3 s → 5.2 s |
+
+The Astro version of `/about` scores 100 with a Largest Contentful Paint of 0.9 s, measured on a local server.
+On `/`, SEO loses points because the hero image has no `alt` text.
 
 Blazor already prerenders the HTML, so search engines can read the pages. The gain is mainly speed.
 
@@ -59,21 +63,24 @@ All URLs stay the same.
       `LazyMapTests` covers slow and failed loads, and leaving the page while Leaflet loads.
 - [x] Convert the four fonts from TTF to WOFF2. Together they go from 606 KB to 254 KB, with all characters kept.
 - [x] Add `<link rel="canonical">` to `MetadataComponent`, without the query string. `og:url` uses the same address.
-- [ ] Deploy, run Lighthouse again and add the numbers above.
+- [x] Deploy, run Lighthouse again and add the numbers above.
 
 ### 2. Astro project
 
-- [ ] Create `site/` with static output and no client framework. `Skoleoverblikket/site` is a good starting point.
-- [ ] Move the color and font variables from `app.css` to a file of their own that both the app and `site/` import.
-- [ ] Build a layout with header, footer, page title, description, canonical link and share image. Allow pinch zoom.
-- [ ] Build the site in a Node stage in the `Dockerfile`, before `dotnet publish`. Put CSS, JS and images in `wwwroot`, so
-      they get compressed. Put the HTML outside `wwwroot`, so each page has only one URL.
-- [ ] Build `site/` before the tests in `website_backend_ci.yml` and `website_cd.yml`, and add `site/**` to the CI paths.
-- [ ] Describe in `AGENTS.md` how to build the site locally. If the HTML is missing, the app must say so clearly at startup.
+- [x] Create `site/` with static output and no client framework. `/about` is the first page, so the layout has real content.
+- [x] Move the color and font variables from `app.css` to a file of their own that both the app and `site/` import:
+      `wwwroot/css/variables.css`. `site/` uses the app's `wwwroot` as its `publicDir`, so fonts and images are shared too.
+- [x] Build a layout with header, footer, page title, description, canonical link and share image. Allow pinch zoom.
+- [x] Build the site in a Node stage in the `Dockerfile`, before `dotnet publish`. CSS, JS and images go in `wwwroot/_astro`,
+      so they get compressed. The HTML goes in `StaticPages`, outside `wwwroot`, so each page has only one URL.
+- [x] Build `site/` before the tests in `website_backend_ci.yml` and `website_cd.yml`, and add `site/**` to the CI paths.
+- [x] Describe in `AGENTS.md` how to build the site locally. If the HTML is missing, the app logs an error at startup.
 
 ### 3. Pages with fixed text
 
-- [ ] Move the five pages, add an endpoint for each, and delete the Razor versions.
+- [ ] Move the other four pages, add an endpoint for all five, and delete the Razor versions. Until then, a change to
+      `About.razor` must also be made in `site/src/pages/about.astro`.
+- [ ] Build `site/` in `website_frontend_ci.yml` too, since its tests start the app.
 - [ ] Serve the HTML compressed. The app does not compress HTTPS responses today, but these pages hold no secrets, so it is safe here.
 - [ ] Make links to these pages from Blazor do a full page load, for example with `Target="_top"`. Otherwise the Blazor router
       matches `/about` to `/{userName}` and looks for a profile. The links are in `Footer.razor`; those in `CookieBanner.razor`
