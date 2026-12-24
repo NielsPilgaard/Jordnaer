@@ -100,7 +100,7 @@ public class GroupSearchService(
 	{
 		if (filter.WithinRadiusKilometers is null)
 		{
-			return (groups, false);
+			return await ApplyNearestFirstAsync(groups, filter.Location, cancellationToken);
 		}
 
 		Point? location = null;
@@ -134,6 +134,26 @@ public class GroupSearchService(
 									   .OrderBy(g => g.Location!.Distance(location));
 
 		return (groupsWithDistance, true);
+	}
+
+	/// <summary>
+	/// Uses the zip code rather than the address, so the order says nothing about where in the zip code a group is.
+	/// Groups without a location come last.
+	/// </summary>
+	private async Task<(IQueryable<Group> Groups, bool AppliedOrdering)> ApplyNearestFirstAsync(
+		IQueryable<Group> groups,
+		string? zipCode,
+		CancellationToken cancellationToken)
+	{
+		if (string.IsNullOrEmpty(zipCode) ||
+			await locationService.GetLocationFromZipCodeAsync(zipCode, cancellationToken) is not { Location: var location })
+		{
+			return (groups, false);
+		}
+
+		return (groups.OrderBy(group => group.ZipCodeLocation == null)
+					  .ThenBy(group => group.ZipCodeLocation!.Distance(location))
+					  .ThenBy(group => group.CreatedUtc), true);
 	}
 
 	private static ReadOnlySpan<KeyValuePair<string, object?>> MakeTagList(GroupSearchFilter filter)

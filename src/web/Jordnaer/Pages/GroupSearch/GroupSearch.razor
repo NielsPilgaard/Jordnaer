@@ -7,6 +7,7 @@
 @inject NavigationManager Navigation
 @inject GroupSearchResultCache Cache
 @inject IHjemGroupProvider HjemGroupProvider
+@inject IZipCodeService ZipCodeService
 
 @implements IDisposable
 
@@ -14,12 +15,21 @@
 
 <MudLoading @bind-Loading="_isSearching" Darken Overlap>
 
+    @if (_zipCodeMessage is not null)
+    {
+        <MudContainer MaxWidth="MaxWidth.Medium" Class="mt-5">
+            <MudAlert Severity="Severity.Info">@_zipCodeMessage</MudAlert>
+        </MudContainer>
+    }
+
     <GroupSearchForm OnFiltersChanged="OnFiltersChanged" @bind-Filter="_filter" Groups="@_searchResult.Groups" AdditionalMarkers="@_hjemMarkers" />
 
     @if (_searchResult.Groups.Count > 0)
     {
         <MudContainer MaxWidth="MaxWidth.Medium" Class="mt-8">
-            <MudText Typo="Typo.h5" HtmlTag="h2" Class="mb-4">Grupper på Mini Møder (@_searchResult.Groups.Count)</MudText>
+            <MudText Typo="Typo.h5" HtmlTag="h2" Class="mb-4">
+                @(string.IsNullOrEmpty(_filter.Location) ? "Grupper på Mini Møder" : $"Grupper tættest på {_filter.Location}") (@_searchResult.Groups.Count)
+            </MudText>
             <MudGrid Spacing="3">
                 @foreach (var group in _searchResult.Groups)
                 {
@@ -38,7 +48,13 @@
 </MudLoading>
 
 @code {
+    /// <summary>
+    /// A zip code that decides which groups are shown first, e.g. from the landing page.
+    /// </summary>
+    [SupplyParameterFromQuery(Name = "postnummer")]
+    private string? ZipCodeQuery { get; set; }
 
+    private string? _zipCodeMessage;
     private GroupSearchFilter _filter = new();
     private GroupSearchResult _searchResult = new();
     private IReadOnlyList<GroupMarkerData> _hjemMarkers = [];
@@ -49,6 +65,9 @@
 
     protected override async Task OnInitializedAsync()
     {
+        // Before the first await, because the map is centered when the page is rendered for the first time
+        ApplyZipCodeQuery();
+
         try
         {
             var markersResult = await HjemGroupProvider.GetMarkersAsync();
@@ -71,8 +90,37 @@
         await LoadGroupsAsync(_filter);
     }
 
+    private void ApplyZipCodeQuery()
+    {
+        if (ZipCodeQuery is null)
+        {
+            return;
+        }
+
+        var text = ZipCodeQuery.Trim();
+        // A partial number would match the first zip code that starts with it
+        var isPartialNumber = text.Length != 4 && text.All(char.IsAsciiDigit);
+        var zipCode = isPartialNumber ? null : ZipCodeService.Find(text);
+
+        _filter.Location = zipCode?.ToString();
+        _zipCodeMessage = (zipCode, text) switch
+        {
+            (not null, _) => null,
+            (null, "") => "Skriv dit postnummer nedenfor for at se de nærmeste grupper først.",
+            _ => "Vi kunne ikke finde det postnummer, så her er alle grupper."
+        };
+
+        // Keep the earlier search when the visitor comes back to it, but not when they search for another place
+        if (Cache.SearchFilter is not null && Cache.SearchFilter.Location != _filter.Location)
+        {
+            Cache.Clear();
+        }
+    }
+
     private async Task OnFiltersChanged()
     {
+        KeepZipCodeInUrl();
+
         _debounceCts?.Cancel();
         _debounceCts?.Dispose();
         _debounceCts = new CancellationTokenSource();
@@ -82,6 +130,21 @@
             await LoadGroupsAsync(_filter, _debounceCts.Token);
         }
         catch (OperationCanceledException) { /* superseded by newer keystroke */ }
+    }
+
+    /// <summary>
+    /// Makes the back button return to the zip code the visitor chose last.
+    /// </summary>
+    private void KeepZipCodeInUrl()
+    {
+        var zipCode = string.IsNullOrEmpty(_filter.Location) ? null : _filter.Location[..4];
+        if (zipCode == ZipCodeQuery)
+        {
+            return;
+        }
+
+        _zipCodeMessage = null;
+        Navigation.NavigateTo(Navigation.GetUriWithQueryParameter("postnummer", zipCode), replace: true);
     }
 
     /// <summary>

@@ -16,7 +16,7 @@ public class StaticPagesTests : PlaywrightTest
 	private static ILocator Footer(IPage page) => page.GetByRole(AriaRole.Contentinfo);
 	private static ILocator BlazorScript(IPage page) => page.Locator("script[src*='blazor.web']");
 	private static ILocator StaticCookieNotice(IPage page) => page.Locator("#cookie-notice");
-	private static ILocator BlazorCookieNotice(IPage page) => page.Locator(".mud-snackbar").Filter(new LocatorFilterOptions { HasText = "cookies" });
+	private static ILocator BlazorCookieNotice(IPage page) => page.Locator(".cookie-notice");
 
 	private static async Task<IPage> OpenAsync(string path)
 	{
@@ -79,7 +79,8 @@ public class StaticPagesTests : PlaywrightTest
 	public async Task Cookie_Notice_Accepted_On_A_Blazor_Page_Is_Gone_On_Static_Pages()
 	{
 		var page = await OpenAsync(BlazorPage);
-		await BlazorCookieNotice(page).ClickAsync();
+		await Expect(BlazorCookieNotice(page).Locator("p")).ToHaveCSSAsync("color", "rgb(255, 255, 255)");
+		await BlazorCookieNotice(page).GetByRole(AriaRole.Button).ClickAsync();
 		await Expect(BlazorCookieNotice(page)).ToHaveCountAsync(0);
 
 		await page.GotoAsync($"{SetUpFixture.BaseUrl}/about");

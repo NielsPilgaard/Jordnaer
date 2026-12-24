@@ -157,12 +157,22 @@
 </style>
 
 @code {
+    [CascadingParameter]
+    private Task<AuthenticationState> AuthenticationState { get; set; } = null!;
+
     private bool _isLoading = true;
     private List<UserGroupAccess> _recentGroups = new();
     private int _totalPendingRequests = 0;
 
     protected override async Task OnInitializedAsync()
     {
+        // Logged-out visitors have no groups of their own, so the choice on this page is only in the way
+        if ((await AuthenticationState).User.Identity?.IsAuthenticated is not true)
+        {
+            Navigation.NavigateTo("/groups/discover", replace: true);
+            return;
+        }
+
         if (!RendererInfo.IsInteractive)
         {
             return;

@@ -4,16 +4,27 @@
 @inject NavigationManager Navigation
 @inject IJSRuntime JsRuntime
 @inject GroupSearchResultCache Cache
+@inject IZipCodeService ZipCodeService
 
 <MudContainer MaxWidth="MaxWidth.Medium">
-	<BackButton Href="/groups" />
+	@* Logged-out visitors are sent from /groups to this page *@
+	<AuthorizeView>
+		<BackButton Href="/groups" />
+	</AuthorizeView>
 
 	<MudPaper Elevation="3" Class="pa-6 pa-sm-8 pa-md-10 mt-5">
 		<MudGrid Justify="Justify.SpaceAround" Spacing="6">
 
 			<MudItem xs="12">
+				<ZipCodeAutoComplete For="() => Filter.Location" Location="@Filter.Location" LocationChanged="OnZipCodeChanged"
+					DisableSmartCompletion />
+			</MudItem>
+
+			<MudItem xs="12">
 				<GroupMapSearchFilter @key="@("group-map-search-filter")" @ref="_mapSearchFilter"
-					Groups="@_groupMarkers" />
+					Groups="@_groupMarkers" InitialLatitude="@(_initialZipCode?.Latitude ?? DenmarkLatitude)"
+					InitialLongitude="@(_initialZipCode?.Longitude ?? DenmarkLongitude)"
+					InitialZoom="@(_initialZipCode is null ? DenmarkZoom : ZipCodeZoom)" />
 			</MudItem>
 
 			<MudItem xs="12">
@@ -36,6 +47,12 @@
 
 @code
 {
+	private const double DenmarkLatitude = 56.0;
+	private const double DenmarkLongitude = 10.0;
+	private const int DenmarkZoom = 7;
+	private const int ZipCodeZoom = 10;
+
+	private DanishZipCode? _initialZipCode;
 	private GroupMapSearchFilter? _mapSearchFilter;
 	private IDisposable? _locationChangingHandler;
 
@@ -109,6 +126,8 @@
 
 	protected override void OnInitialized()
 	{
+		_initialZipCode = ZipCodeService.Find(Filter.Location);
+
 		// Register navigation handler to save map state when navigating away
 		_locationChangingHandler = Navigation.RegisterLocationChangingHandler(async _ =>
 		{
@@ -136,6 +155,18 @@
 				Cache.MapState.ViewLongitude,
 				Cache.MapState.Zoom);
 		}
+	}
+
+	private async Task OnZipCodeChanged(string? location)
+	{
+		Filter.Location = location;
+
+		if (_mapSearchFilter is not null && ZipCodeService.Find(location) is { } zipCode)
+		{
+			await _mapSearchFilter.RestoreMapStateAsync(zipCode.Latitude, zipCode.Longitude, ZipCodeZoom);
+		}
+
+		await OnFilterChanged();
 	}
 
 	private async Task OnFilterChanged()
