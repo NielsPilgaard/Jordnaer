@@ -13,9 +13,6 @@ public class SetUpFixture
 	private string _authBFilePath = null!;
 
 	/// <summary>
-	/// The DI service provider of the in-process test server.
-	/// </summary>
-	/// <summary>
 	/// The services of the server that the browser talks to, so tests can clear its cache.
 	/// </summary>
 	public static IServiceProvider Services => _factory.ServerServices;

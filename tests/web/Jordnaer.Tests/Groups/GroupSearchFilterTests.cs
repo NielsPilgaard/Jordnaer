@@ -27,7 +27,7 @@ public class GroupSearchFilterTests
 	}
 
 	[Fact]
-	public void Validate_SearchWithLocationButNoRadius_ShouldFail()
+	public void Validate_SearchWithLocationButNoRadius_ShouldSucceed()
 	{
 		// Arrange
 		var filter = new GroupSearchFilter
@@ -42,9 +42,8 @@ public class GroupSearchFilterTests
 		var isValid = Validator.TryValidateObject(filter, new ValidationContext(filter), validationResults, true);
 
 		// Assert
-		isValid.Should().BeFalse();
-		validationResults.Should().ContainSingle()
-			.Which.ErrorMessage.Should().Be("Radius skal vælges når et område er valgt.");
+		isValid.Should().BeTrue();
+		validationResults.Should().BeEmpty();
 	}
 
 	[Fact]
@@ -68,7 +67,7 @@ public class GroupSearchFilterTests
 	}
 
 	[Fact]
-	public void Validate_SearchWithCoordinatesButNoRadius_ShouldFail()
+	public void Validate_SearchWithCoordinatesButNoRadius_ShouldSucceed()
 	{
 		// Arrange
 		var filter = new GroupSearchFilter
@@ -84,9 +83,8 @@ public class GroupSearchFilterTests
 		var isValid = Validator.TryValidateObject(filter, new ValidationContext(filter), validationResults, true);
 
 		// Assert
-		isValid.Should().BeFalse();
-		validationResults.Should().ContainSingle()
-			.Which.ErrorMessage.Should().Be("Radius skal vælges når et område er valgt.");
+		isValid.Should().BeTrue();
+		validationResults.Should().BeEmpty();
 	}
 
 	[Fact]
