@@ -9,9 +9,11 @@ interface Props {
   description: string
   /** Path to the share image, from the root of the site. */
   image?: string
+  /** Lets sections fill the whole width. */
+  fullWidth?: boolean
 }
 
-const { title, description, image = '/images/minimoeder_logo_payoff_ogimage.png' } = Astro.props
+const { title, description, image = '/images/minimoeder_logo_payoff_ogimage.png', fullWidth = false } = Astro.props
 const siteName = 'Mini Møder'
 const fullTitle = title === siteName ? siteName : `${title} - ${siteName}`
 // The build sees /about.html, but the app serves /about
@@ -48,14 +50,15 @@ const url = new URL(path, Astro.site).href
   </head>
   <body>
     <Header path={path} />
-    <main>
+    <main class:list={{ 'full-width': fullWidth }}>
       <slot />
     </main>
     <Footer path={path} />
     <CookieNotice />
 
     <script>
-      // Moving around the site is one visit, so only count visitors who come from somewhere else
+      // Moving around the site is one visit, so only count visitors who come from somewhere else.
+      // MainLayout.razor leaves out visitors who come from a static page.
       if (!document.referrer.startsWith(`${location.origin}/`)) {
         fetch('/visits', { method: 'POST', keepalive: true })
       }

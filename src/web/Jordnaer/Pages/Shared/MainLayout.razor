@@ -1,5 +1,9 @@
 @inherits LayoutComponentBase
 
+@using Jordnaer.Features.StaticPages
+
+@inject NavigationManager Navigation
+@inject IJSRuntime JsRuntime
 @inject ISnackbar Snackbar
 
 <MudDialogProvider CloseOnEscapeKey="true" BackdropClick="true" Position="DialogPosition.Center"
@@ -23,12 +27,24 @@
 <BlazorErrorFooter />
 
 @code {
-    protected override void OnAfterRender(bool firstRender)
+    protected override async Task OnAfterRenderAsync(bool firstRender)
     {
         // Runs once per interactive page load, which leaves out most crawlers
-        if (firstRender)
+        if (firstRender && !StaticPageEndpoints.IsStaticPage(await GetReferrerAsync(), Navigation.BaseUri))
         {
             JordnaerMetrics.VisitsCounter.Add(1);
+        }
+    }
+
+    private async Task<string?> GetReferrerAsync()
+    {
+        try
+        {
+            return await JsRuntime.GetValueAsync<string?>("document.referrer");
+        }
+        catch (Exception exception) when (exception is JSException or JSDisconnectedException or TaskCanceledException)
+        {
+            return null;
         }
     }
 }

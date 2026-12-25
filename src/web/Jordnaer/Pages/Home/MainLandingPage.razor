@@ -1,10 +1,5 @@
 @page "/"
-@using Microsoft.AspNetCore.OutputCaching
 @using Jordnaer.Features.Dashboard
-
-@inject IBrowserViewportService BrowserViewportService
-
-@attribute [OutputCache(Duration = 31536000)] // 1 year caching for landing page
 
 <MetadataComponent Title="Mini Møder" Description="Et online mødested for børnefamilier" />
 
@@ -24,40 +19,9 @@
 
 <AuthorizeView>
     <Authorized>
-        @* Authenticated users see the dashboard *@
         <UserDashboard />
     </Authorized>
     <NotAuthorized>
-        @* Guest users see the landing page *@
-        @if (_isMobile)
-        {
-            <MobileLandingPage />
-        }
-        else
-        {
-            <DesktopLandingPage />
-        }
+        <RedirectToLandingPage />
     </NotAuthorized>
 </AuthorizeView>
-
-@code
-{
-    private bool _isMobile = false;
-    private readonly Guid _breakpointObserverId = Guid.NewGuid();
-
-    protected override async Task OnInitializedAsync()
-    {
-        await BrowserViewportService.SubscribeAsync(
-        observerId: _breakpointObserverId,
-        lambda: async args =>
-        {
-            var isMobile = args.Breakpoint <= Breakpoint.Sm;
-            if (isMobile != _isMobile)
-            {
-                _isMobile = isMobile;
-                await InvokeAsync(StateHasChanged);
-            }
-        },
-        fireImmediately: true);
-    }
-}

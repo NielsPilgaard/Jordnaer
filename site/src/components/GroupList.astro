@@ -1,0 +1,176 @@
+---
+// The page is static, so the groups are fetched when it opens. See LandingPageGroupsEndpoint.
+const maxGroups = 3
+---
+
+<section id="groups" aria-labelledby="groups-heading" aria-busy="true">
+  <h2 id="groups-heading">Nogle af grupperne</h2>
+  <ul>
+    {Array.from({ length: maxGroups }, () => <li class="placeholder" aria-hidden="true" />)}
+  </ul>
+  <p><a href="/groups/discover">Se alle grupper på kortet</a></p>
+
+  <template>
+    <li>
+      <a class="card">
+        <span class="picture" aria-hidden="true"></span>
+        <span class="text">
+          <strong></strong>
+          <span class="location"></span>
+          <span class="members"></span>
+        </span>
+      </a>
+    </li>
+  </template>
+</section>
+
+<noscript>
+  <style is:inline>
+    #groups {
+      display: none;
+    }
+  </style>
+</noscript>
+
+<script>
+  interface Group {
+    name: string
+    pictureUrl: string | null
+    location: string | null
+    memberCount: string
+  }
+
+  const section = document.querySelector<HTMLElement>('#groups')!
+  const list = section.querySelector('ul')!
+  const template = section.querySelector('template')!
+
+  function createCard(group: Group) {
+    const card = template.content.cloneNode(true) as DocumentFragment
+    const picture = card.querySelector('.picture')!
+
+    card.querySelector('a')!.href = `/groups/${encodeURIComponent(group.name)}`
+    card.querySelector('strong')!.textContent = group.name
+    card.querySelector('.location')!.textContent = group.location
+    card.querySelector('.members')!.textContent = group.memberCount
+    picture.textContent = [...group.name.trim()][0]?.toUpperCase() ?? '?'
+
+    if (group.pictureUrl) {
+      const image = new Image()
+      image.alt = ''
+      image.loading = 'lazy'
+      // The initial shows instead
+      image.onerror = () => image.remove()
+      image.src = group.pictureUrl
+      picture.append(image)
+    }
+
+    return card
+  }
+
+  try {
+    const response = await fetch('/landing-page/groups')
+    const groups: Group[] = response.ok ? await response.json() : []
+
+    list.replaceChildren(...groups.map(createCard))
+    section.hidden = groups.length === 0
+  } catch {
+    section.hidden = true
+  }
+  section.ariaBusy = 'false'
+</script>
+
+<style>
+  section {
+    text-align: center;
+  }
+
+  ul {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr));
+    gap: 1rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .placeholder,
+  .card {
+    min-height: 112px;
+    border-radius: 20px;
+  }
+
+  .placeholder {
+    background: #f5f5f5;
+  }
+
+  .card {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    height: 100%;
+    padding: 1rem;
+    border: 1px solid rgba(0, 0, 0, 0.12);
+    color: inherit;
+    text-align: left;
+    text-decoration: none;
+    transition:
+      border-color var(--transition-fast),
+      box-shadow var(--transition-fast);
+  }
+
+  .card:hover {
+    border-color: var(--color-ro);
+    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.12);
+  }
+
+  .picture {
+    position: relative;
+    display: grid;
+    flex-shrink: 0;
+    place-items: center;
+    width: 72px;
+    height: 72px;
+    border-radius: 15%;
+    overflow: hidden;
+    background: var(--color-glaede);
+    font-family: var(--font-heading);
+    font-size: 2rem;
+    line-height: 1;
+  }
+
+  /* Added by the script, so Astro can't scope it */
+  .picture :global(img) {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    background: #fff;
+  }
+
+  .text {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    font-size: 1rem;
+    overflow-wrap: anywhere;
+  }
+
+  strong {
+    font-family: var(--font-body-bold);
+    font-size: 1.125rem;
+    line-height: 1.3;
+  }
+
+  p {
+    margin: 1rem 0 0;
+  }
+
+  p a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    color: var(--color-ro);
+    font-family: var(--font-body-medium);
+  }
+</style>

@@ -44,7 +44,7 @@ public class ScreenResolutionTests : BrowserTest
 		await landingPage.NavigateAsync(SetUpFixture.BaseUrl);
 
 		// Wait for the center image to be visible before taking screenshot
-		await landingPage.GetCenterImage()
+		await landingPage.CenterImage
 			.WaitForAsync(new LocatorWaitForOptions { State = WaitForSelectorState.Visible });
 
 		var path = $"{Constants.ScreenshotFolder}/{width}x{height}.png";
