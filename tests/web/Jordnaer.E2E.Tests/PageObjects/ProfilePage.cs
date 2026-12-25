@@ -43,7 +43,7 @@ public class ProfilePage(IPage page)
 	public async Task SaveAsync()
 	{
 		await SaveButton.ClickAsync();
-		await page.WaitForLoadStateAsync(LoadState.NetworkIdle);
+		await Assertions.Expect(page.GetByText("Din profil er blevet opdateret!")).ToBeVisibleAsync();
 	}
 
 	public async Task UpdateFirstNameAsync(string firstName)

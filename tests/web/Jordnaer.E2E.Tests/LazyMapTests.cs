@@ -1,14 +1,8 @@
-using Jordnaer.Database;
 using Jordnaer.E2E.Tests.Infrastructure;
 using Jordnaer.E2E.Tests.PageObjects;
-using Jordnaer.Shared;
-using Microsoft.EntityFrameworkCore;
-using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Playwright;
 using Microsoft.Playwright.NUnit;
-using NetTopologySuite.Geometries;
 using NUnit.Framework;
-using ZiggyCreatures.Caching.Fusion;
 
 namespace Jordnaer.E2E.Tests;
 
@@ -24,14 +18,11 @@ public class LazyMapTests : PlaywrightTest
 	private const int SlowLoadMilliseconds = 3_000;
 
 	private IPage _page = null!;
-	private Guid _groupId;
 	private GroupSearchPage _groupSearchPage = null!;
 
 	[SetUp]
 	public async Task OpenContactPage()
 	{
-		_groupId = await AddGroupWithZipCodeLocationAsync();
-
 		_page = await SetUpFixture.Browser.NewPageAsync();
 		_groupSearchPage = _page.CreateGroupSearchPage();
 
@@ -40,16 +31,7 @@ public class LazyMapTests : PlaywrightTest
 	}
 
 	[TearDown]
-	public async Task CleanUp()
-	{
-		await _page.CloseAsync();
-
-		var contextFactory = SetUpFixture.Services.GetRequiredService<IDbContextFactory<JordnaerDbContext>>();
-		await using var context = await contextFactory.CreateDbContextAsync();
-		await context.Groups.Where(group => group.Id == _groupId).ExecuteDeleteAsync();
-
-		await SetUpFixture.Services.GetRequiredService<IFusionCache>().ClearAsync();
-	}
+	public Task ClosePage() => _page.CloseAsync();
 
 	[Test]
 	public async Task Group_Markers_Are_Shown_When_Leaflet_Loads_Slowly()
@@ -103,28 +85,4 @@ public class LazyMapTests : PlaywrightTest
 			await Task.Delay(SlowLoadMilliseconds);
 			await route.ContinueAsync();
 		});
-
-	private static async Task<Guid> AddGroupWithZipCodeLocationAsync()
-	{
-		var contextFactory = SetUpFixture.Services.GetRequiredService<IDbContextFactory<JordnaerDbContext>>();
-		await using var context = await contextFactory.CreateDbContextAsync();
-
-		var groupId = Guid.NewGuid();
-		context.Groups.Add(new Group
-		{
-			Id = groupId,
-			Name = $"Kort-{groupId:N}",
-			ShortDescription = "Vi leger sammen",
-			ZipCode = 8240,
-			City = "Risskov",
-			ZipCodeLocation = new Point(10.23, 56.19) { SRID = 4326 },
-			CreatedUtc = DateTime.UtcNow
-		});
-		await context.SaveChangesAsync();
-
-		// The unfiltered search is cached
-		await SetUpFixture.Services.GetRequiredService<IFusionCache>().ClearAsync();
-
-		return groupId;
-	}
 }

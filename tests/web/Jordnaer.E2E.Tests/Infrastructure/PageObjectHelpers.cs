@@ -9,6 +9,9 @@ namespace Jordnaer.E2E.Tests.Infrastructure;
 public static class PageObjectHelpers
 {
 	public static LoginPage CreateLoginPage(this IPage page) => new(page);
+	public static SignUpPage CreateSignUpPage(this IPage page) => new(page);
+	public static PasswordResetPage CreatePasswordResetPage(this IPage page) => new(page);
+	public static GroupMembersPage CreateGroupMembersPage(this IPage page) => new(page);
 	public static ChatPage CreateChatPage(this IPage page) => new(page);
 	public static LandingPage CreateLandingPage(this IPage page) => new(page);
 	public static TopBarPage CreateTopBarPage(this IPage page) => new(page);

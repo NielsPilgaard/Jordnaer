@@ -8,14 +8,19 @@ namespace Jordnaer.E2E.Tests;
 public class SetUpFixture
 {
 	private IPlaywright _playwright = null!;
-	private static E2eWebApplicationFactory _factory = null!;
+	private static E2eWebApplicationFactory? _factory;
 	private string _authFilePath = null!;
 	private string _authBFilePath = null!;
 
 	/// <summary>
-	/// The services of the server that the browser talks to, so tests can clear its cache.
+	/// Gives access to the app's database. The app itself may run in a container.
 	/// </summary>
-	public static IServiceProvider Services => _factory.ServerServices;
+	public static IServiceProvider Services => _factory!.ServerServices;
+
+	/// <summary>
+	/// The emails the app has sent.
+	/// </summary>
+	public static FakeEmailServer Emails => _factory!.Emails;
 
 	/// <summary>
 	/// The base URL of the in-process test server. Set during global setup.
@@ -46,10 +51,17 @@ public class SetUpFixture
 	[OneTimeSetUp]
 	public async Task GlobalSetup()
 	{
-		_factory = new E2eWebApplicationFactory();
-		await _factory.InitializeAsync();
+		if (TestConfiguration.Values.BaseUrl is { } liveSite)
+		{
+			BaseUrl = liveSite.TrimEnd('/');
+		}
+		else
+		{
+			_factory = new E2eWebApplicationFactory();
+			await _factory.InitializeAsync();
 
-		BaseUrl = _factory.ServerAddress;
+			BaseUrl = _factory.ServerAddress;
+		}
 
 		// Always run Playwright install, it stops if Playwright is already installed
 		var exitCode = Microsoft.Playwright.Program.Main(["install", "--with-deps"]);
@@ -66,6 +78,12 @@ public class SetUpFixture
 			Headless = TestConfiguration.Values.Headless,
 			SlowMo = TestConfiguration.Values.SlowMo
 		});
+
+		// There are no test users on a live site
+		if (_factory is null)
+		{
+			return;
+		}
 
 		var runId = Guid.NewGuid().ToString("N");
 		_authFilePath = Path.Combine(Path.GetTempPath(), $"auth-{runId}.json");

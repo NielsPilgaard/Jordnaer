@@ -16,7 +16,7 @@ dotnet test tests/web/Jordnaer.Tests --filter Category!=SkipInCi
 # Specific test by name
 dotnet test tests/web/Jordnaer.Tests --filter "FullyQualifiedName~YourTestName"
 
-# E2E tests (requires running app at https://mini-moeder.dk or local)
+# E2E tests (start the app themselves, need Docker)
 dotnet test tests/web/Jordnaer.E2E.Tests
 ```
 
@@ -36,5 +36,10 @@ dotnet test tests/web/Jordnaer.E2E.Tests
 
 ## CI Pipeline
 
-Tests run automatically on all pushes and PRs to main via `.github/workflows/website_backend_ci.yml`.
-E2E tests run after deployment via `.github/workflows/website_frontend_ci.yml`.
+| When | Workflow | Tests |
+|------|----------|-------|
+| PRs to main, pushes to main | `website_backend_ci.yml` | Unit tests, E2E tests of the source code in Chromium, E2E tests of the Docker image in WebKit |
+| Release tag, before the image is pushed and deployed | `website_cd.yml` | Unit tests, E2E tests of the exact image in Chromium and WebKit |
+| After a deploy | `website_frontend_ci.yml` | Smoke tests of mini-moeder.dk. They only read public pages |
+
+See `tests/web/Jordnaer.E2E.Tests/AGENTS.md` for how to run each kind locally.

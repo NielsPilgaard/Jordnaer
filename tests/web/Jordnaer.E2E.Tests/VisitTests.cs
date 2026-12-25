@@ -18,6 +18,15 @@ public class VisitTests : PlaywrightTest
 	private IPage _page = null!;
 	private int _visits;
 
+	[OneTimeSetUp]
+	public void SkipWhenAppRunsInAContainer()
+	{
+		if (TestConfiguration.Values.Image is not null)
+		{
+			Assert.Ignore("The counter can only be read from the same process.");
+		}
+	}
+
 	[SetUp]
 	public async Task StartCounting()
 	{

@@ -23,9 +23,9 @@ public class ChatPage
 	private ILocator SendButton => _page.Locator("#chat-message-input").Locator("..").GetByRole(AriaRole.Button).Last;
 
 	// Actions
-	public async Task NavigateAsync(string baseUrl)
+	public async Task NavigateAsync(string baseUrl, string path = PageUrl)
 	{
-		await _page.GotoAsync($"{baseUrl}{PageUrl}");
+		await _page.GotoAsync($"{baseUrl}{path}");
 		await _page.WaitForLoadStateAsync(LoadState.NetworkIdle);
 
 		// Wait for the MudLoading overlay to disappear - the chat page loads data asynchronously
@@ -72,6 +72,19 @@ public class ChatPage
 		await searchResult.WaitForAsync(new LocatorWaitForOptions { State = WaitForSelectorState.Visible });
 		await searchResult.DispatchEventAsync("click");
 
+		// The click is lost when the search results are drawn again at the same moment
+		try
+		{
+			await MessageInput.WaitForAsync(new LocatorWaitForOptions { State = WaitForSelectorState.Visible, Timeout = 5_000 });
+		}
+		catch (TimeoutException)
+		{
+			if (await searchResult.IsVisibleAsync())
+			{
+				await searchResult.DispatchEventAsync("click");
+			}
+		}
+
 		// Wait for chat conversation to load
 		await MessageInput.WaitForAsync(new LocatorWaitForOptions { State = WaitForSelectorState.Visible });
 	}
@@ -114,6 +127,11 @@ public class ChatPage
 	{
 		return _page.GetByRole(AriaRole.Heading, new PageGetByRoleOptions { Name = messageText }).First;
 	}
+
+	/// <summary>
+	/// Shown when the server has stored the last message.
+	/// </summary>
+	public ILocator MessageSentMark => _page.GetByTitle("Din besked er blevet sendt");
 
 	public ILocator GetMessageInput() => MessageInput;
 
