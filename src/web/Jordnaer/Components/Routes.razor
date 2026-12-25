@@ -1,3 +1,5 @@
+@implements IDisposable
+
 @* @if (RenderStateService.IsPreRender && RenderStateService.RenderState is not BlazrRenderState.None)
 {   TODO: Figure out how to make a good loader
     <LoadingScreen />
@@ -53,8 +55,10 @@
             else
             {
                 _logger.LogError(exception, "Error boundary caught exception during navigation");
+                <LayoutView Layout="typeof(MainLayout)">
+                    <ErrorComponent RetryUrl="@_navigationManager.Uri" />
+                </LayoutView>
             }
-            // Hide error from user but log it for debugging
         }
     </ErrorContent>
 </ErrorBoundary>
@@ -67,4 +71,11 @@
     private NavigationManager _navigationManager { get; set; } = default!;
 
     private ErrorBoundary? _errorBoundary;
+
+    protected override void OnInitialized() => _navigationManager.LocationChanged += OnLocationChanged;
+
+    // The boundary replaces the router while it shows an error, so bring the router back when the user goes elsewhere
+    private void OnLocationChanged(object? sender, LocationChangedEventArgs e) => _errorBoundary?.Recover();
+
+    public void Dispose() => _navigationManager.LocationChanged -= OnLocationChanged;
 }
