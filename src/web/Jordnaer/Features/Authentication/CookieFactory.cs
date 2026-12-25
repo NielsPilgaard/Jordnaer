@@ -4,7 +4,7 @@ namespace Jordnaer.Features.Authentication;
 
 public sealed class CookieFactory(ILogger<CookieFactory> logger)
 {
-	public Cookie Create(string name, string cookie, string domain)
+	public Cookie Create(string name, string cookie, string domain, bool secure)
 	{
 		logger.LogDebug("Creating cookie with domain {Domain}", domain);
 
@@ -13,7 +13,7 @@ public sealed class CookieFactory(ILogger<CookieFactory> logger)
 						  path: "/",
 						  domain: domain)
 		{
-			Secure = true,
+			Secure = secure,
 			HttpOnly = true
 		};
 	}
