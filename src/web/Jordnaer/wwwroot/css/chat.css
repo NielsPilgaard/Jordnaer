@@ -105,3 +105,8 @@
 .chat-selector-autocomplete:hover {
     background-color: color-mix(in srgb, var(--color-omsorg) 20%, transparent);
 }
+
+/* Hide the Kupro feedback button in open chats: it covers the send button, and its screenshots would show private messages */
+body:has(.chat-input-field) [data-kupro-feedback] {
+    display: none;
+}
