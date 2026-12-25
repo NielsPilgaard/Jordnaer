@@ -1,0 +1,43 @@
+/* Looks like CookieNotice.astro on the static pages */
+.cookie-notice {
+    /* Sticky instead of fixed, so it never covers the end of the page */
+    position: sticky;
+    bottom: 0;
+    z-index: 1200;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 1rem;
+    padding: 0.75rem 1rem;
+    background: var(--color-moede);
+    color: #fff;
+    font-family: var(--font-body-medium);
+    font-size: 0.875rem;
+}
+
+.cookie-notice p {
+    max-width: 720px;
+    margin: 0;
+    color: inherit;
+}
+
+.cookie-notice a {
+    color: inherit;
+    text-decoration: underline;
+}
+
+.cookie-notice button {
+    min-width: 64px;
+    min-height: 44px;
+    border: 0;
+    border-radius: 4px;
+    background: #fff;
+    color: var(--color-moede);
+    cursor: pointer;
+}
+
+.cookie-notice a:focus-visible,
+.cookie-notice button:focus-visible {
+    outline: 2px solid #fff;
+    outline-offset: 2px;
+}

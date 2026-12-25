@@ -3,6 +3,7 @@ using System.Text.RegularExpressions;
 using FluentAssertions;
 using Jordnaer.Database;
 using Jordnaer.Extensions;
+using Jordnaer.Features.Profile;
 using Jordnaer.Shared;
 using Jordnaer.Tests.Infrastructure;
 using Microsoft.AspNetCore.Mvc.Testing;
@@ -32,6 +33,24 @@ public class PublicPagesTests(JordnaerWebApplicationFactory factory)
 		await using var context = await contextFactory.CreateDbContextAsync();
 		context.Groups.Add(group);
 		await context.SaveChangesAsync();
+
+		return group;
+	}
+
+	private async Task<Group> AddGroupAsync(int? zipCode)
+	{
+		var group = await AddGroupAsync();
+		if (zipCode is not null)
+		{
+			var locationService = factory.Services.CreateScope().ServiceProvider.GetRequiredService<ILocationService>();
+			var location = await locationService.GetLocationFromZipCodeAsync($"{zipCode}");
+			group.ApplyZipCodeLocation(location!);
+
+			var contextFactory = factory.Services.GetRequiredService<IDbContextFactory<JordnaerDbContext>>();
+			await using var context = await contextFactory.CreateDbContextAsync();
+			context.Groups.Update(group);
+			await context.SaveChangesAsync();
+		}
 
 		return group;
 	}
@@ -164,6 +183,51 @@ public class PublicPagesTests(JordnaerWebApplicationFactory factory)
 		var html = await client.GetStringAsync("/groups/discover");
 
 		html.Should().Contain($"href=\"{GroupPath(group)}\"");
+	}
+
+	[Theory]
+	[InlineData("8000", "Aarhus C")]
+	[InlineData("5000", "Odense C")]
+	public async Task DiscoverPage_ShowsNearestGroupsFirst_AndGroupsWithoutLocationLast(string zipCode, string city)
+	{
+		var withoutLocation = await AddGroupAsync(null);
+		var odense = await AddGroupAsync(5000);
+		var aarhus = await AddGroupAsync(8000);
+		using var client = factory.CreateClient();
+
+		var html = await client.GetStringAsync($"/groups/discover?postnummer={zipCode}");
+
+		Group[] expected = zipCode == "8000" ? [aarhus, odense, withoutLocation] : [odense, aarhus, withoutLocation];
+		expected.Select(group => html.IndexOf($"href=\"{GroupPath(group)}\"", StringComparison.Ordinal))
+				.Should().BeInAscendingOrder().And.NotContain(-1);
+		html.Should().Contain($"{zipCode} {city}");
+	}
+
+	[Theory]
+	[InlineData("9999", "Vi kunne ikke finde det postnummer")]
+	[InlineData("80", "Vi kunne ikke finde det postnummer")]
+	[InlineData("", "Skriv dit postnummer")]
+	public async Task DiscoverPage_ShowsAllGroups_AndAMessage_WhenZipCodeIsUnknownOrEmpty(string zipCode, string message)
+	{
+		var group = await AddGroupAsync(8000);
+		using var client = factory.CreateClient();
+
+		// The unfiltered search is cached
+		await factory.Services.GetRequiredService<ZiggyCreatures.Caching.Fusion.IFusionCache>().ClearAsync();
+		var html = await client.GetStringAsync($"/groups/discover?postnummer={zipCode}");
+
+		html.Should().Contain($"href=\"{GroupPath(group)}\"").And.Contain(message);
+	}
+
+	[Fact]
+	public async Task GroupsPage_SendsLoggedOutVisitors_ToDiscoverPage()
+	{
+		using var client = factory.CreateClient(new WebApplicationFactoryClientOptions { AllowAutoRedirect = false });
+
+		using var response = await client.GetAsync("/groups");
+
+		response.StatusCode.Should().Be(HttpStatusCode.Found);
+		response.Headers.Location?.OriginalString.Should().EndWith("/groups/discover");
 	}
 
 	[Fact]
