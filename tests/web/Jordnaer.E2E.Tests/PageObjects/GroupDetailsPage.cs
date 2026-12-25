@@ -1,3 +1,4 @@
+using Jordnaer.E2E.Tests.Infrastructure;
 using Microsoft.Playwright;
 
 namespace Jordnaer.E2E.Tests.PageObjects;
@@ -9,6 +10,11 @@ public class GroupDetailsPage(IPage page)
 {
 	public ILocator AcceptButton => Button("Acceptér");
 	public ILocator JoinButton => Button("Bliv medlem");
+	/// <summary>
+	/// Logged-out visitors get a link to sign up.
+	/// </summary>
+	public ILocator SignUpLink => page.GetByRole(AriaRole.Link, new PageGetByRoleOptions { Name = "Bliv medlem", Exact = true });
+	public ILocator RequestSentButton => Button("Anmodning sendt");
 	public ILocator WritePostButton => Button("Skriv opslag");
 	public ILocator PostField => page.GetByPlaceholder("Del noget med gruppen...");
 	public ILocator MembersOnlyNotice => page.GetByText("Opslag er kun for medlemmer");
@@ -20,7 +26,7 @@ public class GroupDetailsPage(IPage page)
 	public async Task NavigateToAsync(string baseUrl, string groupName)
 	{
 		await page.GotoAsync($"{baseUrl}/groups/{Uri.EscapeDataString(groupName)}");
-		await page.WaitForLoadStateAsync(LoadState.NetworkIdle);
+		await page.WaitForBlazorAsync();
 	}
 
 	public Task LeaveAsync() => OpenLeaveDialogAndAnswerAsync("Forlad gruppen");

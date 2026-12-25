@@ -17,7 +17,8 @@ public class TopBarTests : BrowserTest
 		var page = await SetUpFixture.Browser.NewPageAsync(Playwright, loadAuthenticationState: false);
 		var topBar = page.CreateTopBarPage();
 
-		await topBar.NavigateAsync(SetUpFixture.BaseUrl);
+		// The landing page has a static top bar
+		await page.CreateGroupSearchPage().NavigateToContactAsync(SetUpFixture.BaseUrl);
 
 		await Expect(topBar.GetRegisterLink()).ToBeVisibleAsync();
 

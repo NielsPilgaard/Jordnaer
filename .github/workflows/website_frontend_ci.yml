@@ -1,4 +1,4 @@
-name: Run Playwright Website Tests after container deploy
+name: Smoke test mini-moeder.dk after deploy
 
 on:
   workflow_run:
@@ -17,6 +17,7 @@ jobs:
     if: ${{ github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success' }}
     # Playwright's browser install fails on ubuntu-26.04 (now ubuntu-latest)
     runs-on: ubuntu-24.04
+    timeout-minutes: 20
     steps:
       - name: Checkout
         uses: actions/checkout@v7
@@ -26,25 +27,26 @@ jobs:
         with:
           dotnet-version: "11.x"
 
-      - name: Build static pages
-        uses: ./.github/actions/build-site
-
       - name: Build test project
         run: dotnet build "${{ env.WORKING_DIRECTORY }}"
 
+      # Smoke tests only read public pages
       - name: Test
         run: >
           dotnet test "${{ env.WORKING_DIRECTORY }}"
           --no-build
           --logger "GitHubActions;summary.includePassedTests=true;summary.includeSkippedTests=true"
-          --filter Category!=SkipInCi
+          --filter Category=Smoke
+        env:
+          Playwright__BaseUrl: https://mini-moeder.dk
 
       - name: Upload Screenshots
-        if: always()
+        if: failure()
         uses: actions/upload-artifact@v7
         with:
           name: screenshots
           path: "${{ env.WORKING_DIRECTORY }}/bin/Debug/screenshots"
+          if-no-files-found: ignore
 
   # We've switched to a cheaper plan, so no need (or ability) to swap slots
   # swap-deployment:

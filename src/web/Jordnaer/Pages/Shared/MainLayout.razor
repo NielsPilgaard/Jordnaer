@@ -30,21 +30,27 @@
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
         // Runs once per interactive page load, which leaves out most crawlers
-        if (firstRender && !StaticPageEndpoints.IsStaticPage(await GetReferrerAsync(), Navigation.BaseUri))
+        if (firstRender && await IsNewVisitAsync())
         {
             JordnaerMetrics.VisitsCounter.Add(1);
         }
     }
 
-    private async Task<string?> GetReferrerAsync()
+    private async Task<bool> IsNewVisitAsync()
     {
         try
         {
-            return await JsRuntime.GetValueAsync<string?>("document.referrer");
+            var referrer = await JsRuntime.GetValueAsync<string?>("document.referrer");
+            return !StaticPageEndpoints.IsStaticPage(referrer, Navigation.BaseUri);
         }
-        catch (Exception exception) when (exception is JSException or JSDisconnectedException or TaskCanceledException)
+        catch (JSException)
         {
-            return null;
+            return true;
+        }
+        catch (Exception exception) when (exception is JSDisconnectedException or TaskCanceledException)
+        {
+            // The page was closed before it was ready
+            return false;
         }
     }
 }

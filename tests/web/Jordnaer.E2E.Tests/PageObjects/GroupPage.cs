@@ -1,3 +1,4 @@
+using Jordnaer.E2E.Tests.Infrastructure;
 using Microsoft.Playwright;
 
 namespace Jordnaer.E2E.Tests.PageObjects;
@@ -63,7 +64,7 @@ public class GroupPage(IPage page)
 	private async Task NavigateToAsync(string baseUrl, string route)
 	{
 		await page.GotoAsync($"{baseUrl}{route}");
-		await page.WaitForLoadStateAsync(LoadState.NetworkIdle);
+		await page.WaitForBlazorAsync();
 	}
 
 	public async Task FillGroupNameAsync(string name)

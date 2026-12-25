@@ -96,7 +96,9 @@ internal sealed class UserCircuitHandler(
 				cookieFactory.Create(name: cookieName,
 									 cookie: sessionAffinityCookie,
 									 // Session Affinity Cookies have a "." as prefix
-									 domain: cookieName.StartsWith("ARR") ? $".{domain}" : domain));
+									 domain: cookieName.StartsWith("ARR") ? $".{domain}" : domain,
+									 // A secure cookie is never sent over HTTP, e.g. in development and tests
+									 secure: httpContextAccessor.HttpContext.Request.IsHttps));
 		}
 		else
 		{

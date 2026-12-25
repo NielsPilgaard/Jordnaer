@@ -1,4 +1,5 @@
 using System.Text.RegularExpressions;
+using Jordnaer.E2E.Tests.Infrastructure;
 using Microsoft.Playwright;
 
 namespace Jordnaer.E2E.Tests.PageObjects;
@@ -23,7 +24,7 @@ public class GroupSearchPage(IPage page)
 	public async Task NavigateToContactAsync(string baseUrl)
 	{
 		await page.GotoAsync($"{baseUrl}/contact");
-		await page.WaitForLoadStateAsync(LoadState.NetworkIdle);
+		await page.WaitForBlazorAsync();
 	}
 
 	/// <summary>

@@ -13,7 +13,9 @@ env:
 
 jobs:
   test-build-deploy:
-    runs-on: ubuntu-latest
+    # Playwright's browser install fails on ubuntu-26.04 (now ubuntu-latest)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
     permissions:
       contents: read
       packages: write
@@ -64,16 +66,50 @@ jobs:
             type=raw,value=${{ steps.version.outputs.VERSION }}
             type=raw,value=production
 
-      - name: Build and push Docker image
+      - name: Build Docker image
         uses: docker/build-push-action@v7
         with:
           context: .
           file: ./Dockerfile
-          push: true
+          load: true
           tags: ${{ steps.meta.outputs.tags }}
           labels: ${{ steps.meta.outputs.labels }}
           build-args: |
             VERSION=${{ steps.version.outputs.VERSION }}
+
+      # Nothing is pushed or deployed unless the exact image passes in the engines of both Chrome and Safari
+      - name: Test the image in Chromium
+        run: >
+          dotnet test tests/web/Jordnaer.E2E.Tests
+          --configuration Release
+          --logger "GitHubActions;summary.includePassedTests=true;summary.includeSkippedTests=true"
+          --filter Category!=SkipInCi
+        env:
+          Playwright__Image: ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}:production
+
+      - name: Test the image in WebKit
+        run: >
+          dotnet test tests/web/Jordnaer.E2E.Tests
+          --configuration Release
+          --no-build
+          --logger "GitHubActions;summary.includePassedTests=true;summary.includeSkippedTests=true"
+          --filter Category!=SkipInCi
+        env:
+          Playwright__Image: ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}:production
+          Playwright__Browser: Webkit
+
+      - name: Upload screenshots and app log
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: e2e-release
+          path: |
+            tests/web/Jordnaer.E2E.Tests/bin/Release/screenshots/failed
+            tests/web/Jordnaer.E2E.Tests/bin/Release/app-container.log
+          if-no-files-found: ignore
+
+      - name: Push Docker image
+        run: docker push --all-tags ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}
 
       - name: Deploy via Dokploy
         env:

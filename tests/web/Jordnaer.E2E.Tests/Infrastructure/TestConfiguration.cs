@@ -27,4 +27,14 @@ public class PlaywrightOptions
 	public string Browser { get; init; } = "Chromium";
 	public string? Device { get; init; }
 	public float SlowMo { get; init; } = 0;
+
+	/// <summary>
+	/// Runs the app from this Docker image, with production settings, instead of from the source code.
+	/// </summary>
+	public string? Image { get; init; }
+
+	/// <summary>
+	/// Tests a site that is already running. Only smoke tests run then.
+	/// </summary>
+	public string? BaseUrl { get; init; }
 }

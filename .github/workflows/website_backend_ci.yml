@@ -75,10 +75,59 @@ jobs:
         env:
           Playwright__Headless: "true"
 
+      - name: Upload screenshots and app log
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: e2e-tests
+          path: |
+            tests/web/Jordnaer.E2E.Tests/bin/Release/screenshots/failed
+            tests/web/Jordnaer.E2E.Tests/bin/Release/app-container.log
+          if-no-files-found: ignore
+
+  # The same tests against the Docker image, which runs with production settings, in the engine of Safari
+  e2e-image-tests:
+    if: "!startsWith(github.ref, 'refs/tags/')"
+    needs: unit-tests
+    # Playwright's browser install fails on ubuntu-26.04 (now ubuntu-latest)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Set up dotnet
+        uses: actions/setup-dotnet@v5
+        with:
+          dotnet-version: "11.x"
+
+      - name: Build Docker image
+        run: docker build --tag minimoeder-website:e2e .
+
+      - name: Run E2E tests
+        run: >
+          dotnet test tests/web/Jordnaer.E2E.Tests
+          --configuration Release
+          --logger "GitHubActions;summary.includePassedTests=true;summary.includeSkippedTests=true"
+          --filter Category!=SkipInCi
+        env:
+          Playwright__Image: minimoeder-website:e2e
+          Playwright__Browser: Webkit
+
+      - name: Upload screenshots and app log
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: e2e-image-tests
+          path: |
+            tests/web/Jordnaer.E2E.Tests/bin/Release/screenshots/failed
+            tests/web/Jordnaer.E2E.Tests/bin/Release/app-container.log
+          if-no-files-found: ignore
+
   build-and-push:
     # Only build and push the image on pushes to main branch, not tags
     if: github.event_name == 'push' && github.ref == 'refs/heads/main' && !startsWith(github.ref, 'refs/tags/')
-    needs: [unit-tests, e2e-tests]
+    needs: [unit-tests, e2e-tests, e2e-image-tests]
     runs-on: ubuntu-latest
     permissions:
       contents: read

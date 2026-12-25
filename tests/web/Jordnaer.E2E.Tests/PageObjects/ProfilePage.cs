@@ -1,3 +1,4 @@
+using Jordnaer.E2E.Tests.Infrastructure;
 using Microsoft.Playwright;
 
 namespace Jordnaer.E2E.Tests.PageObjects;
@@ -25,7 +26,7 @@ public class ProfilePage(IPage page)
 	public async Task NavigateAsync(string baseUrl)
 	{
 		await page.GotoAsync($"{baseUrl}{PageUrl}");
-		await page.WaitForLoadStateAsync(LoadState.NetworkIdle);
+		await page.WaitForBlazorAsync();
 	}
 
 	public async Task FillFirstNameAsync(string firstName)
@@ -43,7 +44,7 @@ public class ProfilePage(IPage page)
 	public async Task SaveAsync()
 	{
 		await SaveButton.ClickAsync();
-		await page.WaitForLoadStateAsync(LoadState.NetworkIdle);
+		await Assertions.Expect(page.GetByText("Din profil er blevet opdateret!")).ToBeVisibleAsync();
 	}
 
 	public async Task UpdateFirstNameAsync(string firstName)
