@@ -28,14 +28,14 @@ public class LazyMapTests : PlaywrightTest
 	private GroupSearchPage _groupSearchPage = null!;
 
 	[SetUp]
-	public async Task OpenGroupsPage()
+	public async Task OpenContactPage()
 	{
 		_groupId = await AddGroupWithZipCodeLocationAsync();
 
 		_page = await SetUpFixture.Browser.NewPageAsync();
 		_groupSearchPage = _page.CreateGroupSearchPage();
 
-		await _groupSearchPage.NavigateToGroupsAsync(SetUpFixture.BaseUrl);
+		await _groupSearchPage.NavigateToContactAsync(SetUpFixture.BaseUrl);
 		Assert.That(await _groupSearchPage.IsLeafletLoadedAsync(), Is.False);
 	}
 
@@ -56,7 +56,7 @@ public class LazyMapTests : PlaywrightTest
 	{
 		await DelayLeafletAsync();
 
-		await _groupSearchPage.OpenFromGroupsAsync();
+		await _groupSearchPage.OpenFromMenuAsync();
 
 		await Expect(_groupSearchPage.FirstGroupMarker).ToBeVisibleAsync(new() { Timeout = 15_000 });
 	}
@@ -69,13 +69,13 @@ public class LazyMapTests : PlaywrightTest
 		await DelayAsync(GroupSearchPage.MarkerClusterScriptPattern);
 
 		var leafletRequest = _page.WaitForRequestAsync(GroupSearchPage.LeafletScriptPattern);
-		await _groupSearchPage.OpenFromGroupsAsync();
+		await _groupSearchPage.OpenFromMenuAsync();
 		await leafletRequest;
 
-		await _groupSearchPage.ReturnToGroupsAsync();
+		await _groupSearchPage.ReturnToContactAsync();
 		await _page.WaitForFunctionAsync("() => typeof L !== 'undefined'");
 
-		await _groupSearchPage.OpenFromGroupsAsync();
+		await _groupSearchPage.OpenFromMenuAsync();
 
 		await Expect(_groupSearchPage.FirstGroupMarker).ToBeVisibleAsync(new() { Timeout = 15_000 });
 	}
@@ -85,12 +85,12 @@ public class LazyMapTests : PlaywrightTest
 	{
 		await _page.RouteAsync(GroupSearchPage.LeafletScriptPattern, route => route.AbortAsync());
 
-		await _groupSearchPage.OpenFromGroupsAsync();
+		await _groupSearchPage.OpenFromMenuAsync();
 		await Expect(_groupSearchPage.MapLoadFailedMessage).ToBeVisibleAsync(new() { Timeout = 15_000 });
 
 		await _page.UnrouteAsync(GroupSearchPage.LeafletScriptPattern);
-		await _groupSearchPage.ReturnToGroupsAsync();
-		await _groupSearchPage.OpenFromGroupsAsync();
+		await _groupSearchPage.ReturnToContactAsync();
+		await _groupSearchPage.OpenFromMenuAsync();
 
 		await Expect(_groupSearchPage.FirstGroupMarker).ToBeVisibleAsync(new() { Timeout = 15_000 });
 	}

@@ -14,6 +14,9 @@ public record GroupSearchFilter
 	[Range(1, 200, ErrorMessage = "Afstand skal være mellem 1 og 200 km")]
 	public int? WithinRadiusKilometers { get; set; }
 
+	/// <summary>
+	/// A zip code, e.g. "8000 Aarhus C". Without <see cref="WithinRadiusKilometers"/>, all groups are shown, nearest first.
+	/// </summary>
 	[RadiusRequired]
 	public string? Location { get; set; }
 

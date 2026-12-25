@@ -12,9 +12,9 @@ purpose: 'Spec for moving the static pages out of Blazor, and for the asset fixe
 ## TL;DR
 
 A visitor on a phone waited 7-8 seconds for the main content, because every page loaded all of Blazor, MudBlazor and the map.
-Cutting the assets every page loads (step 1) brought that down to 3 seconds on `/` and `/about`. The Astro project is set up
-(step 2), but the app does not serve its pages yet. Next: step 3. ASP.NET serves the pages, in the same container and on
-the same domain.
+Cutting the assets every page loads (step 1) brought that down to 3 seconds on `/` and `/about`. The five pages with fixed
+text are now built in Astro (steps 2-3), and ASP.NET serves them in the same container and on the same domain.
+Next: the landing page (step 4), with the design from task 01.
 
 ## Current state
 
@@ -78,11 +78,11 @@ All URLs stay the same.
 
 ### 3. Pages with fixed text
 
-- [ ] Move the other four pages, add an endpoint for all five, and delete the Razor versions. Until then, a change to
-      `About.razor` must also be made in `site/src/pages/about.astro`.
-- [ ] Build `site/` in `website_frontend_ci.yml` too, since its tests start the app.
-- [ ] Serve the HTML compressed. The app does not compress HTTPS responses today, but these pages hold no secrets, so it is safe here.
-- [ ] Make links to these pages from Blazor do a full page load, for example with `Target="_top"`. Otherwise the Blazor router
+- [x] Move the five pages, add an endpoint for each, and delete the Razor versions. See `StaticPageEndpoints`.
+- [x] Show the cookie notice and count visits on static pages, see "Details that are easy to miss".
+- [x] Build `site/` in `website_frontend_ci.yml` too, since its tests start the app.
+- [x] Serve the HTML compressed. The app does not compress HTTPS responses today, but these pages hold no secrets, so it is safe here.
+- [x] Make links to these pages from Blazor do a full page load, for example with `Target="_top"`. Otherwise the Blazor router
       matches `/about` to `/{userName}` and looks for a profile. The links are in `Footer.razor`; those in `CookieBanner.razor`
       already open a new tab.
 
@@ -100,6 +100,8 @@ All URLs stay the same.
 
 - **Visits:** `jordnaer_visits_total` is counted in `MainLayout.razor` once Blazor has started. Static pages must count visits
   too, with a small script that calls an endpoint. Otherwise the [funnel](index.md#measuring) loses its first step.
+  Static pages only count visitors who come from another site. Blazor still counts every full page load, so a visitor who goes
+  from a static page to a Blazor page is counted twice. That is rare today, but it must be solved in step 4, before `/` is static.
 - **Cookie notice:** it must also appear on static pages, and share the `cookie-consent` key in local storage with the app,
   so nobody has to accept twice.
 - **Header:** a static page does not know whether the visitor is logged in. Show the same links to everyone ("Hjem", "Grupper",

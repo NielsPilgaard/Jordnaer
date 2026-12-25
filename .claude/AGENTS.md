@@ -35,6 +35,9 @@ npm run dev     # Live preview of the static pages alone
 
 If the HTML is missing, the app logs an error at startup.
 
+A new static page needs a file in `site/src/pages/` and its path in `StaticPageEndpoints.Paths`. Links to it from Blazor need
+`Target="_top"`, or the Blazor router looks for a profile with that name.
+
 ## Project Structure
 
 ```
