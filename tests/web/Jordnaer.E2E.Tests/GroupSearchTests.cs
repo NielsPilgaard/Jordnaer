@@ -22,7 +22,7 @@ public class GroupSearchTests : PlaywrightTest
 		await Expect(zipCode).ToHaveValueAsync("8000 Aarhus C");
 
 		await zipCode.FillAsync("5000");
-		await page.GetByText("5000 Odense C").ClickAsync();
+		await page.Locator(".mud-popover-provider").GetByText("5000 Odense C").ChooseAsync();
 		await Expect(page).ToHaveURLAsync($"{SetUpFixture.BaseUrl}/groups/discover?postnummer=5000");
 
 		await page.Locator("a[href='/contact']").First.ClickAsync();

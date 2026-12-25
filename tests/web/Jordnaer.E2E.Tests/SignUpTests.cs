@@ -40,7 +40,10 @@ public class SignUpTests : PlaywrightTest
 		await landingPage.CookieNotice.GetByRole(AriaRole.Button).ClickAsync();
 		await landingPage.ZipCode.FillAsync("8240");
 		await landingPage.FindGroupsButton.ClickAsync();
+		await Expect(page).ToHaveURLAsync(new Regex("/groups/discover"));
+		await page.WaitForBlazorAsync();
 		await page.Locator("a.search-card").Filter(new LocatorFilterOptions { HasText = GroupName }).ClickAsync();
+		await page.WaitForBlazorAsync();
 		await Expect(groupPage.MembersOnlyNotice).ToBeVisibleAsync();
 		await Expect(page.GetByText("Hemmelig Vej")).ToHaveCountAsync(0);
 

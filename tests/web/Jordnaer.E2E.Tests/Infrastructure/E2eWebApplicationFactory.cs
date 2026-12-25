@@ -132,11 +132,25 @@ public class E2eWebApplicationFactory : WebApplicationFactory<Program>, IAsyncDi
 	private static string FromContainer(string connectionString, IContainer container, ushort port, char separator) =>
 		connectionString.Replace($"{container.Hostname}{separator}{container.GetMappedPublicPort(port)}", $"{container.IpAddress}{separator}{port}");
 
+	/// <summary>
+	/// The operating system hands out ports above this range by itself, so another program could take one before the app starts.
+	/// </summary>
 	private static int GetFreePort()
 	{
-		using var listener = new TcpListener(System.Net.IPAddress.Loopback, 0);
-		listener.Start();
-		return ((System.Net.IPEndPoint)listener.LocalEndpoint).Port;
+		while (true)
+		{
+			var port = Random.Shared.Next(20_000, 30_000);
+			try
+			{
+				using var listener = new TcpListener(System.Net.IPAddress.Any, port);
+				listener.Start();
+				return port;
+			}
+			catch (SocketException)
+			{
+				// In use
+			}
+		}
 	}
 
 	private string GetEmailConnectionString(string host) =>

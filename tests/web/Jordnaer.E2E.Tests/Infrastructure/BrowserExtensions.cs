@@ -17,6 +17,29 @@ public static class BrowserExtensions
 			""");
 	}
 
+	/// <summary>
+	/// Chooses a suggestion and waits until the list has closed. Blazor ignores a click on a suggestion that it's
+	/// drawing again at the same moment, so it may take another click.
+	/// </summary>
+	public static async Task ChooseAsync(this ILocator suggestion)
+	{
+		const int attempts = 3;
+
+		for (var attempt = 1; ; attempt++)
+		{
+			await suggestion.ClickAsync();
+			try
+			{
+				await suggestion.WaitForAsync(new LocatorWaitForOptions { State = WaitForSelectorState.Hidden, Timeout = 3_000 });
+				return;
+			}
+			catch (TimeoutException) when (attempt < attempts)
+			{
+				// Not chosen yet
+			}
+		}
+	}
+
 	public static async Task Login(
 		this IBrowser browser,
 		IPlaywright playwright,
