@@ -1,0 +1,40 @@
+<MetadataComponent Title="Noget gik galt" Description="Der opstod en fejl" />
+
+<MudContainer MaxWidth="MaxWidth.Small" Class="d-flex flex-column align-center justify-center">
+	<MudText Typo="Typo.h4" Class="mb-3">Noget gik galt</MudText>
+	<MudText Typo="Typo.body1" Class="mb-5">Beklager, der opstod en fejl. Prøv igen om lidt.</MudText>
+	@* The target makes Blazor leave the links to the browser, so they load a fresh page and work without a circuit *@
+	<div class="d-flex flex-wrap justify-center gap-3 mb-5">
+		@if (RetryUrl is not null)
+		{
+			<MudButton Href="@RetryUrl" Target="_top" Variant="Variant.Filled" Color="Color.Primary">Prøv igen</MudButton>
+		}
+		<MudButton Href="/" Target="_top" Variant="Variant.Outlined" Color="Color.Primary">Til forsiden</MudButton>
+	</div>
+	<MudImage Src="/images/bier.png" Alt="Bier" Class="m-auto" Style="width: 100%; max-width: 250px;" />
+</MudContainer>
+
+@code {
+	[Parameter]
+	public string? RetryUrl { get; set; }
+
+	[CascadingParameter]
+	private HttpContext? HttpContext { get; set; }
+
+	protected override void OnInitialized()
+	{
+		// Only set while prerendering, so crawlers don't index failed pages. Keeps redirects and other statuses.
+		if (HttpContext is { Response.HasStarted: false } httpContext)
+		{
+			httpContext.Response.OnStarting(() =>
+			{
+				if (httpContext.Response.StatusCode == StatusCodes.Status200OK)
+				{
+					httpContext.Response.StatusCode = StatusCodes.Status500InternalServerError;
+				}
+
+				return Task.CompletedTask;
+			});
+		}
+	}
+}

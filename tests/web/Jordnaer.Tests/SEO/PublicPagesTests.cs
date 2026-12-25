@@ -5,6 +5,7 @@ using Jordnaer.Database;
 using Jordnaer.Extensions;
 using Jordnaer.Features.Profile;
 using Jordnaer.Features.SEO;
+using Jordnaer.Pages.Footer;
 using Jordnaer.Shared;
 using Jordnaer.Tests.Infrastructure;
 using Microsoft.AspNetCore.Components;
@@ -172,6 +173,33 @@ public class PublicPagesTests(JordnaerWebApplicationFactory factory)
 		response.StatusCode.Should().Be(HttpStatusCode.InternalServerError);
 		html.Should().Contain("Noget gik galt</h4>");
 		html.Should().Contain("href=\"https://localhost/contact?utm_source=facebook\"", "the user can try the failed page again");
+	}
+
+	[Fact]
+	public async Task PageThatThrows_ShowsErrorInsteadOfBlankPage()
+	{
+		await using var failingFactory = factory.WithWebHostBuilder(builder => builder
+			.ConfigureTestServices(services => services
+				.AddScoped<IComponentActivator>(provider => new ReplacingActivator(provider, typeof(Contact), typeof(ThrowingPage)))));
+		using var client = failingFactory.CreateClient();
+
+		using var response = await client.GetAsync("/contact?utm_source=facebook");
+		var html = await response.Content.ReadAsStringAsync();
+
+		response.StatusCode.Should().Be(HttpStatusCode.InternalServerError);
+		html.Should().Contain("Noget gik galt</h4>");
+		html.Should().Contain("href=\"http://localhost/contact?utm_source=facebook\"", "the user can try the failed page again");
+	}
+
+	private sealed class ReplacingActivator(IServiceProvider provider, Type original, Type replacement) : IComponentActivator
+	{
+		public IComponent CreateInstance(Type componentType) =>
+			(IComponent)ActivatorUtilities.CreateInstance(provider, componentType == original ? replacement : componentType);
+	}
+
+	private sealed class ThrowingPage : ComponentBase
+	{
+		protected override void OnInitialized() => throw new InvalidOperationException("Simulated page failure");
 	}
 
 	private sealed class FailingActivator(IServiceProvider provider, Func<Type, bool> shouldFail) : IComponentActivator
