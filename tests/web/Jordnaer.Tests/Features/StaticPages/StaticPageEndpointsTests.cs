@@ -36,7 +36,7 @@ public class StaticPageEndpointsTests(JordnaerWebApplicationFactory factory)
 		var html = await response.Content.ReadAsStringAsync();
 
 		response.StatusCode.Should().Be(HttpStatusCode.OK);
-		response.Content.Headers.ContentType?.ToString().Should().Be("text/html; charset=utf-8");
+		response.Content.Headers.ContentType!.ToString().Should().Be("text/html; charset=utf-8");
 		html.Should().Contain($"<link rel=\"canonical\" href=\"https://mini-moeder.dk{path}\">");
 		html.Should().NotContain("blazor").And.NotContain("_content/");
 		html.Should().NotContain("maximum-scale").And.NotContain("user-scalable");
@@ -77,7 +77,7 @@ public class StaticPageEndpointsTests(JordnaerWebApplicationFactory factory)
 		request.Headers.IfNoneMatch.Add(first.Headers.ETag!);
 		using var second = await client.SendAsync(request);
 
-		first.Headers.CacheControl?.NoCache.Should().BeTrue();
+		first.Headers.CacheControl!.NoCache.Should().BeTrue();
 		second.StatusCode.Should().Be(HttpStatusCode.NotModified);
 	}
 

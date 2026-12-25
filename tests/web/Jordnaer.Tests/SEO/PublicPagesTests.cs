@@ -4,12 +4,18 @@ using FluentAssertions;
 using Jordnaer.Database;
 using Jordnaer.Extensions;
 using Jordnaer.Features.Profile;
+using Jordnaer.Features.SEO;
 using Jordnaer.Shared;
 using Jordnaer.Tests.Infrastructure;
+using Microsoft.AspNetCore.Components;
+using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.AspNetCore.TestHost;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
+using Serilog;
+using Serilog.Core;
 using Xunit;
 using Group = Jordnaer.Shared.Group;
 
@@ -114,6 +120,65 @@ public class PublicPagesTests(JordnaerWebApplicationFactory factory)
 		var links = Regex.Matches(html, "<link rel=\"canonical\" href=\"([^\"]*)\"");
 		links.Should().ContainSingle();
 		WebUtility.HtmlDecode(links[0].Groups[1].Value).Should().Be(new Uri(baseUrl, GroupPath(group)).AbsoluteUri);
+	}
+
+	[Theory]
+	[InlineData("WWW.Mini-Moeder.dk")]
+	[InlineData("www.mini-moeder.dk:80")]
+	public async Task Page_HasCanonicalLink_WhenHostHeaderIsNotNormalized(string host)
+	{
+		using var client = factory.CreateClient();
+		using var request = new HttpRequestMessage(HttpMethod.Get, "/about");
+		request.Headers.Host = host;
+
+		using var response = await client.SendAsync(request);
+		var html = await response.Content.ReadAsStringAsync();
+		var baseUrl = new Uri(factory.Services.GetRequiredService<IOptions<AppOptions>>().Value.BaseUrl);
+
+		response.StatusCode.Should().Be(HttpStatusCode.OK);
+		html.Should().Contain($"<link rel=\"canonical\" href=\"{new Uri(baseUrl, "/about").AbsoluteUri}\"");
+	}
+
+	[Fact]
+	public async Task FailedPage_ShowsErrorPage_InProduction()
+	{
+		var renders = 0;
+		await using var productionFactory = factory.WithWebHostBuilder(builder => builder
+			.UseEnvironment("Production")
+			.UseSetting("GrafanaLoki:Uri", "http://localhost")
+			.UseSetting("GrafanaLoki:Login", "test")
+			.UseSetting("GrafanaLoki:Password", "test")
+			.UseSetting("ElmahIo:ApiKey", "test")
+			.UseSetting("ElmahIo:LogId", Guid.Empty.ToString())
+			.UseSetting("Authentication:Schemes:Facebook:AppId", "test")
+			.UseSetting("Authentication:Schemes:Facebook:AppSecret", "test")
+			.UseSetting("Authentication:Schemes:Microsoft:ClientId", "test")
+			.UseSetting("Authentication:Schemes:Microsoft:ClientSecret", "test")
+			.UseSetting("Authentication:Schemes:Google:ClientId", "test")
+			.UseSetting("Authentication:Schemes:Google:ClientSecret", "test")
+			.ConfigureTestServices(services => services
+				// Replaces the production logger, so nothing is sent to Loki or elmah.io
+				.AddSerilog(Logger.None)
+				.AddScoped<IComponentActivator>(provider => new FailingActivator(
+					provider, type => type == typeof(MetadataComponent) && Interlocked.Increment(ref renders) == 1))));
+		using var client = productionFactory.CreateClient(new WebApplicationFactoryClientOptions
+		{
+			BaseAddress = new Uri("https://localhost")
+		});
+
+		using var response = await client.GetAsync("/contact?utm_source=facebook");
+		var html = await response.Content.ReadAsStringAsync();
+
+		response.StatusCode.Should().Be(HttpStatusCode.InternalServerError);
+		html.Should().Contain("Noget gik galt</h4>");
+		html.Should().Contain("href=\"https://localhost/contact?utm_source=facebook\"", "the user can try the failed page again");
+	}
+
+	private sealed class FailingActivator(IServiceProvider provider, Func<Type, bool> shouldFail) : IComponentActivator
+	{
+		public IComponent CreateInstance(Type componentType) => shouldFail(componentType)
+			? throw new InvalidOperationException("Simulated page failure")
+			: (IComponent)ActivatorUtilities.CreateInstance(provider, componentType);
 	}
 
 	[Fact]

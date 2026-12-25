@@ -1,0 +1,37 @@
+@page "/Error"
+
+@using Microsoft.AspNetCore.Diagnostics
+@using Microsoft.AspNetCore.Http.Extensions
+
+<MetadataComponent Title="Noget gik galt" Description="Der opstod en fejl" />
+
+<MudContainer MaxWidth="MaxWidth.Small" Class="d-flex flex-column align-center justify-center">
+	<MudText Typo="Typo.h4" Class="mb-3">Noget gik galt</MudText>
+	<MudText Typo="Typo.body1" Class="mb-5">Beklager, der opstod en fejl. Prøv igen om lidt.</MudText>
+	<div class="d-flex flex-wrap justify-center gap-3 mb-5">
+		@if (_failedUrl is not null)
+		{
+			@* Full page load, so the server handles the request again *@
+			<MudButton Href="@_failedUrl" data-enhance-nav="false" Variant="Variant.Filled" Color="Color.Primary">Prøv igen</MudButton>
+		}
+		<MudButton Href="/" data-enhance-nav="false" Variant="Variant.Outlined" Color="Color.Primary">Til forsiden</MudButton>
+	</div>
+	<MudImage Src="/images/bier.png" Alt="Bier" Class="m-auto" Style="width: 100%; max-width: 250px;" />
+</MudContainer>
+
+@code {
+	private string? _failedUrl;
+
+	[CascadingParameter]
+	private HttpContext? HttpContext { get; set; }
+
+	protected override void OnInitialized()
+	{
+		// The exception handler changes the path to /Error, but keeps the original path here. The query string is unchanged.
+		if (HttpContext?.Features.Get<IExceptionHandlerPathFeature>() is { } failure)
+		{
+			var request = HttpContext.Request;
+			_failedUrl = UriHelper.BuildAbsolute(request.Scheme, request.Host, request.PathBase, failure.Path, request.QueryString);
+		}
+	}
+}

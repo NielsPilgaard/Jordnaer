@@ -81,7 +81,7 @@
         // Restore from cache if available
         if (Cache.SearchFilter is not null && Cache.SearchResult is not null)
         {
-            _filter = Cache.SearchFilter;
+            _filter = Cache.SearchFilter with { };
             _searchResult = Cache.SearchResult;
             return;
         }
@@ -156,14 +156,16 @@
     /// <returns></returns>
     private async Task LoadGroupsAsync(GroupSearchFilter filter, CancellationToken cancellationToken = default)
     {
+        // The form keeps changing the filter, so the cache needs the one that matches the result
+        var searchedFilter = filter with { };
         var requestId = ++_activeRequestId;
         _isSearching = true;
         StateHasChanged();
         try
         {
-            _searchResult = await GroupSearchService.GetGroupsAsync(filter, cancellationToken);
+            _searchResult = await GroupSearchService.GetGroupsAsync(searchedFilter, cancellationToken);
 
-            Cache.SearchFilter = filter;
+            Cache.SearchFilter = searchedFilter;
             Cache.SearchResult = _searchResult;
 
             StateHasChanged();
