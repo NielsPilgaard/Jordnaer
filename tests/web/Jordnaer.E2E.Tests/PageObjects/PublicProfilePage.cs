@@ -1,3 +1,4 @@
+using Jordnaer.E2E.Tests.Infrastructure;
 using Microsoft.Playwright;
 
 namespace Jordnaer.E2E.Tests.PageObjects;
@@ -13,7 +14,7 @@ public class PublicProfilePage(IPage page)
 	public async Task NavigateToAsync(string baseUrl, string userName)
 	{
 		await page.GotoAsync($"{baseUrl}/{userName}");
-		await page.WaitForLoadStateAsync(LoadState.NetworkIdle);
+		await page.WaitForBlazorAsync();
 	}
 
 	public ILocator GroupLink(string groupName) =>

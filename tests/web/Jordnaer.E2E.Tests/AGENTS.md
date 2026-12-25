@@ -97,6 +97,7 @@ All page interactions live in `PageObjects/`. Each class receives `IPage` via pr
 10. Smoke tests run against the live site: only read public pages, and don't expect specific content.
 11. Wait for something the user sees, such as "Din profil er blevet opdateret!". Blazor works over a WebSocket, so
     `NetworkIdle` doesn't mean that it's done.
+12. After opening a Blazor page, call `page.WaitForBlazorAsync()` before clicking or typing.
 
 ## Important notes
 

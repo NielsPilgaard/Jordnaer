@@ -1,3 +1,4 @@
+using Jordnaer.E2E.Tests.Infrastructure;
 using Microsoft.Playwright;
 
 namespace Jordnaer.E2E.Tests.PageObjects;
@@ -26,7 +27,7 @@ public class ChatPage
 	public async Task NavigateAsync(string baseUrl, string path = PageUrl)
 	{
 		await _page.GotoAsync($"{baseUrl}{path}");
-		await _page.WaitForLoadStateAsync(LoadState.NetworkIdle);
+		await _page.WaitForBlazorAsync();
 
 		// Wait for the MudLoading overlay to disappear - the chat page loads data asynchronously
 		// after Blazor interactive rendering initializes, so NetworkIdle alone is insufficient.

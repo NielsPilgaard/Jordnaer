@@ -16,7 +16,8 @@ public class GroupSearchTests : PlaywrightTest
 	public async Task Chosen_Zip_Code_Is_Kept_In_The_Url_And_After_Going_Back()
 	{
 		var page = await SetUpFixture.Browser.NewPageAsync();
-		await page.GotoAsync($"{SetUpFixture.BaseUrl}/groups/discover?postnummer=8000", new PageGotoOptions { WaitUntil = WaitUntilState.NetworkIdle });
+		await page.GotoAsync($"{SetUpFixture.BaseUrl}/groups/discover?postnummer=8000");
+		await page.WaitForBlazorAsync();
 		var zipCode = page.GetByLabel("Område");
 		await Expect(zipCode).ToHaveValueAsync("8000 Aarhus C");
 
@@ -81,7 +82,8 @@ public class GroupSearchTests : PlaywrightTest
 	public async Task Map_Is_Centered_On_The_Zip_Code()
 	{
 		var page = await SetUpFixture.Browser.NewPageAsync();
-		await page.GotoAsync($"{SetUpFixture.BaseUrl}/groups/discover?postnummer=8000", new PageGotoOptions { WaitUntil = WaitUntilState.NetworkIdle });
+		await page.GotoAsync($"{SetUpFixture.BaseUrl}/groups/discover?postnummer=8000");
+		await page.WaitForBlazorAsync();
 		await page.Locator(".leaflet-container").WaitForAsync();
 
 		var map = await page.EvaluateAsync<JsonElement>("leafletInterop.getMapState(document.querySelector('.leaflet-container').id)");

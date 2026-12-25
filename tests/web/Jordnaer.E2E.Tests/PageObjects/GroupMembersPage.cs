@@ -1,3 +1,4 @@
+using Jordnaer.E2E.Tests.Infrastructure;
 using Microsoft.Playwright;
 
 namespace Jordnaer.E2E.Tests.PageObjects;
@@ -7,9 +8,11 @@ namespace Jordnaer.E2E.Tests.PageObjects;
 /// </summary>
 public class GroupMembersPage(IPage page)
 {
-	public Task NavigateToAsync(string baseUrl, string groupName) =>
-		page.GotoAsync($"{baseUrl}/groups/{Uri.EscapeDataString(groupName)}/members",
-			new PageGotoOptions { WaitUntil = WaitUntilState.NetworkIdle });
+	public async Task NavigateToAsync(string baseUrl, string groupName)
+	{
+		await page.GotoAsync($"{baseUrl}/groups/{Uri.EscapeDataString(groupName)}/members");
+		await page.WaitForBlazorAsync();
+	}
 
 	public ILocator GetMember(string displayName) =>
 		page.GetByRole(AriaRole.Row).Filter(new LocatorFilterOptions { HasText = displayName });

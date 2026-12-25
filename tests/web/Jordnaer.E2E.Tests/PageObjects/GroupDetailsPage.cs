@@ -1,3 +1,4 @@
+using Jordnaer.E2E.Tests.Infrastructure;
 using Microsoft.Playwright;
 
 namespace Jordnaer.E2E.Tests.PageObjects;
@@ -25,7 +26,7 @@ public class GroupDetailsPage(IPage page)
 	public async Task NavigateToAsync(string baseUrl, string groupName)
 	{
 		await page.GotoAsync($"{baseUrl}/groups/{Uri.EscapeDataString(groupName)}");
-		await page.WaitForLoadStateAsync(LoadState.NetworkIdle);
+		await page.WaitForBlazorAsync();
 	}
 
 	public Task LeaveAsync() => OpenLeaveDialogAndAnswerAsync("Forlad gruppen");

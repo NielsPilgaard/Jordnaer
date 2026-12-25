@@ -4,6 +4,19 @@ namespace Jordnaer.E2E.Tests.Infrastructure;
 
 public static class BrowserExtensions
 {
+	/// <summary>
+	/// The server sends a page that looks ready, but clicks and text are lost until Blazor has drawn it again.
+	/// Only elements drawn by a running Blazor have these attributes.
+	/// </summary>
+	public static async Task WaitForBlazorAsync(this IPage page)
+	{
+		await page.WaitForLoadStateAsync(LoadState.NetworkIdle);
+		await page.WaitForFunctionAsync("""
+			() => [...document.querySelectorAll('*')].some(element =>
+				element.getAttributeNames().some(name => name.startsWith('_bl_')))
+			""");
+	}
+
 	public static async Task Login(
 		this IBrowser browser,
 		IPlaywright playwright,
