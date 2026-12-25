@@ -1,0 +1,299 @@
+---
+import { Image } from 'astro:assets'
+import logo from '../../../src/web/Jordnaer/wwwroot/images/minimoeder_logo.png'
+import photo from '../assets/landing-page.webp'
+import GroupList from '../components/GroupList.astro'
+import Base from '../layouts/Base.astro'
+
+const uses = [
+  {
+    title: 'Deltag i grupper',
+    text: 'Find en gruppe i nærheden, eller opret din egen og lad andre familier finde jer.',
+    link: { href: '/groups/discover', text: 'Se grupper' },
+    color: 'var(--color-glaede)',
+  },
+  {
+    title: 'Del oplevelser',
+    text: 'Stil et spørgsmål, eller del det, der virker hos jer, med andre forældre.',
+    link: { href: '/posts', text: 'Læs opslag' },
+    color: 'var(--color-omsorg)',
+  },
+  {
+    title: 'Find legekammerater',
+    text: 'Søg efter børnefamilier i nærheden ud fra interesser og børnenes alder. Det kræver en profil.',
+    color: 'var(--color-leg)',
+  },
+  {
+    title: 'Skriv sammen',
+    text: 'Skriv direkte til andre forældre, og aftal, hvor og hvornår I mødes. Det kræver en profil.',
+    color: 'var(--color-leg-light)',
+  },
+]
+---
+
+<Base
+  title="Legegrupper, hjemmepasning og hjemmeundervisning"
+  description="Find legegrupper og andre familier, der hjemmepasser eller hjemmeunderviser, i nærheden af dig. Skriv dit postnummer, og se de nærmeste grupper. Det er gratis."
+  fullWidth
+>
+  <div class="hero">
+    <div class="inner">
+      <div class="intro">
+        <Image src={logo} alt="Mini Møder" class="logo" height={88} densities={[1, 2]} loading="eager" />
+        <h1>Find andre børnefamilier i nærheden</h1>
+        <p>
+          Mini Møder er et gratis mødested for forældre, der leder efter legegrupper eller andre familier, som
+          hjemmepasser eller hjemmeunderviser.
+        </p>
+        <form action="/groups/discover">
+          <label for="postnummer">Dit postnummer</label>
+          <div>
+            <input
+              id="postnummer"
+              name="postnummer"
+              inputmode="numeric"
+              autocomplete="postal-code"
+              maxlength="4"
+              placeholder="F.eks. 8000"
+            />
+            <button>Find grupper</button>
+          </div>
+        </form>
+      </div>
+      <Image
+        id="landing-page-center-image"
+        src={photo}
+        alt="Tre glade børn, der sidder tæt sammen med armene om hinanden"
+        widths={[200, 400, 600, 800]}
+        sizes="(min-width: 800px) 400px, 200px"
+        priority
+      />
+    </div>
+  </div>
+
+  <div class="content">
+    <GroupList />
+
+    <section>
+      <h2>Hvad kan du bruge Mini Møder til?</h2>
+      <ul>
+        {
+          uses.map(({ title, text, link, color }) => (
+            <li style={{ background: color }}>
+              <h3>{title}</h3>
+              <p>{text}</p>
+              {link && <a href={link.href}>{link.text}</a>}
+            </li>
+          ))
+        }
+      </ul>
+    </section>
+
+    <section class="join">
+      <h2>Skal du også være med?</h2>
+      <p>Det er gratis og tager et par minutter at oprette en profil.</p>
+      <a href="/Account/Register" class="button">Opret din profil</a>
+      <p>Har du allerede en profil? <a href="/Account/Login">Log ind</a></p>
+    </section>
+  </div>
+</Base>
+
+<style>
+  .hero {
+    background: var(--color-omsorg);
+  }
+
+  .inner,
+  .content {
+    max-width: 1040px;
+    margin: 0 auto;
+    padding: 1.5rem 1rem;
+  }
+
+  .inner {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 1rem;
+    align-items: center;
+  }
+
+  .content {
+    display: grid;
+    gap: 3rem;
+    padding-block: 2.5rem 4rem;
+  }
+
+  h1,
+  h3,
+  .content :global(h2) {
+    margin: 0;
+    font-family: var(--font-heading);
+    font-weight: 400;
+    line-height: 1.25;
+    letter-spacing: 0.05em;
+    text-wrap: balance;
+  }
+
+  h1 {
+    color: var(--color-moede-red);
+    font-size: clamp(1.5625rem, 0.9rem + 2.9vw, 3rem);
+  }
+
+  .content :global(h2) {
+    margin-bottom: 1.5rem;
+    font-size: clamp(1.625rem, 1.3rem + 1.4vw, 2.125rem);
+    text-align: center;
+  }
+
+  h3 {
+    font-size: 1.375rem;
+  }
+
+  .intro p {
+    margin: 0.75rem 0 1.25rem;
+    font-size: 1.125rem;
+  }
+
+  label {
+    display: block;
+    margin-bottom: 0.25rem;
+    font-family: var(--font-body-medium);
+    font-size: 1rem;
+  }
+
+  form div {
+    display: flex;
+    gap: 0.5rem;
+  }
+
+  input {
+    flex: 1;
+    min-width: 0;
+    max-width: 220px;
+    height: 52px;
+    padding: 0 1rem;
+    border: 1px solid var(--color-moede);
+    border-radius: 12px;
+    background: #fff;
+    color: inherit;
+    font: inherit;
+  }
+
+  input::placeholder {
+    color: #5c6b7a;
+  }
+
+  button {
+    height: 52px;
+    padding: 0 1.5rem;
+    border: 0;
+    border-radius: 12px;
+    background: var(--color-ro);
+    color: #fff;
+    font-family: var(--font-body-bold);
+    font-size: 1.125rem;
+    white-space: nowrap;
+    cursor: pointer;
+  }
+
+  button:hover {
+    background: color-mix(in srgb, var(--color-ro) 85%, black);
+  }
+
+  .logo {
+    display: block;
+    width: auto;
+    height: 56px;
+    margin-bottom: 0.5rem;
+  }
+
+  #landing-page-center-image {
+    justify-self: center;
+    width: 200px;
+    height: auto;
+  }
+
+  @media (min-width: 800px) {
+    .inner {
+      grid-template-columns: minmax(0, 1fr) 400px;
+      gap: 3rem;
+      padding-block: 2rem;
+    }
+
+    .logo {
+      height: 88px;
+    }
+
+    #landing-page-center-image {
+      width: 400px;
+    }
+
+    .intro p {
+      font-size: 1.25rem;
+    }
+  }
+
+  ul {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 380px), 1fr));
+    gap: 1rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  li {
+    padding: 1.5rem;
+    border-radius: 24px;
+  }
+
+  li p {
+    margin: 0.5rem 0 0;
+    font-size: 1.125rem;
+  }
+
+  li a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    color: inherit;
+    font-family: var(--font-body-bold);
+    font-size: 1.125rem;
+  }
+
+  .join {
+    padding: 2.5rem 1.25rem;
+    border-radius: 24px;
+    background: var(--color-ro);
+    color: #fff;
+    text-align: center;
+  }
+
+  .join p {
+    margin: 0.75rem 0;
+    font-family: var(--font-body-medium);
+    font-size: 1.125rem;
+  }
+
+  .join a {
+    color: inherit;
+  }
+
+  .join .button {
+    display: inline-flex;
+    align-items: center;
+    min-height: 52px;
+    margin: 0.75rem 0;
+    padding: 0 2rem;
+    border-radius: 12px;
+    background: #fff;
+    color: var(--color-moede);
+    font-family: var(--font-body-bold);
+    font-size: 1.125rem;
+    text-decoration: none;
+  }
+
+  .join a:focus-visible {
+    outline-color: #fff;
+  }
+</style>

@@ -17,6 +17,7 @@ using Jordnaer.Features.HjemGroups;
 using Jordnaer.Features.Images;
 using Jordnaer.Features.Membership;
 using Jordnaer.Features.GroupPosts;
+using Jordnaer.Features.LandingPage;
 using Jordnaer.Features.Metrics;
 using Jordnaer.Features.Notifications;
 using Jordnaer.Features.Partners;
@@ -165,6 +166,8 @@ app.UseAuthentication();
 app.UseAuthorization();
 app.UseAntiforgery();
 
+app.UseStaticLandingPage();
+
 app.MapRazorPages();
 
 app.MapRazorComponents<App>()
@@ -180,6 +183,7 @@ app.MapHub<NotificationHub>("/hubs/notifications");
 app.MapSitemap();
 
 app.MapStaticPages();
+app.MapLandingPageGroups();
 
 // Old address of the partner page
 app.MapGet("/partners", (HttpRequest request) => Results.Redirect($"/partnere{request.QueryString}", permanent: true))

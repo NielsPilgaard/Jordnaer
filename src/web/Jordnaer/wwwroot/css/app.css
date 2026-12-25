@@ -89,6 +89,11 @@ h1:focus {
         transform: scale(1.02);
     }
 
+.mud-nav-link .mud-nav-link-text {
+    text-align: center;
+    margin-inline: 0;
+}
+
 .card-link .mud-nav-link:hover:not(.mud-nav-link-disabled) {
     background-color: unset !important;
 }

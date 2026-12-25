@@ -24,7 +24,7 @@ namespace Jordnaer.Tests.Features.StaticPages;
 [Collection(nameof(JordnaerWebApplicationFactoryCollection))]
 public class StaticPageEndpointsTests(JordnaerWebApplicationFactory factory)
 {
-	public static TheoryData<string> Paths => [.. StaticPageEndpoints.Paths];
+	public static TheoryData<string> Paths => ["/", .. StaticPageEndpoints.Paths];
 
 	[Theory]
 	[MemberData(nameof(Paths))]
@@ -80,6 +80,30 @@ public class StaticPageEndpointsTests(JordnaerWebApplicationFactory factory)
 		first.Headers.CacheControl!.NoCache.Should().BeTrue();
 		second.StatusCode.Should().Be(HttpStatusCode.NotModified);
 	}
+
+	[Fact]
+	public async Task LandingPage_IsCheckedOnEachVisit_AndNeverStoredByProxies()
+	{
+		using var client = factory.CreateClient();
+
+		using var response = await client.GetAsync("/?utm_source=facebook");
+
+		// The dashboard has the same URL
+		response.Headers.CacheControl?.NoCache.Should().BeTrue();
+		response.Headers.CacheControl?.Private.Should().BeTrue();
+	}
+
+	[Theory]
+	[InlineData("https://mini-moeder.dk/", true)]
+	[InlineData("https://mini-moeder.dk/?utm_source=facebook", true)]
+	[InlineData("https://mini-moeder.dk/about", true)]
+	[InlineData("https://mini-moeder.dk/Account/Login", false)]
+	[InlineData("https://www.facebook.com/", false)]
+	[InlineData("https://www.facebook.com/about", false)]
+	[InlineData("", false)]
+	[InlineData(null, false)]
+	public void IsStaticPage_IsTrue_OnlyForStaticPagesOnThisSite(string? referrer, bool expected) =>
+		StaticPageEndpoints.IsStaticPage(referrer, "https://mini-moeder.dk/").Should().Be(expected);
 
 	[Fact]
 	public async Task Page_AnswersHeadRequests()
@@ -142,7 +166,7 @@ public class StaticPageEndpointsTests(JordnaerWebApplicationFactory factory)
 			app.MapStaticPages();
 
 			var error = logger.ReceivedCalls().Single(call => call.GetArguments().Contains(LogLevel.Error)).GetArguments()[2]!.ToString();
-			error.Should().Contain("/privacy").And.Contain("npm run build").And.NotContain("/about");
+			error.Should().Contain("/, /privacy").And.Contain("npm run build").And.NotContain("/about");
 		}
 		finally
 		{

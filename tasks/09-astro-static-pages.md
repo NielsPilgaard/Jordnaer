@@ -13,8 +13,8 @@ purpose: 'Spec for moving the static pages out of Blazor, and for the asset fixe
 
 A visitor on a phone waited 7-8 seconds for the main content, because every page loaded all of Blazor, MudBlazor and the map.
 Cutting the assets every page loads (step 1) brought that down to 3 seconds on `/` and `/about`. The five pages with fixed
-text are now built in Astro (steps 2-3), and ASP.NET serves them in the same container and on the same domain.
-Next: the landing page (step 4), with the design from task 01.
+text and the landing page are now built in Astro (steps 2-4), and ASP.NET serves them in the same container and on the same
+domain. Left: measure in production after the deploy.
 
 ## Current state
 
@@ -26,8 +26,8 @@ Mobile Lighthouse against production, before step 1 (2026-12-20, one run) and af
 | `/about` | 62 → 95 | 100 → 100 | 7.9 s → 2.8 s |
 | `/groups/discover` | 61 → 80 | 100 → 100 | 8.3 s → 5.2 s |
 
-The Astro version of `/about` scores 100 with a Largest Contentful Paint of 0.9 s, measured on a local server.
-On `/`, SEO loses points because the hero image has no `alt` text.
+Measured on a local server, the Astro version of `/about` scores 100 with a Largest Contentful Paint of 0.9 s. The new `/`
+scores 100 in performance, SEO and accessibility, with 1.4 s (median of three runs).
 
 Blazor already prerenders the HTML, so search engines can read the pages. The gain is mainly speed.
 
@@ -88,20 +88,21 @@ All URLs stay the same.
 
 ### 4. Landing page
 
-- [ ] Build the design from task 01 in Astro, as one responsive page instead of separate mobile and desktop versions.
-- [ ] After authentication, answer `GET /` with the static page when the visitor is logged out. Otherwise continue to Blazor.
+- [x] Build the design from task 01 in Astro, as one responsive page instead of separate mobile and desktop versions.
+- [x] After authentication, answer `GET /` with the static page when the visitor is logged out. Otherwise continue to Blazor.
       Send `Cache-Control: private, no-cache`, so a cached landing page never replaces the dashboard.
-- [ ] In `MainLandingPage.razor`, replace the logged-out part with a forced reload of `/`. It is still reached when a
+- [x] In `MainLandingPage.razor`, replace the logged-out part with a forced reload of `/`. It is still reached when a
       logged-out visitor clicks "Hjem" on a Blazor page. Remove the `OutputCache` attribute, which has no effect today.
-- [ ] Add a small cached endpoint that returns up to three real groups with name, picture, postcode area and member count.
+- [x] Add a small cached endpoint that returns up to three real groups with name, picture, postcode area and member count.
       The page fetches them after load, and hides the section if there are none or the call fails.
+- [ ] Deploy, run Lighthouse against production and add the numbers above.
 
 ## Details that are easy to miss
 
 - **Visits:** `jordnaer_visits_total` is counted in `MainLayout.razor` once Blazor has started. Static pages must count visits
   too, with a small script that calls an endpoint. Otherwise the [funnel](index.md#measuring) loses its first step.
-  Static pages only count visitors who come from another site. Blazor still counts every full page load, so a visitor who goes
-  from a static page to a Blazor page is counted twice. That is rare today, but it must be solved in step 4, before `/` is static.
+  Static pages only count visitors who come from another site, and Blazor leaves out visitors who come from a static page, so
+  moving between them is one visit. `VisitTests` guards it.
 - **Cookie notice:** it must also appear on static pages, and share the `cookie-consent` key in local storage with the app,
   so nobody has to accept twice.
 - **Header:** a static page does not know whether the visitor is logged in. Show the same links to everyone ("Hjem", "Grupper",

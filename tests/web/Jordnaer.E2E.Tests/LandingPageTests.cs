@@ -1,8 +1,8 @@
+using Jordnaer.E2E.Tests.Infrastructure;
+using Jordnaer.E2E.Tests.PageObjects;
 using Microsoft.Playwright;
 using Microsoft.Playwright.NUnit;
 using NUnit.Framework;
-using System.Text.RegularExpressions;
-using Jordnaer.E2E.Tests.Infrastructure;
 
 namespace Jordnaer.E2E.Tests;
 
@@ -12,76 +12,120 @@ namespace Jordnaer.E2E.Tests;
 [Category(nameof(TestCategory.UI))]
 public class LandingPageTests : PlaywrightTest
 {
-	[Test]
-	public async Task When_User_Clicks_Join_User_Should_Be_Redirected_To_Login()
+	private IPage _page = null!;
+	private LandingPage _landingPage = null!;
+
+	[SetUp]
+	public async Task CreatePage()
 	{
-		// Use unauthenticated page to see the public landing page
-		var page = await SetUpFixture.Browser.NewPageAsync();
-		var landingPage = page.CreateLandingPage();
+		// Logged out, since logged-in users see their dashboard instead
+		_page = await SetUpFixture.Browser.NewPageAsync();
+		_landingPage = _page.CreateLandingPage();
+	}
 
-		await landingPage.NavigateAsync(SetUpFixture.BaseUrl);
-		await landingPage.ClickJoinAsync();
+	[TearDown]
+	public Task ClosePage() => _page.CloseAsync();
 
-		await Expect(page).ToHaveURLAsync(new Regex(".*/Account/Register"));
+	private Task ReturnGroupsAsync(int status, string json) =>
+		_page.RouteAsync("**/landing-page/groups", route => route.FulfillAsync(new RouteFulfillOptions
+		{
+			Status = status,
+			ContentType = "application/json",
+			Body = json
+		}));
 
-		await page.CloseAsync();
+	private ILocator BlazorScript => _page.Locator("script[src*='blazor.web']");
+
+	[Test]
+	public async Task Zip_Code_And_One_Click_Shows_The_Nearest_Groups()
+	{
+		await _landingPage.NavigateAsync(SetUpFixture.BaseUrl);
+
+		await _landingPage.ZipCode.FillAsync("8000");
+		await _landingPage.FindGroupsButton.ClickAsync();
+
+		await Expect(_page).ToHaveURLAsync($"{SetUpFixture.BaseUrl}/groups/discover?postnummer=8000");
+		await Expect(_page.GetByLabel("Område")).ToHaveValueAsync("8000 Aarhus C");
 	}
 
 	[Test]
-	public async Task When_User_Clicks_Posts_User_Should_Be_Redirected_To_Posts()
+	public async Task Empty_Zip_Code_Shows_All_Groups_And_A_Message()
 	{
-		var page = await SetUpFixture.Browser.NewPageAsync();
-		var landingPage = page.CreateLandingPage();
+		await _landingPage.NavigateAsync(SetUpFixture.BaseUrl);
 
-		await landingPage.NavigateAsync(SetUpFixture.BaseUrl);
-		await landingPage.ClickPostsAsync();
+		await _landingPage.FindGroupsButton.ClickAsync();
 
-		await Expect(page).ToHaveURLAsync(new Regex(".*/posts"));
-
-		await page.CloseAsync();
+		await Expect(_page.GetByText("Skriv dit postnummer")).ToBeVisibleAsync();
 	}
 
 	[Test]
-	public async Task When_User_Clicks_Groups_User_Should_Be_Redirected_To_Groups()
+	public async Task Groups_Are_Shown_With_Links_And_Without_Interpreting_Their_Names_As_Html()
 	{
-		var page = await SetUpFixture.Browser.NewPageAsync();
-		var landingPage = page.CreateLandingPage();
+		await ReturnGroupsAsync(200, """
+			[
+				{ "name": "Leg & <b>læring</b>", "pictureUrl": null, "location": "8000 Aarhus C", "memberCount": "12 medlemmer" },
+				{ "name": "Skovgruppen", "pictureUrl": "/findes-ikke.png", "location": null, "memberCount": "1 medlem" }
+			]
+			""");
 
-		await landingPage.NavigateAsync(SetUpFixture.BaseUrl);
-		await landingPage.ClickGroupsAsync();
+		await _landingPage.NavigateAsync(SetUpFixture.BaseUrl);
 
-		await Expect(page).ToHaveURLAsync(new Regex(".*/groups"));
+		await Expect(_landingPage.GroupCards).ToHaveCountAsync(2);
+		var first = _landingPage.GroupCards.First;
+		await Expect(first).ToContainTextAsync("Leg & <b>læring</b>");
+		await Expect(first).ToContainTextAsync("8000 Aarhus C");
+		await Expect(first).ToContainTextAsync("12 medlemmer");
+		await Expect(first).ToHaveAttributeAsync("href", $"/groups/{Uri.EscapeDataString("Leg & <b>læring</b>")}");
 
-		await page.CloseAsync();
+		// The initial shows when the picture can't be loaded
+		await _landingPage.GroupCards.Last.ScrollIntoViewIfNeededAsync();
+		await Expect(_landingPage.GroupCards.Last.Locator("img")).ToHaveCountAsync(0);
 	}
 
-	[Test]
-	public async Task Topbar_Logo_Should_Not_Be_Visible()
+	[TestCase(200, "[]")]
+	[TestCase(500, "")]
+	[TestCase(200, "not json")]
+	public async Task Groups_Are_Hidden_When_There_Are_None_Or_The_Call_Fails(int status, string body)
 	{
-		var page = await SetUpFixture.Browser.NewPageAsync();
-		var landingPage = page.CreateLandingPage();
+		await ReturnGroupsAsync(status, body);
 
-		await landingPage.NavigateAsync(SetUpFixture.BaseUrl);
+		await _landingPage.NavigateAsync(SetUpFixture.BaseUrl);
 
-		await Expect(landingPage.GetLogoLink()).ToBeHiddenAsync();
-
-		await page.CloseAsync();
+		await Expect(_landingPage.Groups).ToBeHiddenAsync();
+		await Expect(_landingPage.FindGroupsButton).ToBeVisibleAsync();
 	}
 
-	[Test]
-	public async Task Topbar_Menu_Should_Have_Links()
+	[TestCase(360, 640)]
+	[TestCase(390, 844)]
+	[TestCase(1280, 800)]
+	public async Task Main_Button_Is_Not_Covered_And_The_Page_Does_Not_Scroll_Sideways(int width, int height)
 	{
-		var page = await SetUpFixture.Browser.NewPageAsync();
-		var landingPage = page.CreateLandingPage();
+		await _page.SetViewportSizeAsync(width, height);
+		await _landingPage.NavigateAsync(SetUpFixture.BaseUrl);
 
-		await landingPage.NavigateAsync(SetUpFixture.BaseUrl);
+		var button = (await _landingPage.FindGroupsButton.BoundingBoxAsync())!;
+		var hero = (await _landingPage.Hero.BoundingBoxAsync())!;
+		var notice = (await _landingPage.CookieNotice.BoundingBoxAsync())!;
 
-		// On unauthenticated landing page, check for visible navigation links
-		await Expect(page.GetByRole(AriaRole.Link, new PageGetByRoleOptions { Name = "Hjem" }).First).ToBeVisibleAsync();
-		await Expect(page.GetByRole(AriaRole.Link, new PageGetByRoleOptions { Name = "Søg" }).First).ToBeVisibleAsync();
-		await Expect(landingPage.GetGroupsLink()).ToBeVisibleAsync();
+		Assert.That(button.Y + button.Height, Is.LessThan(notice.Y));
+		if (height >= 800)
+		{
+			Assert.That(hero.Y + hero.Height, Is.LessThan(notice.Y), "nothing may cover the top section");
+		}
 
-		await page.CloseAsync();
+		Assert.That(await _page.EvaluateAsync<int>("document.documentElement.scrollWidth - innerWidth"), Is.Zero);
+	}
+
+	[TestCase("Opret konto", "/Account/Register")]
+	[TestCase("Opslag", "/posts")]
+	[TestCase("Grupper", "/groups/discover")]
+	public async Task Menu_Link_Opens_The_Page(string linkText, string path)
+	{
+		await _landingPage.NavigateAsync(SetUpFixture.BaseUrl);
+
+		await _landingPage.GetMenuLink(linkText).ClickAsync();
+
+		await Expect(_page).ToHaveURLAsync($"{SetUpFixture.BaseUrl}{path}");
 	}
 
 	[Test]
@@ -94,13 +138,39 @@ public class LandingPageTests : PlaywrightTest
 	public async Task When_User_Is_On_The_LandingPage_Footer_Links_Should_Be_Visible_At_Very_The_Bottom(
 		string linkText)
 	{
-		var page = await SetUpFixture.Browser.NewPageAsync();
-		var landingPage = page.CreateLandingPage();
+		await _landingPage.NavigateAsync(SetUpFixture.BaseUrl);
 
-		await landingPage.NavigateAsync(SetUpFixture.BaseUrl);
+		await Expect(_landingPage.GetFooterLink(linkText)).ToBeVisibleAsync();
+	}
 
-		await Expect(landingPage.GetFooterLink(linkText)).ToBeVisibleAsync();
+	[Test]
+	public async Task Home_Link_On_A_Blazor_Page_Opens_The_Static_Page()
+	{
+		await _page.GotoAsync($"{SetUpFixture.BaseUrl}/contact", new PageGotoOptions { WaitUntil = WaitUntilState.NetworkIdle });
 
-		await page.CloseAsync();
+		await _page.GetByRole(AriaRole.Link, new PageGetByRoleOptions { Name = "Hjem" }).First.ClickAsync();
+
+		await Expect(_landingPage.FindGroupsButton).ToBeVisibleAsync();
+		await Expect(_page).ToHaveURLAsync($"{SetUpFixture.BaseUrl}/");
+		await Expect(BlazorScript).ToHaveCountAsync(0);
+	}
+
+	[Test]
+	public async Task Same_Url_Shows_The_Dashboard_After_Login_And_The_Landing_Page_After_Logout()
+	{
+		var dashboard = _page.GetByText("Velkommen tilbage");
+		await _landingPage.NavigateAsync(SetUpFixture.BaseUrl);
+
+		for (var i = 0; i < 2; i++)
+		{
+			await _landingPage.GetMainLink("Log ind").ClickAsync();
+			await _page.CreateLoginPage().LoginAsync(E2eWebApplicationFactory.UserBEmail, E2eWebApplicationFactory.UserBPassword);
+			await Expect(dashboard).ToBeVisibleAsync();
+			await Expect(_landingPage.FindGroupsButton).ToHaveCountAsync(0);
+
+			await _page.GotoAsync($"{SetUpFixture.BaseUrl}/Account/Logout");
+			await Expect(_landingPage.FindGroupsButton).ToBeVisibleAsync();
+			await Expect(dashboard).ToHaveCountAsync(0);
+		}
 	}
 }

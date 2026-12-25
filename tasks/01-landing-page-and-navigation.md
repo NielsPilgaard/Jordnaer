@@ -1,6 +1,6 @@
 ---
 title: 'Task 01: Landing page and navigation'
-status: 'Planned'
+status: 'Done'
 description: >-
   Put a postcode search and real groups at the top of the landing page, and remove steps and visual
   obstacles between a visitor and the group map.
@@ -11,9 +11,10 @@ purpose: 'Spec for the first-visit experience of logged-out users.'
 
 ## TL;DR
 
-A first-time visitor should see groups near them within one interaction. Today they see "Velkommen", then a menu page, then a map.
+A first-time visitor sees groups near them after typing a postcode on the landing page and pressing one button.
+Before, they saw "Velkommen", then a menu page, then a map.
 
-## Current state
+## Before
 
 - `Pages/Home/MobileLandingPage.razor` and `DesktopLandingPage.razor` open with a logo, photo and "Velkommen".
 - `/groups` (`Features/Dashboard/GroupsHub.razor`) is a menu. Logged-out users can only use one of its two choices.
@@ -32,6 +33,15 @@ A first-time visitor should see groups near them within one interaction. Today t
 5. Make the cookie notice a compact bar at the bottom that never covers the main button.
 6. Fix the button contrast (WCAG AA, 4.5:1) and allow pinch zoom.
 7. Give the landing page a title and description that name what parents search for: legegrupper, hjemmepasning, hjemmeundervisning.
+
+## Choices made
+
+- With a postcode and no radius, all groups are shown, nearest first. Groups without a location come last. The distance uses
+  the group's postcode, not its address, so the order reveals nothing about where a group is.
+- The map is centred on the postcode. The URL follows the postcode chosen in the search form.
+- The landing page shows the three groups with the most active members. The page is static, so it has its own cards instead
+  of `GroupCard`, and fetches the groups from `/landing-page/groups`.
+- "Søg" is not in the menu on static pages, because searching for people requires a login.
 
 ## Done when
 

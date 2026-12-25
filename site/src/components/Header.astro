@@ -5,7 +5,9 @@ interface Props {
 
 const { path } = Astro.props
 
-// The page can't tell whether the visitor is logged in, so everyone gets the same links
+// Only logged-out visitors see the landing page. The other pages can't tell, so everyone gets the same links.
+const isLandingPage = path === '/'
+
 const links = [
   { href: '/', text: 'Hjem', icon: 'M10 20v-6h4v6h5v-8h3L12 3 2 12h3v8z' },
   {
@@ -32,6 +34,13 @@ const links = [
           {text}
         </a>
       ))
+    }
+    {
+      isLandingPage && (
+        <a href="/Account/Register" class="register">
+          Opret konto
+        </a>
+      )
     }
   </nav>
 </header>
@@ -65,5 +74,22 @@ const links = [
 
   a[aria-current] {
     background-color: var(--color-active-bg);
+  }
+
+  .register {
+    margin-left: auto;
+    border: 1px solid;
+    white-space: nowrap;
+  }
+
+  /* Four links only fit on a phone without icons */
+  @media (max-width: 480px) {
+    nav:has(.register) a {
+      padding: 0 8px;
+    }
+
+    nav:has(.register) svg {
+      display: none;
+    }
   }
 </style>

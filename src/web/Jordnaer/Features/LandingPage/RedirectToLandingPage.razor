@@ -1,0 +1,12 @@
+@* The landing page is static, so the Blazor router can't show it. See StaticPageEndpoints. *@
+@inject NavigationManager Navigation
+
+@code {
+	protected override void OnAfterRender(bool firstRender)
+	{
+		if (firstRender)
+		{
+			Navigation.NavigateTo("/", forceLoad: true);
+		}
+	}
+}

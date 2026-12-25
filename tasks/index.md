@@ -11,14 +11,14 @@ purpose: 'Index of the adoption tasks and the rules they share.'
 ## TL;DR
 
 Visitors find little activity and no reason to come back. Do the open tasks from the top of the table.
-Only steps 1-2 of 09 come before 01, because the landing page in 01 is built in Astro. Events (02) are deferred.
+Events (02) are deferred.
 
 | # | Task | Why | Depends on | Status |
 |---|---|---|---|---|
 | 07 | [New color palette](07-color-palette.md) | The site looks dull and buttons are hard to read | - | Done |
 | 08 | [Group and profile pages](08-group-and-profile-pages.md) | Where parents decide to join or write | 07 | Done |
-| 09 | [Static pages in Astro](09-astro-static-pages.md) | Makes the first visit on a phone faster | 01 for the landing page design | In progress |
-| 01 | [Landing page and navigation](01-landing-page-and-navigation.md) | Show nearby groups right away | 09, steps 1-2 | Planned |
+| 09 | [Static pages in Astro](09-astro-static-pages.md) | Makes the first visit on a phone faster | 01 for the landing page design | Built, measure after deploy |
+| 01 | [Landing page and navigation](01-landing-page-and-navigation.md) | Show nearby groups right away | 09, steps 1-2 | Done |
 | 03 | [Group invite link and QR code](03-group-invite-link.md) | Lets organisers bring their own members | - | Planned |
 | 10 | [Bottom bar on phones](10-mobile-bottom-bar.md) | The main pages are hidden behind a menu on phones | 01, 09 | Planned |
 | 04 | [Nearby alerts](04-nearby-alerts.md) | Turns an empty search into a signup | - | Planned |
