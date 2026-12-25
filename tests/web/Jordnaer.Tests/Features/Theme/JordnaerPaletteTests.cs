@@ -77,7 +77,7 @@ public class JordnaerPaletteTests
 	[Fact]
 	public void CssVariables_ShouldMatchThePalette()
 	{
-		var css = File.ReadAllText(FindAppCss());
+		var css = File.ReadAllText(FindVariablesCss());
 
 		css.Should().ContainEquivalentOf($"--color-glaede: {JordnaerPalette.Joy.ToHex()};");
 		css.Should().ContainEquivalentOf($"--color-ro: {JordnaerPalette.Calm.ToHex()};");
@@ -87,18 +87,18 @@ public class JordnaerPaletteTests
 		css.Should().ContainEquivalentOf($"--color-leg: {JordnaerPalette.Play.ToHex()};");
 	}
 
-	private static string FindAppCss()
+	private static string FindVariablesCss()
 	{
 		for (var directory = new DirectoryInfo(AppContext.BaseDirectory); directory is not null; directory = directory.Parent)
 		{
-			var path = Path.Combine(directory.FullName, "src", "web", "Jordnaer", "wwwroot", "css", "app.css");
+			var path = Path.Combine(directory.FullName, "src", "web", "Jordnaer", "wwwroot", "css", "variables.css");
 			if (File.Exists(path))
 			{
 				return path;
 			}
 		}
 
-		throw new FileNotFoundException("Could not find app.css in any parent folder of the test output.");
+		throw new FileNotFoundException("Could not find variables.css in any parent folder of the test output.");
 	}
 
 	private static double ContrastRatio(string first, string second)

@@ -360,3 +360,9 @@ MigrationBackup/
 .env
 
 media/**/*.png
+
+# Built from site/
+src/web/Jordnaer/StaticPages
+src/web/Jordnaer/wwwroot/_astro
+site/dist
+site/.astro

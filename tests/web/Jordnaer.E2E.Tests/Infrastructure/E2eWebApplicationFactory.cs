@@ -22,11 +22,16 @@ public class E2eWebApplicationFactory : WebApplicationFactory<Program>, IAsyncDi
 	/// Available after <see cref="InitializeAsync"/> completes.
 	/// </summary>
 	public string ServerAddress =>
-		_kestrelHost!.Services
+		ServerServices
 			.GetRequiredService<IServer>()
 			.Features.Get<IServerAddressesFeature>()!
 			.Addresses.First()
 			.TrimEnd('/');
+
+	/// <summary>
+	/// <see cref="WebApplicationFactory{TEntryPoint}.Services"/> belongs to a second host, with a cache of its own.
+	/// </summary>
+	public IServiceProvider ServerServices => _kestrelHost!.Services;
 
 	public const string UserAEmail = "user-a@e2e.test";
 	public const string UserAPassword = "E2eUserA!1";

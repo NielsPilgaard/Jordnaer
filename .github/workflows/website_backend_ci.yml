@@ -12,7 +12,9 @@ on:
       - "src/shared/Jordnaer.Shared/**"
       - "tests/web/Jordnaer.Tests/**"
       - "tests/web/Jordnaer.E2E.Tests/**"
+      - "site/**"
       - "Dockerfile"
+      - ".github/actions/**"
       - ".github/workflows/container_ci.yml"
       - ".github/workflows/website_backend_ci.yml"
 
@@ -35,6 +37,9 @@ jobs:
         with:
           dotnet-version: "11.x"
 
+      - name: Build static pages
+        uses: ./.github/actions/build-site
+
       - name: Test
         run: >
           dotnet test "${{ env.TESTS_DIRECTORY }}"
@@ -56,6 +61,9 @@ jobs:
         uses: actions/setup-dotnet@v5
         with:
           dotnet-version: "11.x"
+
+      - name: Build static pages
+        uses: ./.github/actions/build-site
 
       - name: Run E2E tests
         run: >

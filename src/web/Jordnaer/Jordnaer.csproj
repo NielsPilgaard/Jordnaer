@@ -72,4 +72,9 @@
 		<EmbeddedResource Include="Features\Search\Data\postnumre.json" LogicalName="Jordnaer.Features.Search.Data.postnumre.json" />
 	</ItemGroup>
 
+	<ItemGroup>
+		<!-- Built from site/. Stays outside wwwroot, so each page only has the URL the app maps it to -->
+		<Content Include="StaticPages\**\*.html" CopyToPublishDirectory="PreserveNewest" />
+	</ItemGroup>
+
 </Project>

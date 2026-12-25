@@ -1,56 +1,37 @@
 @using Blazored.LocalStorage
 
-@inject NavigationManager NavigationManager
-@inject ISnackbar Snackbar
 @inject ILocalStorageService LocalStorage
 
-@code {
-    const string CookieBannerId = "cookie-consent";
-    bool _hideBanner = false;
-    async Task Consent() => await LocalStorage.SetItemAsync(CookieBannerId, true);
+@if (_isVisible)
+{
+    <div class="cookie-notice" role="region" aria-label="Cookies">
+        <p>
+            Mini Møder anvender cookies for at forbedre din oplevelse og for at hjælpe os med at forstå,
+            hvordan vores hjemmeside bliver brugt. Du kan læse mere i vores
+            <a href="/privacy" target="_blank">Privatlivspolitik</a> og <a href="/terms" target="_blank">Servicevilkår</a>.
+        </p>
+        <button type="button" @onclick="AcceptAsync">OK</button>
+    </div>
+}
 
-    readonly RenderFragment _banner = __builder =>
-    {
-        <div>
-            <MudText Typo="Typo.body2" Style="@($"color: {JordnaerPalette.CareLight};")">
-                Mini Møder anvender cookies for at forbedre din oplevelse og for at hjælpe os med at forstå,
-                hvordan vores hjemmeside bliver brugt.
-            </MudText>
-            <MudText Class="mt-3" Typo="Typo.body2" Style="@($"color: {JordnaerPalette.CareLight};")">
-                Du kan læse mere i vores
-                <MudLink Color="Color.Inherit" Href="/privacy" Target="_blank" Typo="Typo.body2" Underline="Underline.Always"><b>Privatlivspolitik</b></MudLink> og
-                <MudLink Color="Color.Inherit" Href="/terms" Target="_blank" Typo="Typo.body2" Underline="Underline.Always"><b>Servicevilkår</b></MudLink>.
-            </MudText>
-        </div>
-    };
+@code {
+    // Shared with CookieNotice.astro on the static pages, so nobody has to accept twice
+    private const string StorageKey = "cookie-consent";
+
+    private bool _isVisible;
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
-        if (!firstRender)
+        if (firstRender && !await LocalStorage.ContainKeyAsync(StorageKey))
         {
-            return;
+            _isVisible = true;
+            StateHasChanged();
         }
+    }
 
-        _hideBanner = await LocalStorage.ContainKeyAsync(CookieBannerId);
-        if (_hideBanner)
-        {
-            return;
-        }
-
-        Snackbar.Configuration.PositionClass = Defaults.Classes.Position.BottomCenter;
-        Snackbar.Add(
-          message: _banner,
-          severity: Severity.Normal,
-          key: CookieBannerId,
-          configure: options =>
-          {
-              options.CloseAfterNavigation = false;
-              options.RequireInteraction = true;
-              options.HideIcon = true;
-              options.OnClick = async _ => await Consent();
-              options.BackgroundBlurred = true;
-              options.ShowCloseIcon = true;
-              options.MaximumOpacity = 75;
-          });
+    private async Task AcceptAsync()
+    {
+        _isVisible = false;
+        await LocalStorage.SetItemAsync(StorageKey, true);
     }
 }

@@ -1,0 +1,64 @@
+---
+import '../styles/global.css'
+import CookieNotice from '../components/CookieNotice.astro'
+import Footer from '../components/Footer.astro'
+import Header from '../components/Header.astro'
+
+interface Props {
+  title: string
+  description: string
+  /** Path to the share image, from the root of the site. */
+  image?: string
+}
+
+const { title, description, image = '/images/minimoeder_logo_payoff_ogimage.png' } = Astro.props
+const siteName = 'Mini Møder'
+const fullTitle = title === siteName ? siteName : `${title} - ${siteName}`
+// The build sees /about.html, but the app serves /about
+const path = Astro.url.pathname.replace(/\.html$/, '').replace(/^\/index$/, '/')
+const url = new URL(path, Astro.site).href
+---
+
+<!doctype html>
+<html lang="da">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{fullTitle}</title>
+    <meta name="description" content={description} />
+    <link rel="canonical" href={url} />
+
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content={siteName} />
+    <meta property="og:locale" content="da_DK" />
+    <meta property="og:title" content={fullTitle} />
+    <meta property="og:description" content={description} />
+    <meta property="og:url" content={url} />
+    <meta property="og:image" content={new URL(image, Astro.site).href} />
+
+    <link rel="preload" href="/fonts/OpenSans-Light.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32x32.png" />
+    <link rel="icon" type="image/png" sizes="16x16" href="/favicon-16x16.png" />
+    <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
+    <link rel="manifest" href="/site.webmanifest" />
+    <meta name="theme-color" content="#ffffff" />
+
+    <meta name="google-site-verification" content="_2XlYiQaPnb6j4QvZhJPB-XwnnQKOkpzs_hmU3EHY8g" />
+    <meta name="facebook-domain-verification" content="ispr6bue0cvuoatohe859eubl32ujh" />
+  </head>
+  <body>
+    <Header path={path} />
+    <main>
+      <slot />
+    </main>
+    <Footer path={path} />
+    <CookieNotice />
+
+    <script>
+      // Moving around the site is one visit, so only count visitors who come from somewhere else
+      if (!document.referrer.startsWith(`${location.origin}/`)) {
+        fetch('/visits', { method: 'POST', keepalive: true })
+      }
+    </script>
+  </body>
+</html>

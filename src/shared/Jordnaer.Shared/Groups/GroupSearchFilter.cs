@@ -14,7 +14,9 @@ public record GroupSearchFilter
 	[Range(1, 200, ErrorMessage = "Afstand skal være mellem 1 og 200 km")]
 	public int? WithinRadiusKilometers { get; set; }
 
-	[RadiusRequired]
+	/// <summary>
+	/// A zip code, e.g. "8000 Aarhus C". Without <see cref="WithinRadiusKilometers"/>, all groups are shown, nearest first.
+	/// </summary>
 	public string? Location { get; set; }
 
 	/// <summary>
@@ -60,25 +62,5 @@ public record GroupSearchFilter
 			   Location == other.Location &&
 			   Latitude == other.Latitude &&
 			   Longitude == other.Longitude;
-	}
-}
-
-file class RadiusRequiredAttribute : ValidationAttribute
-{
-	protected override ValidationResult IsValid(object? value, ValidationContext validationContext)
-	{
-		var groupSearchFilter = (GroupSearchFilter)validationContext.ObjectInstance;
-
-		// Check if location data exists
-		var hasLocation = !string.IsNullOrEmpty(groupSearchFilter.Location) ||
-						  (groupSearchFilter.Latitude.HasValue && groupSearchFilter.Longitude.HasValue);
-
-		// Radius is only required when location is provided
-		if (hasLocation && groupSearchFilter.WithinRadiusKilometers is null)
-		{
-			return new ValidationResult("Radius skal vælges når et område er valgt.");
-		}
-
-		return ValidationResult.Success!;
 	}
 }
