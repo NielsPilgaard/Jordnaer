@@ -44,7 +44,8 @@
     @*<GrafanaFaro />*@
 </head>
 
-<body>
+@* A link clicked while Blazor starts loads the whole page. With enhanced navigation Blazor would open the page it started on again. *@
+<body data-enhance-nav="false">
     @*TODO: Add loading image*@
     <Routes @rendermode="RenderModeForPage" />
 
