@@ -34,9 +34,9 @@
     private string _fullTitle => Title is _defaultTitle ? _defaultTitle : $"{Title}{TitleSuffix}";
     private const string _defaultTitle = "Mini Møder";
     // Built from the configured public URL, so every host, scheme and trailing slash variant shares one canonical URL
+    // Avoids ToBaseRelativePath, which throws when the Host header has upper case letters or a default port
     private string _canonicalUrl => new Uri(
-        new Uri(AppOptions.Value.BaseUrl.TrimEnd('/') + "/"),
-        NavigationManager.ToBaseRelativePath(new Uri(NavigationManager.Uri).GetLeftPart(UriPartial.Path)).TrimEnd('/'))
+        AppOptions.Value.BaseUrl.TrimEnd('/') + new Uri(NavigationManager.Uri).AbsolutePath.TrimEnd('/'))
         .AbsoluteUri;
     private string _defaultImageUrl => new Uri(new Uri(NavigationManager.BaseUri), "images/minimoeder_logo_payoff_ogimage.png").ToString();
     private string _absoluteImageUrl => string.IsNullOrEmpty(ImageUrl) || ImageUrl.StartsWith("http")
