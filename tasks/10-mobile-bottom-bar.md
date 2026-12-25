@@ -58,7 +58,8 @@ screen with the bar.
 - Each link is at least 48px high and fills its share of the width.
 - Text and icons have at least 4.5:1 contrast, using the pairs in `docs/DESIGN_SYSTEM.md`.
 - Visible focus outline. Icons are `aria-hidden`.
-- Screen readers hear the unread count in words, for example "Chat, 3 ulæste beskeder". Show "99+" above 99.
+- The count is unread chats, not messages: several unread messages in one chat count as one. Screen readers hear it in words,
+  for example "Chat, 3 ulæste samtaler". Show "99+" above 99.
 - Labels use `rem` and stay readable at 200% text size and 320px width.
 - Focused fields and links are not hidden behind the bar (`scroll-padding-bottom`).
 
@@ -84,7 +85,8 @@ screen with the bar.
 - On a phone, every link in the table is visible and opens its page with one tap, and the hamburger menu is gone.
 - At 320x568, 390x844 and 844x390 nothing in the bar is cut off, and it covers no button, field or footer link.
 - From 768px wide the bar is hidden, and the desktop navigation looks as before.
-- The unread count in the bar changes when a message arrives and when the chat is read.
+- The unread chat count in the bar goes up when a message arrives in a chat with nothing unread, stays the same for further
+  messages in that chat, and goes down when the chat is read.
 - Links between static pages and Blazor pages work in both directions.
 - E2E tests at 390x844 cover the links logged in and logged out, `aria-current`, the unread count, and sending a chat message.
 - Checked on a real iPhone and Android phone, in the browser and opened from the home screen, and with VoiceOver or TalkBack.
