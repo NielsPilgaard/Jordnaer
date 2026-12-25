@@ -3,12 +3,20 @@ using System.Text.RegularExpressions;
 using FluentAssertions;
 using Jordnaer.Database;
 using Jordnaer.Extensions;
+using Jordnaer.Features.Profile;
+using Jordnaer.Features.SEO;
+using Jordnaer.Pages.Footer;
 using Jordnaer.Shared;
 using Jordnaer.Tests.Infrastructure;
+using Microsoft.AspNetCore.Components;
+using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.AspNetCore.TestHost;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
+using Serilog;
+using Serilog.Core;
 using Xunit;
 using Group = Jordnaer.Shared.Group;
 
@@ -32,6 +40,24 @@ public class PublicPagesTests(JordnaerWebApplicationFactory factory)
 		await using var context = await contextFactory.CreateDbContextAsync();
 		context.Groups.Add(group);
 		await context.SaveChangesAsync();
+
+		return group;
+	}
+
+	private async Task<Group> AddGroupAsync(int? zipCode)
+	{
+		var group = await AddGroupAsync();
+		if (zipCode is not null)
+		{
+			var locationService = factory.Services.CreateScope().ServiceProvider.GetRequiredService<ILocationService>();
+			var location = await locationService.GetLocationFromZipCodeAsync($"{zipCode}");
+			group.ApplyZipCodeLocation(location!);
+
+			var contextFactory = factory.Services.GetRequiredService<IDbContextFactory<JordnaerDbContext>>();
+			await using var context = await contextFactory.CreateDbContextAsync();
+			context.Groups.Update(group);
+			await context.SaveChangesAsync();
+		}
 
 		return group;
 	}
@@ -97,6 +123,92 @@ public class PublicPagesTests(JordnaerWebApplicationFactory factory)
 		WebUtility.HtmlDecode(links[0].Groups[1].Value).Should().Be(new Uri(baseUrl, GroupPath(group)).AbsoluteUri);
 	}
 
+	[Theory]
+	[InlineData("WWW.Mini-Moeder.dk")]
+	[InlineData("www.mini-moeder.dk:80")]
+	public async Task Page_HasCanonicalLink_WhenHostHeaderIsNotNormalized(string host)
+	{
+		using var client = factory.CreateClient();
+		using var request = new HttpRequestMessage(HttpMethod.Get, "/about");
+		request.Headers.Host = host;
+
+		using var response = await client.SendAsync(request);
+		var html = await response.Content.ReadAsStringAsync();
+		var baseUrl = new Uri(factory.Services.GetRequiredService<IOptions<AppOptions>>().Value.BaseUrl);
+
+		response.StatusCode.Should().Be(HttpStatusCode.OK);
+		html.Should().Contain($"<link rel=\"canonical\" href=\"{new Uri(baseUrl, "/about").AbsoluteUri}\"");
+	}
+
+	[Fact]
+	public async Task FailedPage_ShowsErrorPage_InProduction()
+	{
+		var renders = 0;
+		await using var productionFactory = factory.WithWebHostBuilder(builder => builder
+			.UseEnvironment("Production")
+			.UseSetting("GrafanaLoki:Uri", "http://localhost")
+			.UseSetting("GrafanaLoki:Login", "test")
+			.UseSetting("GrafanaLoki:Password", "test")
+			.UseSetting("ElmahIo:ApiKey", "test")
+			.UseSetting("ElmahIo:LogId", Guid.Empty.ToString())
+			.UseSetting("Authentication:Schemes:Facebook:AppId", "test")
+			.UseSetting("Authentication:Schemes:Facebook:AppSecret", "test")
+			.UseSetting("Authentication:Schemes:Microsoft:ClientId", "test")
+			.UseSetting("Authentication:Schemes:Microsoft:ClientSecret", "test")
+			.UseSetting("Authentication:Schemes:Google:ClientId", "test")
+			.UseSetting("Authentication:Schemes:Google:ClientSecret", "test")
+			.ConfigureTestServices(services => services
+				// Replaces the production logger, so nothing is sent to Loki or elmah.io
+				.AddSerilog(Logger.None)
+				.AddScoped<IComponentActivator>(provider => new FailingActivator(
+					provider, type => type == typeof(MetadataComponent) && Interlocked.Increment(ref renders) == 1))));
+		using var client = productionFactory.CreateClient(new WebApplicationFactoryClientOptions
+		{
+			BaseAddress = new Uri("https://localhost")
+		});
+
+		using var response = await client.GetAsync("/contact?utm_source=facebook");
+		var html = await response.Content.ReadAsStringAsync();
+
+		response.StatusCode.Should().Be(HttpStatusCode.InternalServerError);
+		html.Should().Contain("Noget gik galt</h4>");
+		html.Should().Contain("href=\"https://localhost/contact?utm_source=facebook\"", "the user can try the failed page again");
+	}
+
+	[Fact]
+	public async Task PageThatThrows_ShowsErrorInsteadOfBlankPage()
+	{
+		await using var failingFactory = factory.WithWebHostBuilder(builder => builder
+			.ConfigureTestServices(services => services
+				.AddScoped<IComponentActivator>(provider => new ReplacingActivator(provider, typeof(Contact), typeof(ThrowingPage)))));
+		using var client = failingFactory.CreateClient();
+
+		using var response = await client.GetAsync("/contact?utm_source=facebook");
+		var html = await response.Content.ReadAsStringAsync();
+
+		response.StatusCode.Should().Be(HttpStatusCode.InternalServerError);
+		html.Should().Contain("Noget gik galt</h4>");
+		html.Should().Contain("href=\"http://localhost/contact?utm_source=facebook\"", "the user can try the failed page again");
+	}
+
+	private sealed class ReplacingActivator(IServiceProvider provider, Type original, Type replacement) : IComponentActivator
+	{
+		public IComponent CreateInstance(Type componentType) =>
+			(IComponent)ActivatorUtilities.CreateInstance(provider, componentType == original ? replacement : componentType);
+	}
+
+	private sealed class ThrowingPage : ComponentBase
+	{
+		protected override void OnInitialized() => throw new InvalidOperationException("Simulated page failure");
+	}
+
+	private sealed class FailingActivator(IServiceProvider provider, Func<Type, bool> shouldFail) : IComponentActivator
+	{
+		public IComponent CreateInstance(Type componentType) => shouldFail(componentType)
+			? throw new InvalidOperationException("Simulated page failure")
+			: (IComponent)ActivatorUtilities.CreateInstance(provider, componentType);
+	}
+
 	[Fact]
 	public async Task OldPartnersPath_RedirectsPermanently_AndKeepsQueryString()
 	{
@@ -115,7 +227,7 @@ public class PublicPagesTests(JordnaerWebApplicationFactory factory)
 	{
 		using var client = factory.CreateClient();
 
-		var html = await client.GetStringAsync("/about");
+		var html = await client.GetStringAsync("/contact");
 
 		// The import map lists every script without loading it, so only look at the tags
 		var loaded = Regex.Matches(html, "<(?:script|link)[^>]+(?:href|src)=\"([^\"]+)\"").Select(match => match.Groups[1].Value).ToList();
@@ -130,7 +242,7 @@ public class PublicPagesTests(JordnaerWebApplicationFactory factory)
 		using var client = factory.CreateClient();
 
 		var css = await client.GetStringAsync("/css/fonts.css");
-		var fonts = Regex.Matches(css, @"url\('\.\.(/fonts/[^']+)'\)").Select(match => match.Groups[1].Value).ToList();
+		var fonts = Regex.Matches(css, @"url\('(/fonts/[^']+)'\)").Select(match => match.Groups[1].Value).ToList();
 
 		fonts.Should().HaveCount(4);
 		foreach (var font in fonts)
@@ -166,12 +278,57 @@ public class PublicPagesTests(JordnaerWebApplicationFactory factory)
 		html.Should().Contain($"href=\"{GroupPath(group)}\"");
 	}
 
+	[Theory]
+	[InlineData("8000", "Aarhus C")]
+	[InlineData("5000", "Odense C")]
+	public async Task DiscoverPage_ShowsNearestGroupsFirst_AndGroupsWithoutLocationLast(string zipCode, string city)
+	{
+		var withoutLocation = await AddGroupAsync(null);
+		var odense = await AddGroupAsync(5000);
+		var aarhus = await AddGroupAsync(8000);
+		using var client = factory.CreateClient();
+
+		var html = await client.GetStringAsync($"/groups/discover?postnummer={zipCode}");
+
+		Group[] expected = zipCode == "8000" ? [aarhus, odense, withoutLocation] : [odense, aarhus, withoutLocation];
+		expected.Select(group => html.IndexOf($"href=\"{GroupPath(group)}\"", StringComparison.Ordinal))
+				.Should().BeInAscendingOrder().And.NotContain(-1);
+		html.Should().Contain($"{zipCode} {city}");
+	}
+
+	[Theory]
+	[InlineData("9999", "Vi kunne ikke finde det postnummer")]
+	[InlineData("80", "Vi kunne ikke finde det postnummer")]
+	[InlineData("", "Skriv dit postnummer")]
+	public async Task DiscoverPage_ShowsAllGroups_AndAMessage_WhenZipCodeIsUnknownOrEmpty(string zipCode, string message)
+	{
+		var group = await AddGroupAsync(8000);
+		using var client = factory.CreateClient();
+
+		// The unfiltered search is cached
+		await factory.Services.GetRequiredService<ZiggyCreatures.Caching.Fusion.IFusionCache>().ClearAsync();
+		var html = await client.GetStringAsync($"/groups/discover?postnummer={zipCode}");
+
+		html.Should().Contain($"href=\"{GroupPath(group)}\"").And.Contain(message);
+	}
+
+	[Fact]
+	public async Task GroupsPage_SendsLoggedOutVisitors_ToDiscoverPage()
+	{
+		using var client = factory.CreateClient(new WebApplicationFactoryClientOptions { AllowAutoRedirect = false });
+
+		using var response = await client.GetAsync("/groups");
+
+		response.StatusCode.Should().Be(HttpStatusCode.Found);
+		response.Headers.Location?.OriginalString.Should().EndWith("/groups/discover");
+	}
+
 	[Fact]
 	public async Task PageAssets_AreServedCompressed()
 	{
 		using var client = factory.CreateClient();
 
-		var html = await client.GetStringAsync("/about");
+		var html = await client.GetStringAsync("/contact");
 		var assets = Regex.Matches(html, "(?:href|src)=\"(/?[^\":]+\\.(?:css|js))\"")
 						  .Select(match => "/" + match.Groups[1].Value.TrimStart('/'))
 						  .ToList();

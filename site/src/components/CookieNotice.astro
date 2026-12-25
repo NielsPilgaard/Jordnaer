@@ -1,0 +1,66 @@
+<div id="cookie-notice" role="region" aria-label="Cookies" hidden>
+  <p>
+    Mini Møder anvender cookies for at forbedre din oplevelse og for at hjælpe os med at forstå, hvordan vores hjemmeside
+    bliver brugt. Du kan læse mere i vores <a href="/privacy">Privatlivspolitik</a> og <a href="/terms">Servicevilkår</a>.
+  </p>
+  <button type="button">OK</button>
+</div>
+
+<script>
+  // Shared with CookieBanner.razor, so nobody has to accept twice
+  const key = 'cookie-consent'
+  const notice = document.querySelector<HTMLElement>('#cookie-notice')!
+
+  notice.hidden = localStorage.getItem(key) !== null
+  notice.querySelector('button')!.addEventListener('click', () => {
+    localStorage.setItem(key, 'true')
+    notice.hidden = true
+  })
+</script>
+
+<style>
+  div {
+    /* Sticky instead of fixed, so it never covers the end of the page */
+    position: sticky;
+    bottom: 0;
+    z-index: 10;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 1rem;
+    padding: 0.75rem 1rem;
+    background: var(--color-moede);
+    color: #fff;
+    font-family: var(--font-body-medium);
+    font-size: 0.875rem;
+  }
+
+  div[hidden] {
+    display: none;
+  }
+
+  p {
+    max-width: 720px;
+    margin: 0;
+  }
+
+  a {
+    color: inherit;
+  }
+
+  button {
+    min-width: 64px;
+    min-height: 44px;
+    border: 0;
+    border-radius: 4px;
+    background: #fff;
+    color: var(--color-moede);
+    font: inherit;
+    cursor: pointer;
+  }
+
+  a:focus-visible,
+  button:focus-visible {
+    outline-color: #fff;
+  }
+</style>

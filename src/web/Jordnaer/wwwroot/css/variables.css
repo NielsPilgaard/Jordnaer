@@ -1,0 +1,34 @@
+/* ========================================
+   JORDNAER DESIGN SYSTEM - CSS VARIABLES
+   Based on Mini Møder Design Guide
+   Shared by the app and the static pages in site/
+   ======================================== */
+
+:root {
+    /* Brand Colors */
+    --color-glaede: #F5B335;      /* Joy - surfaces and highlights, never text */
+    --color-ro: #2F7D5B;          /* Calm - main buttons and links */
+    --color-moede: #22384F;       /* Meeting - body text navy */
+    --color-moede-red: #A93A21;   /* Accent - headings and quotes */
+    --color-omsorg: #FFF1D2;      /* Care - light surface */
+    --color-leg: #7CC4E8;         /* Play - light blue surface */
+    --color-leg-light: #E3F3FB;   /* Play, lighter - larger areas and filter chips */
+
+    /* Active State Colors */
+    --color-active-bg: color-mix(in srgb, var(--color-leg) 30%, transparent);
+    --color-active-bg-hover: color-mix(in srgb, var(--color-leg) 45%, transparent);
+
+    /* Typography */
+    --font-heading: 'Cherry Bomb One', cursive, Arial, sans-serif;
+    --font-body: 'Open Sans Light', Arial, sans-serif;
+    --font-body-bold: 'Open Sans Bold', Arial, sans-serif;
+    --font-body-medium: 'Open Sans Medium', Arial, sans-serif;
+
+    /* Letter Spacing (tracking) */
+    --tracking-heading: 0.11em;      /* 110 for Cherry Bomb headings */
+    --tracking-subheading: 0.05em;   /* 50 for Open Sans subheadings (readable range) */
+
+    /* Transitions */
+    --transition-fast: 200ms ease;
+    --transition-medium: 300ms ease;
+}

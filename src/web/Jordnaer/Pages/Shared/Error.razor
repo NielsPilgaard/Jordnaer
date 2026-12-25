@@ -1,0 +1,23 @@
+@page "/Error"
+
+@using Microsoft.AspNetCore.Diagnostics
+@using Microsoft.AspNetCore.Http.Extensions
+
+<ErrorComponent RetryUrl="@_failedUrl" />
+
+@code {
+	private string? _failedUrl;
+
+	[CascadingParameter]
+	private HttpContext? HttpContext { get; set; }
+
+	protected override void OnInitialized()
+	{
+		// The exception handler changes the path to /Error, but keeps the original path here. The query string is unchanged.
+		if (HttpContext?.Features.Get<IExceptionHandlerPathFeature>() is { } failure)
+		{
+			var request = HttpContext.Request;
+			_failedUrl = UriHelper.BuildAbsolute(request.Scheme, request.Host, request.PathBase, failure.Path, request.QueryString);
+		}
+	}
+}

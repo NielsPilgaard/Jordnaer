@@ -24,6 +24,7 @@ using Jordnaer.Features.Posts;
 using Jordnaer.Features.PostSearch;
 using Jordnaer.Features.SEO;
 using Jordnaer.Features.Sharing;
+using Jordnaer.Features.StaticPages;
 using Jordnaer.Features.Map;
 using Jordnaer.Features.Profile;
 using Jordnaer.Features.Search;
@@ -147,7 +148,8 @@ if (app.Environment.IsDevelopment())
 else
 {
 	app.UseResponseCompression();
-	app.UseExceptionHandler("/Error");
+	// NavigationManager can only be initialized once per scope, so the error page needs its own
+	app.UseExceptionHandler("/Error", createScopeForErrors: true);
 	// The default HSTS value is 30 days. You may want to change this for production scenarios, see https://aka.ms/aspnetcore-hsts.
 	app.UseHsts();
 	app.UseHttpsRedirection();
@@ -176,6 +178,8 @@ app.MapHub<ChatHub>("/hubs/chat");
 app.MapHub<NotificationHub>("/hubs/notifications");
 
 app.MapSitemap();
+
+app.MapStaticPages();
 
 // Old address of the partner page
 app.MapGet("/partners", (HttpRequest request) => Results.Redirect($"/partnere{request.QueryString}", permanent: true))

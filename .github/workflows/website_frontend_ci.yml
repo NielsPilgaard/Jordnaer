@@ -26,6 +26,9 @@ jobs:
         with:
           dotnet-version: "11.x"
 
+      - name: Build static pages
+        uses: ./.github/actions/build-site
+
       - name: Build test project
         run: dotnet build "${{ env.WORKING_DIRECTORY }}"
 

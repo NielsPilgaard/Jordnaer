@@ -1,0 +1,37 @@
+@import '../../../src/web/Jordnaer/wwwroot/css/variables.css';
+@import '../../../src/web/Jordnaer/wwwroot/css/fonts.css';
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+body {
+  display: flex;
+  flex-direction: column;
+  min-height: 100svh;
+  margin: 0;
+  background: #fff;
+  color: var(--color-moede);
+  font-family: var(--font-body);
+  font-size: 1.25rem;
+  line-height: 1.5;
+}
+
+main {
+  flex: 1;
+  width: 100%;
+  max-width: 960px;
+  margin: 0 auto;
+  padding: 1.25rem 1rem 4rem;
+}
+
+img {
+  max-width: 100%;
+}
+
+:focus-visible {
+  outline: 2px solid var(--color-moede);
+  outline-offset: 2px;
+}
