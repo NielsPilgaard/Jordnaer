@@ -2,7 +2,11 @@
 @layout MainLayout
 @inject NavigationManager NavigationManager
 
-@Body
+@* Text typed in a form before the page is reloaded below would be lost *@
+@if (HttpContext is not null)
+{
+    @Body
+}
 
 @code {
     [CascadingParameter]
