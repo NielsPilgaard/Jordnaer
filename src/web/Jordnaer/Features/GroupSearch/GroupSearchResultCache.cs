@@ -7,6 +7,13 @@ public class GroupSearchResultCache
 	public GroupSearchFilter? SearchFilter { get; set; }
 	public GroupSearchResult? SearchResult { get; set; }
 	public MapState? MapState { get; set; }
+
+	public void Clear()
+	{
+		SearchFilter = null;
+		SearchResult = null;
+		MapState = null;
+	}
 }
 
 public class MapState

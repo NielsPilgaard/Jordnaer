@@ -26,6 +26,9 @@ jobs:
         with:
           dotnet-version: "11.x"
 
+      - name: Build static pages
+        uses: ./.github/actions/build-site
+
       - name: Extract version from tag
         id: version
         run: echo "VERSION=${GITHUB_REF_NAME#release-website-v}" >> $GITHUB_OUTPUT

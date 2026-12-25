@@ -1,0 +1,85 @@
+---
+import Base from './Base.astro'
+
+/** A page with fixed text in a cream box. The heading is the title, unless the heading slot is used. */
+interface Props {
+  title: string
+  description: string
+  center?: boolean
+}
+
+const { title, description, center = false } = Astro.props
+---
+
+<Base title={title} description={description}>
+  <article class:list={{ center }}>
+    <h1><slot name="heading">{title}</slot></h1>
+    <hr />
+    <slot />
+    <img src="/images/bier.png" alt="" width="150" class="bees" />
+  </article>
+</Base>
+
+<style>
+  article {
+    padding: 2.5rem;
+    border-radius: 4px;
+    background: #fff8e8;
+    box-shadow: 0 1px 8px rgba(0, 0, 0, 0.15);
+  }
+
+  .center {
+    text-align: center;
+  }
+
+  h1 {
+    margin: 0;
+    font-family: var(--font-heading);
+    font-size: 2.5rem;
+    font-weight: 400;
+    letter-spacing: var(--tracking-heading);
+    line-height: 1.2;
+  }
+
+  hr {
+    margin: 0.75rem 0 1.25rem;
+    border: 0;
+    border-top: 1px solid rgba(0, 0, 0, 0.12);
+  }
+
+  article :global(h2) {
+    margin: 1.75rem 0 0.25rem;
+    color: var(--color-moede-red);
+    font-family: var(--font-body);
+    font-size: 1.5rem;
+    font-weight: 400;
+  }
+
+  article :global(p) {
+    margin: 0;
+  }
+
+  article :global(p + p) {
+    margin-top: 1.25rem;
+  }
+
+  article :global(a) {
+    color: var(--color-ro);
+  }
+
+  .bees {
+    display: block;
+    margin: 2rem auto 0;
+  }
+
+  @media (max-width: 600px) {
+    article {
+      padding: 1.5rem 1.25rem;
+    }
+
+    /* "Privatlivspolitik" has to fit on one line on a small phone */
+    h1 {
+      font-size: 1.75rem;
+    }
+  }
+</style>

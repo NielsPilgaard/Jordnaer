@@ -1,0 +1,185 @@
+---
+interface Props {
+  path: string
+}
+
+const { path } = Astro.props
+
+const columns = [
+  [
+    { href: '/about', text: 'Om' },
+    { href: '/privacy', text: 'Privatlivspolitik' },
+    { href: '/terms', text: 'Servicevilkår' },
+  ],
+  [
+    { href: '/contact', text: 'Kontakt' },
+    { href: '/partnere', text: 'Partnere' },
+    { href: '/partner-contact', text: 'Bliv partner' },
+    { href: '/operation', text: 'Drift' },
+  ],
+]
+
+const social = [
+  {
+    href: 'https://www.facebook.com/profile.php?id=100091813872285',
+    label: 'Besøg Mini Møder på Facebook',
+    color: '#1877F2',
+    icon: 'M5 3h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2m13 2h-2.5A3.5 3.5 0 0 0 12 8.5V11h-2v3h2v7h3v-7h3v-3h-3V9a1 1 0 0 1 1-1h2V5z',
+  },
+  {
+    href: 'https://www.instagram.com/mini_moeder/',
+    label: 'Besøg Mini Møder på Instagram',
+    color: '#E4405F',
+    icon: 'M7.8 2h8.4C19.4 2 22 4.6 22 7.8v8.4a5.8 5.8 0 0 1-5.8 5.8H7.8C4.6 22 2 19.4 2 16.2V7.8A5.8 5.8 0 0 1 7.8 2m-.2 2A3.6 3.6 0 0 0 4 7.6v8.8C4 18.39 5.61 20 7.6 20h8.8a3.6 3.6 0 0 0 3.6-3.6V7.6C20 5.61 18.39 4 16.4 4H7.6m9.65 1.5a1.25 1.25 0 0 1 1.25 1.25A1.25 1.25 0 0 1 17.25 8 1.25 1.25 0 0 1 16 6.75a1.25 1.25 0 0 1 1.25-1.25M12 7a5 5 0 0 1 5 5 5 5 0 0 1-5 5 5 5 0 0 1-5-5 5 5 0 0 1 5-5m0 2a3 3 0 0 0-3 3 3 3 0 0 0 3 3 3 3 0 0 0 3-3 3 3 0 0 0-3-3z',
+  },
+]
+
+const goals = [
+  { number: 3, title: 'God sundhed og trivsel' },
+  { number: 10, title: 'Færre uligheder' },
+  { number: 11, title: 'Bæredygtige byer og lokalsamfund' },
+]
+---
+
+<footer>
+  {
+    columns.map((links) => (
+      <ul>
+        {links.map(({ href, text }) => (
+          <li>
+            <a href={href} aria-current={href === path ? 'page' : undefined}>
+              {text}
+            </a>
+          </li>
+        ))}
+      </ul>
+    ))
+  }
+  <div>
+    <p>Følg os</p>
+    <div class="row">
+      {
+        social.map(({ href, label, color, icon }) => (
+          <a href={href} class="social" target="_blank" rel="noopener noreferrer" aria-label={label}>
+            <svg viewBox="0 0 24 24" width="24" height="24" fill={color} aria-hidden="true">
+              <path d={icon} />
+            </svg>
+          </a>
+        ))
+      }
+    </div>
+  </div>
+  <div>
+    <p>Verdensmål</p>
+    <div class="row">
+      {
+        goals.map(({ number, title }) => (
+          <a
+            href={`https://www.verdensmaalene.dk/verdensmaal/maal-${number}`}
+            class="goal"
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            <img
+              src={`/images/sdg/sdg-${number}.png`}
+              alt={`Verdensmål ${number}: ${title}`}
+              width="60"
+              height="60"
+              loading="lazy"
+            />
+            <span class="tooltip" aria-hidden="true">
+              Verdensmål {number}: {title}
+              <small>
+                Indholdet er ikke godkendt af FN og afspejler ikke FN's holdninger. un.org/sustainabledevelopment
+              </small>
+            </span>
+          </a>
+        ))
+      }
+    </div>
+  </div>
+</footer>
+
+<style>
+  footer {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 1rem 4rem;
+    padding: 1rem;
+    background: #fff;
+    box-shadow: 0 -1px 8px rgba(0, 0, 0, 0.15);
+    font-size: 1rem;
+  }
+
+  ul {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  li a {
+    display: flex;
+    align-items: center;
+    min-height: 40px;
+    color: inherit;
+    text-decoration: none;
+  }
+
+  li a:hover {
+    text-decoration: underline;
+  }
+
+  li a[aria-current] {
+    color: var(--color-ro);
+    font-family: var(--font-body-medium);
+    font-weight: 500;
+  }
+
+  p {
+    margin: 0 0 0.25rem;
+    text-align: center;
+  }
+
+  .row {
+    position: relative;
+    display: flex;
+    justify-content: center;
+    gap: 0.5rem;
+  }
+
+  .social {
+    display: grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+  }
+
+  .goal img {
+    display: block;
+  }
+
+  .tooltip {
+    display: none;
+    position: absolute;
+    right: 0;
+    bottom: calc(100% + 8px);
+    width: 260px;
+    padding: 8px 10px;
+    border-radius: 4px;
+    background: #333;
+    color: #fff;
+    font-size: 0.875rem;
+  }
+
+  .tooltip small {
+    display: block;
+    margin-top: 4px;
+    opacity: 0.8;
+  }
+
+  .goal:hover .tooltip,
+  .goal:focus-visible .tooltip {
+    display: block;
+  }
+</style>

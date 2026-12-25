@@ -34,8 +34,8 @@ The palette is called Sommereng. It was chosen in [task 07](../tasks/07-color-pa
 - **Don't hardcode brand colors.** Use `JordnaerPalette` in C# and Razor, and the CSS variables in stylesheets. Email
   clients don't support CSS variables, so emails use `JordnaerPalette` with `ToHex()`.
 
-`JordnaerPaletteTests` fails if a text and background pair in the theme has a contrast below 4.5:1, or if `app.css` and
-`JordnaerPalette` disagree.
+`JordnaerPaletteTests` fails if a text and background pair in the theme has a contrast below 4.5:1, or if `variables.css`
+and `JordnaerPalette` disagree.
 
 ## Pages with a colored header
 
@@ -282,6 +282,6 @@ When building features, keep in mind:
 
 - **Design Guide**: `docs/Mini Design Guide.pdf`
 - **Color Palette**: `src/web/Jordnaer/Features/Theme/JordnaerPalette.cs`
-- **CSS Variables**: `src/web/Jordnaer/wwwroot/css/app.css`
+- **CSS Variables**: `src/web/Jordnaer/wwwroot/css/variables.css`
 - **Fonts**: `src/web/Jordnaer/wwwroot/css/fonts.css`
 - **Task Documentation**: `tasks/01-warmer-ui-ux.md`
