@@ -38,7 +38,8 @@ function publishToApp() {
 export default defineConfig({
   site: 'https://mini-moeder.dk',
   trailingSlash: 'never',
-  build: { format: 'file' },
+  // Inline the CSS, so the first paint doesn't wait for more requests
+  build: { format: 'file', inlineStylesheets: 'always' },
   // Share fonts, images and icons with the app
   publicDir: fileURLToPath(new URL('wwwroot/', app)),
   integrations: [publishToApp()],
