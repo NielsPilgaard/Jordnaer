@@ -1,4 +1,9 @@
 ---
+import { Image } from 'astro:assets'
+import goal3 from '../../../src/web/Jordnaer/wwwroot/images/sdg/sdg-3.png'
+import goal10 from '../../../src/web/Jordnaer/wwwroot/images/sdg/sdg-10.png'
+import goal11 from '../../../src/web/Jordnaer/wwwroot/images/sdg/sdg-11.png'
+
 interface Props {
   path: string
 }
@@ -35,9 +40,9 @@ const social = [
 ]
 
 const goals = [
-  { number: 3, title: 'God sundhed og trivsel' },
-  { number: 10, title: 'Færre uligheder' },
-  { number: 11, title: 'Bæredygtige byer og lokalsamfund' },
+  { number: 3, icon: goal3, title: 'God sundhed og trivsel' },
+  { number: 10, icon: goal10, title: 'Færre uligheder' },
+  { number: 11, icon: goal11, title: 'Bæredygtige byer og lokalsamfund' },
 ]
 ---
 
@@ -73,19 +78,19 @@ const goals = [
     <p>Verdensmål</p>
     <div class="row">
       {
-        goals.map(({ number, title }) => (
+        goals.map(({ number, icon, title }) => (
           <a
             href={`https://www.verdensmaalene.dk/verdensmaal/maal-${number}`}
             class="goal"
             target="_blank"
             rel="noopener noreferrer"
           >
-            <img
-              src={`/images/sdg/sdg-${number}.png`}
+            <Image
+              src={icon}
               alt={`Verdensmål ${number}: ${title}`}
               width="60"
               height="60"
-              loading="lazy"
+              densities={[1, 2]}
             />
             <span class="tooltip" aria-hidden="true">
               Verdensmål {number}: {title}
