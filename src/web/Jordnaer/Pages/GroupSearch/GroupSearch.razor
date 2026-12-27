@@ -248,7 +248,10 @@
 
 			StateHasChanged();
 		}
-		catch (OperationCanceledException) { /* superseded */ }
+		catch (Exception) when (cancellationToken.IsCancellationRequested)
+		{
+			// Superseded by a newer search. SQL Server may report that as an error of its own.
+		}
 		finally
 		{
 			if (requestId == _activeRequestId)
