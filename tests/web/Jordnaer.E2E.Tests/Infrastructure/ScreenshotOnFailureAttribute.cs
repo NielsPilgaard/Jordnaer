@@ -27,7 +27,8 @@ public sealed class ScreenshotOnFailureAttribute : Attribute, ITestAction
 
 	private static async Task SaveAsync(string testName)
 	{
-		foreach (var page in SetUpFixture.Browser.Contexts.SelectMany(context => context.Pages))
+		// Other tests open and close pages meanwhile, so loop over a copy
+		foreach (var page in SetUpFixture.Browser.Contexts.ToArray().SelectMany(context => context.Pages.ToArray()).ToArray())
 		{
 			var path = Path.GetFullPath($"{Constants.ScreenshotFolder}/failed/{testName}-{Guid.NewGuid().ToString("N")[..6]}.png");
 			try
