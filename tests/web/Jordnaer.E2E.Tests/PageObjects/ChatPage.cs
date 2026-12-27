@@ -64,27 +64,16 @@ public class ChatPage
 		await SearchTextbox.FillAsync(userName);
 	}
 
+	/// <summary>
+	/// Only looks in the dropdown. The user may also be in the list of chats, and choosing that one
+	/// lets the dropdown open on top of the chat afterwards.
+	/// </summary>
+	public ILocator GetSearchResult(string userName) =>
+		_page.Locator(".mud-popover-provider .mud-list-item-clickable", new PageLocatorOptions { HasText = userName }).First;
+
 	public async Task SelectUserFromSearchResultsAsync(string userName)
 	{
-		// Target the clickable MudListItem that contains the user name, not the inner text node.
-		// The MudBlazor autocomplete popover renders a <div role="group"> overlay that intercepts pointer
-		// events, so ClickAsync() times out. DispatchEventAsync bypasses the interception check.
-		var searchResult = _page.Locator(".mud-list-item-clickable", new PageLocatorOptions { HasText = userName }).First;
-		await searchResult.WaitForAsync(new LocatorWaitForOptions { State = WaitForSelectorState.Visible });
-		await searchResult.DispatchEventAsync("click");
-
-		// The click is lost when the search results are drawn again at the same moment
-		try
-		{
-			await MessageInput.WaitForAsync(new LocatorWaitForOptions { State = WaitForSelectorState.Visible, Timeout = 5_000 });
-		}
-		catch (TimeoutException)
-		{
-			if (await searchResult.IsVisibleAsync())
-			{
-				await searchResult.DispatchEventAsync("click");
-			}
-		}
+		await GetSearchResult(userName).ChooseAsync();
 
 		// Wait for chat conversation to load
 		await MessageInput.WaitForAsync(new LocatorWaitForOptions { State = WaitForSelectorState.Visible });
@@ -93,35 +82,7 @@ public class ChatPage
 	public async Task SendMessageAsync(string message)
 	{
 		await MessageInput.FillAsync(message);
-		await DismissPopoverOverlayAsync();
 		await SendButton.ClickAsync();
-	}
-
-	/// <summary>
-	/// The user search autocomplete can leave its popover overlay open after a result is selected
-	/// (e.g. a debounced search reopening the menu), which intercepts clicks on the send button.
-	/// </summary>
-	private async Task DismissPopoverOverlayAsync()
-	{
-		var popoverOverlay = _page.Locator(".mud-popover-provider .mud-overlay").First;
-		try
-		{
-			await popoverOverlay.WaitForAsync(new LocatorWaitForOptions
-			{
-				State = WaitForSelectorState.Hidden,
-				Timeout = 2_000
-			});
-		}
-		catch (TimeoutException)
-		{
-			// Clicking the overlay closes the popover it belongs to
-			await popoverOverlay.ClickAsync();
-			await popoverOverlay.WaitForAsync(new LocatorWaitForOptions
-			{
-				State = WaitForSelectorState.Hidden,
-				Timeout = 5_000
-			});
-		}
 	}
 
 	public ILocator GetMessage(string messageText)
