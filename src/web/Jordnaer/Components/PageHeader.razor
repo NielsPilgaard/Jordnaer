@@ -17,15 +17,7 @@
 			{
 				<div class="page-header-details">@Details</div>
 			}
-			@if (Categories.Count > 0)
-			{
-				<ul class="category-pills" aria-label="Kategorier">
-					@foreach (var category in Categories)
-					{
-						<li>@category</li>
-					}
-				</ul>
-			}
+			<CategoryTags Categories="Categories" />
 			@if (Buttons is not null)
 			{
 				<div class="page-header-buttons">@Buttons</div>

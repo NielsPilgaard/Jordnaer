@@ -10,44 +10,8 @@
 
 @implements IAsyncDisposable
 
-<MudAppBar Fixed="false" Elevation="0" Dense="false"
-	Style="@($"background: {JordnaerTheme.CustomTheme.PaletteLight.BackgroundGray}")">
-
-	@* Desktop Navigation - Icons with Labels *@
-	<div class="topbar-desktop" style="display: flex; gap: 4px;">
-		<MudButton Href="/" StartIcon="@Icons.Material.Filled.Home" Variant="Variant.Text"
-			Class="@GetNavLinkClass("/", useExactMatch: true)" Style="@JordnaerPalette.Meeting.ToTextColor()">
-			Hjem
-		</MudButton>
-		<MudButton Href="/users" StartIcon="@Icons.Material.Filled.PersonSearch" Variant="Variant.Text"
-			Class="@GetNavLinkClass("/users")" Style="@JordnaerPalette.Meeting.ToTextColor()">
-			Søg
-		</MudButton>
-
-		<MudButton Href="/groups" StartIcon="@Icons.Material.Filled.Groups" Variant="Variant.Text"
-			Class="@GetNavLinkClass("/groups")" Style="@JordnaerPalette.Meeting.ToTextColor()">
-			Grupper
-		</MudButton>
-
-		<Feature Name="@FeatureFlags.Posts">
-			<MudButton Href="/posts" StartIcon="@Icons.Material.Filled.Feed" Variant="Variant.Text"
-				Class="@GetNavLinkClass("/posts")" Style="@JordnaerPalette.Meeting.ToTextColor()">
-				Opslag
-			</MudButton>
-		</Feature>
-
-		<AuthorizeView>
-			<Authorized>
-				<MudBadge Content="@_unreadChatCount" Visible="@(_unreadChatCount > 0)" Color="Color.Info" Overlap="true"
-					Class="mx-0" BadgeClass="badge-offset">
-					<MudButton Href="/chat" StartIcon="@Icons.Material.Filled.Chat" Variant="Variant.Text"
-						Class="@GetNavLinkClass("/chat")" Style="@JordnaerPalette.Meeting.ToTextColor()">
-						Chat
-					</MudButton>
-				</MudBadge>
-			</Authorized>
-		</AuthorizeView>
-	</div>
+<MudAppBar Fixed="false" Elevation="0" Dense="false" Class="topbar"
+	Style="@($"background: {JordnaerPalette.White}")">
 
 	@* Mobile Navigation - Dropdown Menu *@
 	<div class="topbar-mobile-menu">
@@ -92,6 +56,41 @@
 				</Authorized>
 			</AuthorizeView>
 		</nav>
+	</div>
+
+	<a href="/" class="topbar-logo">
+		<img src="/images/mini_logo.png" alt="Mini Møder, hjem" width="276" height="120" />
+	</a>
+
+	@* Desktop Navigation *@
+	<div class="topbar-desktop" style="display: flex; gap: 4px;">
+		<MudButton Href="/users" Variant="Variant.Text" Class="@GetNavLinkClass("/users")"
+			Style="@($"{JordnaerPalette.Meeting.ToTextColor()}; --page-color: var(--color-leg)")" aria-current="@GetAriaCurrent("/users")">
+			Søg
+		</MudButton>
+		<MudButton Href="/groups" Variant="Variant.Text" Class="@GetNavLinkClass("/groups")"
+			Style="@($"{JordnaerPalette.Meeting.ToTextColor()}; --page-color: var(--color-glaede)")" aria-current="@GetAriaCurrent("/groups")">
+			Grupper
+		</MudButton>
+
+		<Feature Name="@FeatureFlags.Posts">
+			<MudButton Href="/posts" Variant="Variant.Text" Class="@GetNavLinkClass("/posts")"
+				Style="@($"{JordnaerPalette.Meeting.ToTextColor()}; --page-color: var(--color-omsorg)")" aria-current="@GetAriaCurrent("/posts")">
+				Opslag
+			</MudButton>
+		</Feature>
+
+		<AuthorizeView>
+			<Authorized>
+				<MudBadge Content="@_unreadChatCount" Visible="@(_unreadChatCount > 0)" Color="Color.Info" Overlap="true"
+					Class="mx-0" BadgeClass="badge-offset">
+					<MudButton Href="/chat" Variant="Variant.Text" Class="@GetNavLinkClass("/chat")"
+						Style="@JordnaerPalette.Meeting.ToTextColor()" aria-current="@GetAriaCurrent("/chat")">
+						Chat
+					</MudButton>
+				</MudBadge>
+			</Authorized>
+		</AuthorizeView>
 	</div>
 
 	<MudSpacer />
@@ -391,11 +390,13 @@
 		return _currentPath.StartsWith(path, StringComparison.OrdinalIgnoreCase);
 	}
 
-	private string GetNavLinkClass(string path, bool useExactMatch = false)
+	private string GetNavLinkClass(string path)
 	{
 		var baseClass = "topbar-nav-link font-open-sans-semibold";
-		return IsActive(path, useExactMatch) ? $"{baseClass} active" : baseClass;
+		return IsActive(path) ? $"{baseClass} active" : baseClass;
 	}
+
+	private string? GetAriaCurrent(string path) => IsActive(path) ? "page" : null;
 
 	private string GetMobileNavLinkClass(string path, bool useExactMatch = false)
 	{

@@ -1,0 +1,31 @@
+@* The colored top of a page where people browse: Grupper, Søg and Opslag. PageHeader is for one group or person. *@
+<header class="page-band @ColorClass">
+	<div class="page-band-content">
+		<svg class="page-band-trail" viewBox="0 0 300 110" aria-hidden="true"><path d="M4 92C60 20 120 20 130 62S70 100 92 54S210 4 296 40" /></svg>
+		<img class="page-band-bees" src="/images/bier.png" alt="" />
+		<h1 class="page-band-title">@Title</h1>
+		<p class="page-band-text">@Text</p>
+		@ChildContent
+	</div>
+	<svg class="page-band-hill" viewBox="0 0 1280 64" preserveAspectRatio="none" aria-hidden="true"><path d="M0 64V44C200 2 430 -2 680 28S1110 58 1280 14V64z" /></svg>
+</header>
+
+@code {
+	[Parameter, EditorRequired]
+	public required string Title { get; set; }
+
+	[Parameter, EditorRequired]
+	public required string Text { get; set; }
+
+	/// <summary>
+	/// bg-glaede, bg-leg or bg-omsorg.
+	/// </summary>
+	[Parameter, EditorRequired]
+	public required string ColorClass { get; set; }
+
+	/// <summary>
+	/// The one thing people come for, such as search fields.
+	/// </summary>
+	[Parameter]
+	public RenderFragment? ChildContent { get; set; }
+}

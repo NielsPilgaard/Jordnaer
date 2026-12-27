@@ -1,0 +1,30 @@
+@* The categories of a group, person or post. Use CategorySelector to choose between them. *@
+@if (_categories.Length > 0)
+{
+	<ul class="category-tags" aria-label="Kategorier">
+		@foreach (var category in _categories.Take(Max))
+		{
+			var style = CategoryStyle.Get(category);
+			<li class="category-tag @style.TintClass">
+				<MudIcon Icon="@style.Icon" aria-hidden="true" />
+				@category
+			</li>
+		}
+		@if (_categories.Length > Max)
+		{
+			<li class="category-tag tint-omsorg">+@(_categories.Length - Max)</li>
+		}
+	</ul>
+}
+
+@code {
+	private string[] _categories = [];
+
+	[Parameter, EditorRequired]
+	public required IEnumerable<string> Categories { get; set; }
+
+	[Parameter]
+	public int Max { get; set; } = int.MaxValue;
+
+	protected override void OnParametersSet() => _categories = CategoryStyle.Sort(Categories).ToArray();
+}

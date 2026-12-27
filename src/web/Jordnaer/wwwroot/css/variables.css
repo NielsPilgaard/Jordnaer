@@ -13,6 +13,8 @@
     --color-omsorg: #FFF1D2;      /* Care - light surface */
     --color-leg: #7CC4E8;         /* Play - light blue surface */
     --color-leg-light: #E3F3FB;   /* Play, lighter - larger areas and filter chips */
+    --color-ro-light: #E0F0E7;    /* Calm, lighter - category labels */
+    --color-moede-red-light: #F9E4DD; /* Accent, lighter - category labels */
 
     /* Active State Colors */
     --color-active-bg: color-mix(in srgb, var(--color-leg) 30%, transparent);

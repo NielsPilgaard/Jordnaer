@@ -14,12 +14,14 @@ The palette is called Sommereng. It was chosen in [task 07](../tasks/07-color-pa
 |---|---|---|---|---|
 | GLÆDE | `#F5B335` | `Joy` | `--color-glaede` | Cards, highlights and initials |
 | RO | `#2F7D5B` | `Calm` | `--color-ro` | Main buttons and links |
+| RO, lighter | `#E0F0E7` | `CalmLight` | `--color-ro-light` | Category labels |
 | MØDE | `#22384F` | `Meeting` | `--color-moede` | Body text |
 | MØDE, softer | `#4F6175` | `MeetingLight` | - | Labels and captions |
 | MØDE red | `#A93A21` | `Accent` | `--color-moede-red` | Headings, quotes and payoffs |
+| MØDE red, lighter | `#F9E4DD` | `AccentLight` | `--color-moede-red-light` | Category labels |
 | OMSORG | `#FFF1D2` | `Care` | `--color-omsorg` | Bands and highlighted boxes |
 | OMSORG, lighter | `#FFF8E8` | `CareLight` | - | Larger areas with longer text |
-| LEG | `#7CC4E8` | `Play` | `--color-leg` | Cards and chips |
+| LEG | `#7CC4E8` | `Play` | `--color-leg` | Cards and bands |
 | LEG, lighter | `#E3F3FB` | `PlayLight` | `--color-leg-light` | Larger areas and filter chips |
 
 `Success`, `Warning` and `ErrorRed` are for messages only.
@@ -37,6 +39,28 @@ The palette is called Sommereng. It was chosen in [task 07](../tasks/07-color-pa
 `JordnaerPaletteTests` fails if a text and background pair in the theme has a contrast below 4.5:1, or if `variables.css`
 and `JordnaerPalette` disagree.
 
+## Pages with a colored band
+
+Pages where people browse start with `PageBand`: heading, one short sentence and the one thing people come for, such as
+search fields. The styles are in `browse.css`. Full-strength color is only for these bands:
+
+| Page | Color | `ColorClass` |
+|---|---|---|
+| Grupper | GLÆDE | `bg-glaede` |
+| Søg | LEG | `bg-leg` |
+| Opslag | OMSORG, with the heading in MØDE red | `bg-omsorg` |
+
+The top bar has the same color behind the current link. Everywhere else, use a paler color, such as `PageHeader`'s.
+Put results right below the band. On a phone, the heading and the search fields must be visible without scrolling.
+
+## Categories
+
+- `CategorySelector` lets people choose categories, in search and in forms. Selected ones are navy with a check mark.
+- `CategoryTags` shows the categories of a group, person or post.
+
+Both get the icon, color and order from `CategoryStyle`, by name. A new category looks like "Andet" and comes last until
+it's added there.
+
 ## Pages with a colored header
 
 Pages about one group or one person start with `PageHeader`: picture, name, short facts and buttons on a light brand
@@ -49,8 +73,7 @@ color across the full width. Groups are cream, and people are light blue (`page-
   `page-notice` for the one thing that needs attention.
 - Leave out sections and facts that have no content.
 
-Search results use `SearchCard`, with cream categories for groups and light blue for people, so they match the page they
-lead to.
+Search results use `SearchCard`.
 
 ## Typography
 

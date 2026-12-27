@@ -1,68 +1,40 @@
 @inject ICategoryCache CategoryCache
 
-<style>
-    .category-chip-selected {
-        background-color: var(--color-glaede) !important;
-        color: var(--color-moede) !important;
-    }
+<div class="category-chips" role="group" aria-label="Kategorier">
+	@foreach (var category in _allCategories)
+	{
+		var isSelected = Categories?.Contains(category) == true;
+		<button type="button" class="category-chip" aria-pressed="@(isSelected ? "true" : "false")"
+				@onclick="() => ToggleAsync(category)" @key="category">
+			<MudIcon Icon="@(isSelected ? Icons.Material.Filled.Check : CategoryStyle.Get(category).Icon)" aria-hidden="true" />
+			@category
+		</button>
+	}
+</div>
 
-    .category-chip-selected:hover {
-        background-color: color-mix(in srgb, var(--color-glaede) 88%, black) !important;
-    }
-
-    .category-chip-unselected {
-        background-color: var(--color-leg-light) !important;
-        box-shadow: inset 0 0 0 1px var(--color-leg);
-        color: var(--color-moede) !important;
-    }
-
-    .category-chip-unselected:hover {
-        background-color: color-mix(in srgb, var(--color-leg) 45%, white) !important;
-    }
-
-    .category-chip-set {
-        display: flex;
-        flex-wrap: wrap;
-        justify-content: center;
-        gap: 8px;
-    }
-</style>
-
-<MudChipSet T="string" Class="category-chip-set"
-    SelectionMode="SelectionMode.MultiSelection" SelectedValues="Categories" CheckMark
-    SelectedValuesChanged="SelectedCategoriesChanged">
-    @foreach (var category in _allCategories)
-    {
-        var isSelected = Categories?.Contains(category) == true;
-        <MudChip Text="@category" Value="@category" Variant="Variant.Filled"
-            Color="Color.Default"
-            Size="Size.Medium"
-            Class="@(isSelected ? "category-chip-selected" : "category-chip-unselected")" />
-    }
-
-</MudChipSet>
 @code
 {
-    private List<string> _allCategories = [];
+	private string[] _allCategories = [];
 
-    [Parameter]
-    public string[]? Categories { get; set; }
+	[Parameter]
+	public string[]? Categories { get; set; }
 
-    [Parameter]
-    public EventCallback<string[]?> CategoriesChanged { get; set; }
+	[Parameter]
+	public EventCallback<string[]?> CategoriesChanged { get; set; }
 
-    protected override async Task OnInitializedAsync()
-    {
-        var cachedCategories = await CategoryCache.GetOrCreateCategoriesAsync();
-        _allCategories = cachedCategories.Select(x => x.Name).ToList();
-    }
+	protected override async Task OnInitializedAsync()
+	{
+		var cachedCategories = await CategoryCache.GetOrCreateCategoriesAsync();
+		_allCategories = CategoryStyle.Sort(cachedCategories.Select(x => x.Name)).ToArray();
+	}
 
-    private async Task SelectedCategoriesChanged(IEnumerable<string?>? categories)
-    {
-        Categories = (categories is null
-        ? []
-        : categories.Where(x => x != null).ToArray())!;
+	private async Task ToggleAsync(string category)
+	{
+		var selected = Categories ?? [];
+		Categories = selected.Contains(category)
+			? selected.Where(x => x != category).ToArray()
+			: [.. selected, category];
 
-        await CategoriesChanged.InvokeAsync(Categories);
-    }
+		await CategoriesChanged.InvokeAsync(Categories);
+	}
 }

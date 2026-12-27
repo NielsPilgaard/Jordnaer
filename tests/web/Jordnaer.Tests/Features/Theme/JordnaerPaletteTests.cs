@@ -48,6 +48,8 @@ public class JordnaerPaletteTests
 		Add("Meeting on Care", JordnaerPalette.Meeting, JordnaerPalette.Care);
 		Add("Meeting on Play", JordnaerPalette.Meeting, JordnaerPalette.Play);
 		Add("Meeting on PlayLight", JordnaerPalette.Meeting, JordnaerPalette.PlayLight);
+		Add("Meeting on CalmLight", JordnaerPalette.Meeting, JordnaerPalette.CalmLight);
+		Add("Meeting on AccentLight", JordnaerPalette.Meeting, JordnaerPalette.AccentLight);
 		Add("Accent on Care", JordnaerPalette.Accent, JordnaerPalette.Care);
 		Add("Accent on PlayLight", JordnaerPalette.Accent, JordnaerPalette.PlayLight);
 
@@ -85,6 +87,9 @@ public class JordnaerPaletteTests
 		css.Should().ContainEquivalentOf($"--color-moede-red: {JordnaerPalette.Accent.ToHex()};");
 		css.Should().ContainEquivalentOf($"--color-omsorg: {JordnaerPalette.Care.ToHex()};");
 		css.Should().ContainEquivalentOf($"--color-leg: {JordnaerPalette.Play.ToHex()};");
+		css.Should().ContainEquivalentOf($"--color-leg-light: {JordnaerPalette.PlayLight.ToHex()};");
+		css.Should().ContainEquivalentOf($"--color-ro-light: {JordnaerPalette.CalmLight.ToHex()};");
+		css.Should().ContainEquivalentOf($"--color-moede-red-light: {JordnaerPalette.AccentLight.ToHex()};");
 	}
 
 	private static string FindVariablesCss()

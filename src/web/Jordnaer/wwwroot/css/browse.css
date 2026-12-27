@@ -1,0 +1,235 @@
+/* ========================================
+   PAGES WHERE PEOPLE BROWSE: Grupper, Søg and Opslag
+   ======================================== */
+
+/* The top bar isn't fixed, so the band can start right below it. The hill is as wide as the window. */
+.mud-main-content:has(.page-band) {
+    padding-top: 0;
+    overflow-x: clip;
+}
+
+/* PageBand.razor. The color is a bg- class. */
+.page-band {
+    position: relative;
+    padding: 26px 0 54px;
+    /* Fills the full window width without causing sideways scrolling */
+    border-image: conic-gradient(var(--band-color) 0 0) fill 0 / 0 / 0 100vmax;
+}
+
+.page-band.bg-glaede {
+    --band-color: var(--color-glaede);
+}
+
+.page-band.bg-leg {
+    --band-color: var(--color-leg);
+}
+
+.page-band.bg-omsorg {
+    --band-color: var(--color-omsorg);
+}
+
+.page-band-content {
+    position: relative;
+    z-index: 1;
+}
+
+.page-band-title {
+    max-width: 13em;
+    margin: 0;
+    padding-right: 60px;
+    color: var(--color-moede);
+    font-family: var(--font-heading);
+    font-size: 2.125rem;
+    font-weight: 400;
+    line-height: 1.12;
+    letter-spacing: 0.03em;
+    text-wrap: balance;
+}
+
+.bg-omsorg .page-band-title {
+    color: var(--color-moede-red);
+}
+
+.page-band-text {
+    max-width: 34em;
+    margin: 8px 0 0;
+    font-family: var(--font-body-medium);
+    font-size: 1.0625rem;
+}
+
+.page-band-bees {
+    position: absolute;
+    top: -14px;
+    right: 0;
+    width: 66px;
+}
+
+.page-band-trail {
+    display: none;
+}
+
+.page-band-hill {
+    position: absolute;
+    bottom: -1px;
+    left: 50%;
+    display: block;
+    width: 100vw;
+    height: 34px;
+    transform: translateX(-50%);
+    fill: white;
+}
+
+/* Choose categories (CategorySelector.razor) */
+.category-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.category-chip {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    gap: 6px;
+    min-height: 44px;
+    padding: 0 14px;
+    border: 0;
+    border-radius: 22px;
+    background-color: var(--color-leg-light);
+    color: var(--color-moede);
+    font-family: var(--font-body-bold);
+    font-size: 0.9375rem;
+    cursor: pointer;
+    transition: background-color var(--transition-fast);
+}
+
+.category-chip:hover {
+    background-color: color-mix(in srgb, var(--color-leg) 45%, white);
+}
+
+.category-chip[aria-pressed="true"] {
+    background-color: var(--color-moede);
+    color: white;
+}
+
+.category-chip:focus-visible {
+    outline: 3px solid var(--color-moede);
+    outline-offset: 2px;
+}
+
+.category-chip .mud-icon-root {
+    font-size: 1.25rem;
+}
+
+.page-band .category-chip:not([aria-pressed="true"]) {
+    background-color: white;
+}
+
+.page-band .category-chip:not([aria-pressed="true"]):hover {
+    background-color: var(--color-omsorg);
+}
+
+/* One row that scrolls sideways, so the results stay close on a phone */
+.page-band .category-chips {
+    flex-wrap: nowrap;
+    margin: 14px -16px 0;
+    padding: 5px 16px;
+    overflow-x: auto;
+    scrollbar-width: none;
+}
+
+/* Show categories (CategoryTags.razor) */
+.category-tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.category-tag {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 4px 12px;
+    border-radius: 14px;
+    background-color: var(--tint);
+    font-family: var(--font-body-bold);
+    font-size: 0.875rem;
+    line-height: 1.4;
+}
+
+.category-tag .mud-icon-root {
+    font-size: 1rem;
+}
+
+.page-header .category-tag {
+    background-color: white;
+}
+
+.tint-leg {
+    --tint: var(--color-leg-light);
+}
+
+.tint-ro {
+    --tint: var(--color-ro-light);
+}
+
+.tint-moede-red {
+    --tint: var(--color-moede-red-light);
+}
+
+.tint-omsorg {
+    --tint: var(--color-omsorg);
+}
+
+@media (min-width: 768px) {
+    .page-band {
+        padding: 44px 0 96px;
+    }
+
+    .page-band-title {
+        font-size: 3.25rem;
+    }
+
+    .page-band-text {
+        font-size: 1.1875rem;
+    }
+
+    .page-band-hill {
+        height: 64px;
+    }
+
+    .page-band-bees {
+        top: -22px;
+        width: 138px;
+    }
+
+    .page-band-trail {
+        position: absolute;
+        top: 4px;
+        right: 128px;
+        display: block;
+        width: 300px;
+        height: 110px;
+        fill: none;
+        opacity: 0.55;
+        stroke: var(--color-moede);
+        stroke-dasharray: 2 11;
+        stroke-linecap: round;
+        stroke-width: 3;
+    }
+
+    .page-band .category-chips {
+        flex-wrap: wrap;
+        margin: 11px 0 0;
+        padding: 5px 0;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .category-chip {
+        transition: none;
+    }
+}
