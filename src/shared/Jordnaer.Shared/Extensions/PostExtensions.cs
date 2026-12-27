@@ -18,7 +18,8 @@ public static class PostExtensions
 			},
 			City = post.City,
 			ZipCode = post.ZipCode,
-			Categories = post.Categories.Select(category => category.Name).ToList()
+			Categories = post.Categories.Select(category => category.Name).ToList(),
+			CategoryIds = post.Categories.Select(category => category.Id).ToList()
 		};
 	}
 

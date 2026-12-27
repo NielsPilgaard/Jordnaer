@@ -157,7 +157,7 @@
 {
 { "PostId", PostItem.Id },
 { "InitialText", PostItem.Text },
-{ "InitialCategories", PostItem.Categories.ToList() },
+{ "InitialCategories", PostItem.CategoryIds.Zip(PostItem.Categories, (id, name) => new Category { Id = id, Name = name }).ToList() },
 { "CurrentUserId", CurrentUserId }
 };
 
