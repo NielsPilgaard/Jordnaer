@@ -81,8 +81,9 @@ public static class SeedDatabase
 
 		var categories = new List<Category>
 		{
+			new() {Name = "Hjemmeundervisning"},
+			new() {Name = "Hjemmepasning"},
 			new() {Name = "Legeaftale"},
-			new() {Name = "Hjemmeskole"},
 			new() {Name = "Privat Dagpleje"},
 			new() {Name = "Forældregruppe"},
 			new() {Name = "Sportsaktiviteter"},
