@@ -55,8 +55,8 @@ One PR each, in this order.
 ### 2. Shared parts
 
 - `PageBand`: heading, short text, content, wavy bottom edge, and the bees from `bier.png` as decoration.
-- `CategoryChip`: used for filters and labels. Icon, color and order come from one lookup by name. Unknown names look like Andet
-  and come last.
+- `CategorySelector` for filters and `CategoryTags` for labels. Icon and order come from one lookup by name, and so does the color
+  of labels. Unselected filters share one color. Unknown names look like Andet and come last.
 - Give the top bar a white background, the logo, and the page's color behind the current link. The phone menu is
   [task 10](10-mobile-bottom-bar.md).
 - Describe the bands and chips in `docs/DESIGN_SYSTEM.md`, including when to use full-strength color.

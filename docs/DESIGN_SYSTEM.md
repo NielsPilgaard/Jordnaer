@@ -58,8 +58,9 @@ Put results right below the band. On a phone, the heading and the search fields 
 - `CategorySelector` lets people choose categories, in search and in forms. Selected ones are navy with a check mark.
 - `CategoryTags` shows the categories of a group, person or post.
 
-Both get the icon, color and order from `CategoryStyle`, by name. A new category looks like "Andet" and comes last until
-it's added there.
+Both get the icon and order from `CategoryStyle`, by name. `CategoryTags` also gets its color there, but is white in
+`PageHeader`, where the colors would blend in. The unselected choices in `CategorySelector` all have the same color, so the
+selected ones stand out. A new category looks like "Andet" and comes last until it's added to `CategoryStyle`.
 
 ## Pages with a colored header
 
