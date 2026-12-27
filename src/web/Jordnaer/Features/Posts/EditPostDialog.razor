@@ -40,7 +40,7 @@
     public string InitialText { get; set; } = string.Empty;
 
     [Parameter]
-    public List<string> InitialCategories { get; set; } = [];
+    public List<Category> InitialCategories { get; set; } = [];
 
 
     [Parameter]
@@ -55,21 +55,14 @@
     protected override async Task OnInitializedAsync()
     {
         _allCategories = await CategoryCache.GetOrCreateCategoriesAsync();
-        _selectedCategoryNames = InitialCategories.ToList();
-        _selectedCategories = _allCategories.Where(c => InitialCategories.Contains(c.Name)).ToList();
+        _selectedCategoryNames = CategorySelection.GetSelectedNames(_allCategories, InitialCategories).ToList();
+        _selectedCategories = CategorySelection.GetSelected(_allCategories, _selectedCategoryNames, InitialCategories);
     }
 
     private void OnCategoriesChanged(string[]? categories)
     {
-        if (categories is null)
-        {
-            _selectedCategories.Clear();
-            _selectedCategoryNames = [];
-            return;
-        }
-
-        _selectedCategoryNames = categories.ToList();
-        _selectedCategories = _allCategories.Where(c => categories.Contains(c.Name)).ToList();
+        _selectedCategoryNames = categories?.ToList() ?? [];
+        _selectedCategories = CategorySelection.GetSelected(_allCategories, _selectedCategoryNames, InitialCategories);
     }
 
     private async Task SaveChanges()

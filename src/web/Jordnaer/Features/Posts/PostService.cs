@@ -46,8 +46,8 @@ public class PostService(IDbContextFactory<JordnaerDbContext> contextFactory, Cu
 			return new Error<string>("Opslaget skal indeholde tekst.");
 		}
 
-		// Mark Categories as Modified, so they're not re-added to the Categories table
-		post.Categories.ForEach(x => context.Entry(x).State = EntityState.Modified);
+		// Mark Categories as Unchanged, so they're neither re-added nor renamed to an outdated cached name
+		post.Categories.ForEach(x => context.Entry(x).State = EntityState.Unchanged);
 
 		context.Posts.Add(post);
 

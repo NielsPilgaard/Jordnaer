@@ -18,4 +18,7 @@ public class PostDto
 	public required UserSlim Author { get; init; }
 
 	public List<string> Categories { get; set; } = [];
+
+	/// <summary>The ids of <see cref="Categories"/>, in the same order.</summary>
+	public List<int> CategoryIds { get; set; } = [];
 }

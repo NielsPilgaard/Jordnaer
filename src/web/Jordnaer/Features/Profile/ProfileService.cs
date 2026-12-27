@@ -146,9 +146,7 @@ public sealed class ProfileService(
 			}
 			else
 			{
-				category.LoadValuesFrom(categoryDto);
 				currentUserProfile.Categories.Add(category);
-				context.Entry(category).State = EntityState.Modified;
 			}
 		}
 

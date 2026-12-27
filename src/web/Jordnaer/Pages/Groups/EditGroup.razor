@@ -141,7 +141,7 @@
             }
 
             // Initialize selected category names
-            _selectedCategoryNames = _group.Categories.Select(c => c.Name).ToArray();
+            _selectedCategoryNames = CategorySelection.GetSelectedNames(_categories, _group.Categories);
         }
 
         _isLoading = false;
@@ -226,9 +226,7 @@
         }
     
         // Sync selected categories back to group
-        _group.Categories = _categories
-        .Where(c => _selectedCategoryNames != null && _selectedCategoryNames.Contains(c.Name))
-        .ToList();
+        _group.Categories = CategorySelection.GetSelected(_categories, _selectedCategoryNames, _group.Categories);
 
         _group.Description = await _textEditorComponent.GetHtmlAsync();
 

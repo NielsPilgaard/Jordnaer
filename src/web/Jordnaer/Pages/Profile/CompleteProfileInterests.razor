@@ -107,7 +107,7 @@
         _categories = await CategoryCache.GetOrCreateCategoriesAsync();
 
         // Pre-populate selected categories
-        _selectedCategoryNames = _userProfile.Categories?.Select(c => c.Name).ToArray() ?? [];
+        _selectedCategoryNames = CategorySelection.GetSelectedNames(_categories, _userProfile.Categories);
 
         _isLoading = false;
     }
@@ -164,9 +164,7 @@
         _userProfile.Description = await _textEditorComponent.GetHtmlAsync();
 
         // Sync selected categories back to user profile
-        _userProfile.Categories = _categories
-        .Where(c => _selectedCategoryNames != null && _selectedCategoryNames.Contains(c.Name))
-        .ToList();
+        _userProfile.Categories = CategorySelection.GetSelected(_categories, _selectedCategoryNames, _userProfile.Categories);
 
         // Save to database
         var result = await ProfileService.UpdateUserProfile(_userProfile);

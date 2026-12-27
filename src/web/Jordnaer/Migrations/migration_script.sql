@@ -512,7 +512,7 @@ IF NOT EXISTS (
 )
 BEGIN
     INSERT INTO [__EFMigrationsHistory] ([MigrationId], [ProductVersion])
-    VALUES (N'20231112182745_Initial', N'10.0.2');
+    VALUES (N'20231112182745_Initial', N'11.0.1');
 END;
 
 COMMIT;
@@ -524,15 +524,7 @@ IF NOT EXISTS (
     WHERE [MigrationId] = N'20231112191227_Add_UniqueName_ToGroup'
 )
 BEGIN
-    DROP INDEX [IX_Groups_Name] ON [Groups];
-END;
-
-IF NOT EXISTS (
-    SELECT * FROM [__EFMigrationsHistory]
-    WHERE [MigrationId] = N'20231112191227_Add_UniqueName_ToGroup'
-)
-BEGIN
-    CREATE UNIQUE INDEX [IX_Groups_Name] ON [Groups] ([Name]);
+    CREATE UNIQUE INDEX [IX_Groups_Name] ON [Groups] ([Name]) WITH (DROP_EXISTING = ON);
 END;
 
 IF NOT EXISTS (
@@ -541,7 +533,7 @@ IF NOT EXISTS (
 )
 BEGIN
     INSERT INTO [__EFMigrationsHistory] ([MigrationId], [ProductVersion])
-    VALUES (N'20231112191227_Add_UniqueName_ToGroup', N'10.0.2');
+    VALUES (N'20231112191227_Add_UniqueName_ToGroup', N'11.0.1');
 END;
 
 COMMIT;
@@ -562,7 +554,7 @@ IF NOT EXISTS (
 )
 BEGIN
     INSERT INTO [__EFMigrationsHistory] ([MigrationId], [ProductVersion])
-    VALUES (N'20240219081648_Add_ApplicationUser_Cookie', N'10.0.2');
+    VALUES (N'20240219081648_Add_ApplicationUser_Cookie', N'11.0.1');
 END;
 
 COMMIT;
@@ -656,7 +648,7 @@ IF NOT EXISTS (
 )
 BEGIN
     INSERT INTO [__EFMigrationsHistory] ([MigrationId], [ProductVersion])
-    VALUES (N'20250220204935_Add_Posts_And_GroupPosts', N'10.0.2');
+    VALUES (N'20250220204935_Add_Posts_And_GroupPosts', N'11.0.1');
 END;
 
 COMMIT;
@@ -677,7 +669,7 @@ IF NOT EXISTS (
 )
 BEGIN
     INSERT INTO [__EFMigrationsHistory] ([MigrationId], [ProductVersion])
-    VALUES (N'20250220210616_Add_ZipCodeIndex_On_Post', N'10.0.2');
+    VALUES (N'20250220210616_Add_ZipCodeIndex_On_Post', N'11.0.1');
 END;
 
 COMMIT;
@@ -690,10 +682,9 @@ IF NOT EXISTS (
 )
 BEGIN
     DECLARE @var nvarchar(max);
-    SELECT @var = QUOTENAME([d].[name])
-    FROM [sys].[default_constraints] [d]
-    INNER JOIN [sys].[columns] [c] ON [d].[parent_column_id] = [c].[column_id] AND [d].[parent_object_id] = [c].[object_id]
-    WHERE ([d].[parent_object_id] = OBJECT_ID(N'[Posts]') AND [c].[name] = N'Text');
+    SELECT @var = QUOTENAME(OBJECT_NAME([c].[default_object_id]))
+    FROM [sys].[columns] [c]
+    WHERE [c].[object_id] = OBJECT_ID(N'[Posts]') AND [c].[name] = N'Text';
     IF @var IS NOT NULL EXEC(N'ALTER TABLE [Posts] DROP CONSTRAINT ' + @var + ';');
     ALTER TABLE [Posts] ALTER COLUMN [Text] nvarchar(4000) NOT NULL;
 END;
@@ -704,10 +695,9 @@ IF NOT EXISTS (
 )
 BEGIN
     DECLARE @var1 nvarchar(max);
-    SELECT @var1 = QUOTENAME([d].[name])
-    FROM [sys].[default_constraints] [d]
-    INNER JOIN [sys].[columns] [c] ON [d].[parent_column_id] = [c].[column_id] AND [d].[parent_object_id] = [c].[object_id]
-    WHERE ([d].[parent_object_id] = OBJECT_ID(N'[GroupPosts]') AND [c].[name] = N'Text');
+    SELECT @var1 = QUOTENAME(OBJECT_NAME([c].[default_object_id]))
+    FROM [sys].[columns] [c]
+    WHERE [c].[object_id] = OBJECT_ID(N'[GroupPosts]') AND [c].[name] = N'Text';
     IF @var1 IS NOT NULL EXEC(N'ALTER TABLE [GroupPosts] DROP CONSTRAINT ' + @var1 + ';');
     ALTER TABLE [GroupPosts] ALTER COLUMN [Text] nvarchar(4000) NOT NULL;
 END;
@@ -718,7 +708,7 @@ IF NOT EXISTS (
 )
 BEGIN
     INSERT INTO [__EFMigrationsHistory] ([MigrationId], [ProductVersion])
-    VALUES (N'20251218120748_Increase_Post_Text_Limit', N'10.0.2');
+    VALUES (N'20251218120748_Increase_Post_Text_Limit', N'11.0.1');
 END;
 
 COMMIT;
@@ -731,10 +721,9 @@ IF NOT EXISTS (
 )
 BEGIN
     DECLARE @var2 nvarchar(max);
-    SELECT @var2 = QUOTENAME([d].[name])
-    FROM [sys].[default_constraints] [d]
-    INNER JOIN [sys].[columns] [c] ON [d].[parent_column_id] = [c].[column_id] AND [d].[parent_object_id] = [c].[object_id]
-    WHERE ([d].[parent_object_id] = OBJECT_ID(N'[GroupPosts]') AND [c].[name] = N'ZipCode');
+    SELECT @var2 = QUOTENAME(OBJECT_NAME([c].[default_object_id]))
+    FROM [sys].[columns] [c]
+    WHERE [c].[object_id] = OBJECT_ID(N'[GroupPosts]') AND [c].[name] = N'ZipCode';
     IF @var2 IS NOT NULL EXEC(N'ALTER TABLE [GroupPosts] DROP CONSTRAINT ' + @var2 + ';');
     ALTER TABLE [GroupPosts] DROP COLUMN [ZipCode];
 END;
@@ -745,7 +734,7 @@ IF NOT EXISTS (
 )
 BEGIN
     INSERT INTO [__EFMigrationsHistory] ([MigrationId], [ProductVersion])
-    VALUES (N'20251218130525_Remove_GroupPost_ZipCode', N'10.0.2');
+    VALUES (N'20251218130525_Remove_GroupPost_ZipCode', N'11.0.1');
 END;
 
 COMMIT;
@@ -782,7 +771,7 @@ IF NOT EXISTS (
 )
 BEGIN
     INSERT INTO [__EFMigrationsHistory] ([MigrationId], [ProductVersion])
-    VALUES (N'20251222211350_Add_Location_Geography_Column', N'10.0.2');
+    VALUES (N'20251222211350_Add_Location_Geography_Column', N'11.0.1');
 END;
 
 COMMIT;
@@ -794,15 +783,7 @@ IF NOT EXISTS (
     WHERE [MigrationId] = N'20251226115122_Unique_Username'
 )
 BEGIN
-    DROP INDEX [IX_UserProfiles_UserName] ON [UserProfiles];
-END;
-
-IF NOT EXISTS (
-    SELECT * FROM [__EFMigrationsHistory]
-    WHERE [MigrationId] = N'20251226115122_Unique_Username'
-)
-BEGIN
-    EXEC(N'CREATE UNIQUE INDEX [IX_UserProfiles_UserName] ON [UserProfiles] ([UserName]) WHERE [UserName] IS NOT NULL');
+    EXEC(N'CREATE UNIQUE INDEX [IX_UserProfiles_UserName] ON [UserProfiles] ([UserName]) WHERE [UserName] IS NOT NULL WITH (DROP_EXISTING = ON)');
 END;
 
 IF NOT EXISTS (
@@ -811,7 +792,7 @@ IF NOT EXISTS (
 )
 BEGIN
     INSERT INTO [__EFMigrationsHistory] ([MigrationId], [ProductVersion])
-    VALUES (N'20251226115122_Unique_Username', N'10.0.2');
+    VALUES (N'20251226115122_Unique_Username', N'11.0.1');
 END;
 
 COMMIT;
@@ -832,7 +813,7 @@ IF NOT EXISTS (
 )
 BEGIN
     INSERT INTO [__EFMigrationsHistory] ([MigrationId], [ProductVersion])
-    VALUES (N'20251229214906_Add_ZipCodeLocation_To_Groups', N'10.0.2');
+    VALUES (N'20251229214906_Add_ZipCodeLocation_To_Groups', N'11.0.1');
 END;
 
 COMMIT;
@@ -861,7 +842,7 @@ IF NOT EXISTS (
 )
 BEGIN
     INSERT INTO [__EFMigrationsHistory] ([MigrationId], [ProductVersion])
-    VALUES (N'20260102194640_Add_NotificationSettings', N'10.0.2');
+    VALUES (N'20260102194640_Add_NotificationSettings', N'11.0.1');
 END;
 
 COMMIT;
@@ -874,10 +855,9 @@ IF NOT EXISTS (
 )
 BEGIN
     DECLARE @var3 nvarchar(max);
-    SELECT @var3 = QUOTENAME([d].[name])
-    FROM [sys].[default_constraints] [d]
-    INNER JOIN [sys].[columns] [c] ON [d].[parent_column_id] = [c].[column_id] AND [d].[parent_object_id] = [c].[object_id]
-    WHERE ([d].[parent_object_id] = OBJECT_ID(N'[GroupMemberships]') AND [c].[name] = N'EmailOnNewPost');
+    SELECT @var3 = QUOTENAME(OBJECT_NAME([c].[default_object_id]))
+    FROM [sys].[columns] [c]
+    WHERE [c].[object_id] = OBJECT_ID(N'[GroupMemberships]') AND [c].[name] = N'EmailOnNewPost';
     IF @var3 IS NOT NULL EXEC(N'ALTER TABLE [GroupMemberships] DROP CONSTRAINT ' + @var3 + ';');
     ALTER TABLE [GroupMemberships] ADD DEFAULT CAST(1 AS bit) FOR [EmailOnNewPost];
 END;
@@ -888,7 +868,7 @@ IF NOT EXISTS (
 )
 BEGIN
     INSERT INTO [__EFMigrationsHistory] ([MigrationId], [ProductVersion])
-    VALUES (N'20260102225429_Fix_GroupMembership_Defaults', N'10.0.2');
+    VALUES (N'20260102225429_Fix_GroupMembership_Defaults', N'11.0.1');
 END;
 
 COMMIT;
@@ -967,7 +947,7 @@ IF NOT EXISTS (
 )
 BEGIN
     INSERT INTO [__EFMigrationsHistory] ([MigrationId], [ProductVersion])
-    VALUES (N'20260107220351_Add_Partners_And_Analytics', N'10.0.2');
+    VALUES (N'20260107220351_Add_Partners_And_Analytics', N'11.0.1');
 END;
 
 COMMIT;
@@ -988,10 +968,9 @@ IF NOT EXISTS (
 )
 BEGIN
     DECLARE @var4 nvarchar(max);
-    SELECT @var4 = QUOTENAME([d].[name])
-    FROM [sys].[default_constraints] [d]
-    INNER JOIN [sys].[columns] [c] ON [d].[parent_column_id] = [c].[column_id] AND [d].[parent_object_id] = [c].[object_id]
-    WHERE ([d].[parent_object_id] = OBJECT_ID(N'[Partners]') AND [c].[name] = N'Name');
+    SELECT @var4 = QUOTENAME(OBJECT_NAME([c].[default_object_id]))
+    FROM [sys].[columns] [c]
+    WHERE [c].[object_id] = OBJECT_ID(N'[Partners]') AND [c].[name] = N'Name';
     IF @var4 IS NOT NULL EXEC(N'ALTER TABLE [Partners] DROP CONSTRAINT ' + @var4 + ';');
     ALTER TABLE [Partners] ALTER COLUMN [Name] nvarchar(128) NULL;
 END;
@@ -1002,10 +981,9 @@ IF NOT EXISTS (
 )
 BEGIN
     DECLARE @var5 nvarchar(max);
-    SELECT @var5 = QUOTENAME([d].[name])
-    FROM [sys].[default_constraints] [d]
-    INNER JOIN [sys].[columns] [c] ON [d].[parent_column_id] = [c].[column_id] AND [d].[parent_object_id] = [c].[object_id]
-    WHERE ([d].[parent_object_id] = OBJECT_ID(N'[Partners]') AND [c].[name] = N'Link');
+    SELECT @var5 = QUOTENAME(OBJECT_NAME([c].[default_object_id]))
+    FROM [sys].[columns] [c]
+    WHERE [c].[object_id] = OBJECT_ID(N'[Partners]') AND [c].[name] = N'Link';
     IF @var5 IS NOT NULL EXEC(N'ALTER TABLE [Partners] DROP CONSTRAINT ' + @var5 + ';');
     ALTER TABLE [Partners] ALTER COLUMN [Link] nvarchar(max) NULL;
 END;
@@ -1016,10 +994,9 @@ IF NOT EXISTS (
 )
 BEGIN
     DECLARE @var6 nvarchar(max);
-    SELECT @var6 = QUOTENAME([d].[name])
-    FROM [sys].[default_constraints] [d]
-    INNER JOIN [sys].[columns] [c] ON [d].[parent_column_id] = [c].[column_id] AND [d].[parent_object_id] = [c].[object_id]
-    WHERE ([d].[parent_object_id] = OBJECT_ID(N'[Partners]') AND [c].[name] = N'Description');
+    SELECT @var6 = QUOTENAME(OBJECT_NAME([c].[default_object_id]))
+    FROM [sys].[columns] [c]
+    WHERE [c].[object_id] = OBJECT_ID(N'[Partners]') AND [c].[name] = N'Description';
     IF @var6 IS NOT NULL EXEC(N'ALTER TABLE [Partners] DROP CONSTRAINT ' + @var6 + ';');
     ALTER TABLE [Partners] ALTER COLUMN [Description] nvarchar(500) NULL;
 END;
@@ -1054,7 +1031,7 @@ IF NOT EXISTS (
 )
 BEGIN
     INSERT INTO [__EFMigrationsHistory] ([MigrationId], [ProductVersion])
-    VALUES (N'20260109222001_AddPartnerPermissions', N'10.0.2');
+    VALUES (N'20260109222001_AddPartnerPermissions', N'11.0.1');
 END;
 
 COMMIT;
@@ -1075,7 +1052,7 @@ IF NOT EXISTS (
 )
 BEGIN
     INSERT INTO [__EFMigrationsHistory] ([MigrationId], [ProductVersion])
-    VALUES (N'20260109224836_Remove_Partner_Name_Index', N'10.0.2');
+    VALUES (N'20260109224836_Remove_Partner_Name_Index', N'11.0.1');
 END;
 
 COMMIT;
@@ -1189,7 +1166,7 @@ IF NOT EXISTS (
 )
 BEGIN
     INSERT INTO [__EFMigrationsHistory] ([MigrationId], [ProductVersion])
-    VALUES (N'20260201210247_PendingGroupInvite_And_Partner_Optimizations', N'10.0.2');
+    VALUES (N'20260201210247_PendingGroupInvite_And_Partner_Optimizations', N'11.0.1');
 END;
 
 COMMIT;
@@ -1210,7 +1187,7 @@ IF NOT EXISTS (
 )
 BEGIN
     INSERT INTO [__EFMigrationsHistory] ([MigrationId], [ProductVersion])
-    VALUES (N'20260201221320_RenameChildProfilePictureUrl', N'10.0.2');
+    VALUES (N'20260201221320_RenameChildProfilePictureUrl', N'11.0.1');
 END;
 
 COMMIT;
@@ -1231,7 +1208,7 @@ IF NOT EXISTS (
 )
 BEGIN
     INSERT INTO [__EFMigrationsHistory] ([MigrationId], [ProductVersion])
-    VALUES (N'20260204154220_AddWebsiteUrlToGroups', N'10.0.2');
+    VALUES (N'20260204154220_AddWebsiteUrlToGroups', N'11.0.1');
 END;
 
 COMMIT;
@@ -1260,7 +1237,7 @@ IF NOT EXISTS (
 )
 BEGIN
     INSERT INTO [__EFMigrationsHistory] ([MigrationId], [ProductVersion])
-    VALUES (N'20260207075313_AddPartnerDisplayWindow', N'10.0.2');
+    VALUES (N'20260207075313_AddPartnerDisplayWindow', N'11.0.1');
 END;
 
 COMMIT;
@@ -1336,7 +1313,41 @@ IF NOT EXISTS (
 )
 BEGIN
     INSERT INTO [__EFMigrationsHistory] ([MigrationId], [ProductVersion])
-    VALUES (N'20260213213401_AddNotifications', N'10.0.2');
+    VALUES (N'20260213213401_AddNotifications', N'11.0.1');
+END;
+
+COMMIT;
+GO
+
+BEGIN TRANSACTION;
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261227080247_RenameHjemmeskoleAndAddHjemmepasning'
+)
+BEGIN
+    UPDATE [Categories] SET [Name] = N'Hjemmeundervisning'
+    WHERE [Name] = N'Hjemmeskole'
+        AND NOT EXISTS (SELECT 1 FROM [Categories] WHERE [Name] = N'Hjemmeundervisning');
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261227080247_RenameHjemmeskoleAndAddHjemmepasning'
+)
+BEGIN
+    INSERT INTO [Categories] ([Name], [CreatedUtc])
+    SELECT N'Hjemmepasning', SYSUTCDATETIME()
+    WHERE EXISTS (SELECT 1 FROM [Categories])
+        AND NOT EXISTS (SELECT 1 FROM [Categories] WHERE [Name] = N'Hjemmepasning');
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261227080247_RenameHjemmeskoleAndAddHjemmepasning'
+)
+BEGIN
+    INSERT INTO [__EFMigrationsHistory] ([MigrationId], [ProductVersion])
+    VALUES (N'20261227080247_RenameHjemmeskoleAndAddHjemmepasning', N'11.0.1');
 END;
 
 COMMIT;
