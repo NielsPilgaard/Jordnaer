@@ -517,9 +517,7 @@ public class GroupService(
 			}
 			else
 			{
-				category.LoadValuesFrom(categoryDto);
 				group.Categories.Add(category);
-				context.Entry(category).State = EntityState.Modified;
 			}
 		}
 
@@ -650,9 +648,7 @@ public class GroupService(
 			}
 			else
 			{
-				category.LoadValuesFrom(categoryDto);
 				currentGroup.Categories.Add(category);
-				context.Entry(category).State = EntityState.Modified;
 			}
 		}
 	}

@@ -142,6 +142,31 @@ public class GroupServiceTests : IAsyncLifetime
 	}
 
 	[Fact]
+	public async Task CreateGroupAsync_KeepsTheCategoryName_WhenTheSubmittedNameIsOutdated()
+	{
+		// Arrange
+		AddUserProfile();
+		var category = new Jordnaer.Shared.Category { Name = $"Category {Guid.NewGuid():N}" };
+		_context.Categories.Add(category);
+		await _context.SaveChangesAsync();
+		var group = new Group
+		{
+			Id = Guid.NewGuid(),
+			Name = $"Group {Guid.NewGuid():N}",
+			ShortDescription = "Test",
+			Categories = [new Jordnaer.Shared.Category { Id = category.Id, Name = "Outdated name" }]
+		};
+
+		// Act
+		await _groupService.CreateGroupAsync(group);
+
+		// Assert
+		var savedNames = await _context.Groups.AsNoTracking().Where(x => x.Id == group.Id)
+			.SelectMany(x => x.Categories.Select(c => c.Name)).ToListAsync();
+		savedNames.Should().Equal(category.Name);
+	}
+
+	[Fact]
 	public async Task UpdateGroupAsync_TrimsName_SavedWithTrailingSpace()
 	{
 		// Arrange
