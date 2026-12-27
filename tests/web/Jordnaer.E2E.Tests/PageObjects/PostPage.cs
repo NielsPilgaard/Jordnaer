@@ -12,12 +12,23 @@ public class PostPage(IPage page)
 	private const string PageUrl = "/posts";
 
 	// Create post
-	private ILocator CreatePostTrigger => page.GetByPlaceholder("Hvad tænker du på?");
-	private ILocator PostTextEditor => page.GetByPlaceholder("Del dine tanker...");
+	private ILocator CreatePostTrigger => page.GetByRole(AriaRole.Button, new PageGetByRoleOptions { Name = "Skriv et opslag" });
+	private ILocator PostTextEditor => page.GetByLabel("Dit opslag");
 	private ILocator SubmitPostButton => page.GetByRole(AriaRole.Button, new PageGetByRoleOptions { Name = "Slå op" });
 
 	// Post feed
-	private ILocator PostCards => page.Locator(".warm-shadow.warm-rounded");
+	private ILocator PostCards => page.Locator(".post");
+
+	// Search
+	public ILocator SearchToggle => page.Locator(".post-search-toggle");
+	public ILocator Title => page.Locator("#posts-title");
+
+	public Task SearchForAsync(string words) => page.GetByLabel("Ord i opslaget").FillAsync(words);
+
+	public ILocator CategoryFilter(string category) =>
+		page.Locator(".post-search").GetByRole(AriaRole.Button, new LocatorGetByRoleOptions { Name = category });
+
+	public Task ResetAsync() => page.GetByRole(AriaRole.Button, new PageGetByRoleOptions { Name = "Vis alle opslag" }).ClickAsync();
 
 	public async Task NavigateAsync(string baseUrl)
 	{
@@ -72,6 +83,17 @@ public class PostPage(IPage page)
 		await dialog.WaitForAsync(new LocatorWaitForOptions { State = WaitForSelectorState.Visible });
 		await dialog.GetByRole(AriaRole.Button, new LocatorGetByRoleOptions { Name = "Slet" }).ClickAsync();
 		await postCard.WaitForAsync(new LocatorWaitForOptions { State = WaitForSelectorState.Detached });
+	}
+
+	public async Task EditPostAsync(string postContent, string newContent)
+	{
+		await GetPostWithContent(postContent).Locator("[aria-label='Flere muligheder'] button").ClickAsync();
+		await page.Locator(".mud-menu-item").Filter(new LocatorFilterOptions { HasText = "Redigér" }).ClickAsync();
+
+		var dialog = page.Locator("[role='dialog']");
+		await dialog.GetByLabel("Tekst").FillAsync(newContent);
+		await dialog.GetByRole(AriaRole.Button, new LocatorGetByRoleOptions { Name = "Gem" }).ClickAsync();
+		await dialog.WaitForAsync(new LocatorWaitForOptions { State = WaitForSelectorState.Detached });
 	}
 
 	public ILocator GetPostWithContent(string content) =>

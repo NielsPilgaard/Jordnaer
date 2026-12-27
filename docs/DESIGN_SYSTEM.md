@@ -63,6 +63,8 @@ Both get the icon and order from `CategoryStyle`, by name. `CategoryTags` also g
 `PageHeader`, where the colors would blend in. The unselected choices in `CategorySelector` all have the same color, so the
 selected ones stand out. A new category looks like "Andet" and comes last until it's added to `CategoryStyle`.
 
+A post is a speech bubble in the color of its first category.
+
 ## Pages with a colored header
 
 Pages about one group or one person start with `PageHeader`: picture, name, short facts and buttons on a light brand

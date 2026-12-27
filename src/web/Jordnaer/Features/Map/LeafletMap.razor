@@ -13,7 +13,6 @@
 <div id="@MapId" style="@MapStyle"></div>
 
 @code {
-	private DotNetObjectReference<LeafletMap>? _dotNetHelper;
 	private readonly TaskCompletionSource<bool> _initialization = new(TaskCreationOptions.RunContinuationsAsynchronously);
 	private bool _isInitialized;
 	private bool _mapCreated;
@@ -35,9 +34,6 @@
 	[Parameter]
 	public string MapStyle { get; set; } = "height: 400px; width: 100%; border-radius: 8px;";
 
-	[Parameter]
-	public EventCallback<(double Latitude, double Longitude)> OnLocationSelected { get; set; }
-
 	/// <summary>
 	/// Callback invoked when the map has been initialized and is ready for use
 	/// </summary>
@@ -58,8 +54,6 @@
 	{
 		if (firstRender)
 		{
-			_dotNetHelper = DotNetObjectReference.Create(this);
-
 			// Initialize the map
 			var success = await LeafletMapInterop.InitializeMapAsync(
 			MapId,
@@ -87,37 +81,10 @@
 			}
 
 			_mapCreated = true;
-
-			// Setup click handler
-			await LeafletMapInterop.SetupClickHandlerAsync(MapId, _dotNetHelper);
-			if (_isDisposed)
-			{
-				return;
-			}
-
 			_isInitialized = true;
 			_initialization.TrySetResult(true);
 			await OnMapInitialized.InvokeAsync();
 		}
-	}
-
-	/// <summary>
-	/// Called from JavaScript when the map is clicked
-	/// </summary>
-	[JSInvokable]
-	public async Task OnMapClicked(double lat, double lng)
-	{
-		await OnLocationSelected.InvokeAsync((lat, lng));
-	}
-
-	/// <summary>
-	/// Updates the search radius visualization on the map
-	/// </summary>
-	public async Task UpdateSearchRadiusAsync(double lat, double lng, int radiusKm, bool fitBounds = false)
-	{
-		if (!_isInitialized) return;
-
-		await LeafletMapInterop.UpdateSearchRadiusAsync(MapId, lat, lng, radiusKm, fitBounds);
 	}
 
 	/// <summary>
@@ -141,32 +108,6 @@
 	}
 
 	/// <summary>
-	/// Removes the marker from the map
-	/// </summary>
-	public async Task RemoveMarkerAsync()
-	{
-		if (!_isInitialized)
-		{
-			return;
-		}
-
-		await LeafletMapInterop.RemoveMarkerAsync(MapId);
-	}
-
-	/// <summary>
-	/// Removes the search radius circle from the map
-	/// </summary>
-	public async Task RemoveSearchRadiusAsync()
-	{
-		if (!_isInitialized)
-		{
-			return;
-		}
-
-		await LeafletMapInterop.RemoveSearchRadiusAsync(MapId);
-	}
-
-	/// <summary>
 	/// Updates group markers on the map with clustering
 	/// </summary>
 	public async Task<bool> UpdateGroupMarkersAsync(IEnumerable<GroupMarkerData> groups)
@@ -180,42 +121,6 @@
 		if (!success)
 		{
 			Logger.LogWarning("Failed to update group markers on map {MapId}", MapId);
-		}
-		return success;
-	}
-
-	/// <summary>
-	/// Clears all group markers from the map
-	/// </summary>
-	public async Task<bool> ClearGroupMarkersAsync()
-	{
-		if (!_isInitialized)
-		{
-			return false;
-		}
-
-		var success = await LeafletMapInterop.ClearGroupMarkersAsync(MapId);
-		if (!success)
-		{
-			Logger.LogWarning("Failed to clear group markers on map {MapId}", MapId);
-		}
-		return success;
-	}
-
-	/// <summary>
-	/// Fits the map view to show all group markers
-	/// </summary>
-	public async Task<bool> FitBoundsToMarkersAsync(int padding = 50)
-	{
-		if (!_isInitialized)
-		{
-			return false;
-		}
-
-		var success = await LeafletMapInterop.FitBoundsToMarkersAsync(MapId, padding);
-		if (!success)
-		{
-			Logger.LogWarning("Failed to fit bounds to markers on map {MapId}", MapId);
 		}
 		return success;
 	}
@@ -242,7 +147,5 @@
 		{
 			await LeafletMapInterop.DisposeMapAsync(MapId);
 		}
-
-		_dotNetHelper?.Dispose();
 	}
 }

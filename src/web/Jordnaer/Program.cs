@@ -189,6 +189,10 @@ app.MapLandingPageGroups();
 app.MapGet("/partners", (HttpRequest request) => Results.Redirect($"/partnere{request.QueryString}", permanent: true))
    .ExcludeFromDescription();
 
+// Old address of the post search
+app.MapGet("/posts/search", (HttpRequest request) => Results.Redirect($"/posts{request.QueryString}", permanent: true))
+   .ExcludeFromDescription();
+
 // Old addresses of the group page. The order puts them before OldGroupPages.razor, which has the same routes.
 app.MapGet("/groups/discover", (HttpRequest request) => Results.Redirect($"/groups{request.QueryString}", permanent: true))
    .WithOrder(-1)

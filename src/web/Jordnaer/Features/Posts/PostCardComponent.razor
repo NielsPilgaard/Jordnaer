@@ -2,118 +2,99 @@
 @inject IDialogService DialogService
 @inject ISnackbar Snackbar
 @inject NavigationManager Navigation
-@inject ICategoryCache CategoryCache
 @inject SocialShareService ShareService
 @inject IOptions<AppOptions> AppOptions
 
-<MudCard Class="mb-4 warm-shadow warm-rounded" Elevation="3">
-    @* Header Section - Author Info *@
-    <MudCardHeader Style="@($"border-bottom: 1px solid {JordnaerPalette.Care}; padding-bottom: 12px;")">
-        <CardHeaderAvatar>
-            <InitialAvatar Name="@_avatarName" PictureUrl="@PostItem.Author.ProfilePictureUrl" />
-        </CardHeaderAvatar>
-        <CardHeaderContent>
-            <MudText Typo="Typo.body1" Style="@($"font-weight: 600; color: {JordnaerPalette.Meeting};")">
-                <MudLink Underline="Underline.Hover" title="@_title" Href="@($"/{PostItem.Author.UserName}")"
-                    Color="Color.Inherit">
-                    @PostItem.Author.DisplayName
-                </MudLink>
-            </MudText>
-            <MudText Typo="Typo.body2" Style="@($"color: {JordnaerPalette.Meeting}; opacity: 0.7; cursor: pointer;")"
-                @onclick="ToggleTimeDisplay"
-                title="@(_showExactTime ? "Klik for at vise relativ tid" : "Klik for at vise præcis tid")">
-                @GetDisplayTime()
-            </MudText>
-            @if (PostItem.ZipCode is not null && !string.IsNullOrEmpty(PostItem.City))
-            {
-                <MudText Typo="Typo.caption" Style="@($"color: {JordnaerPalette.Meeting}; opacity: 0.6;")">
-                    📍 @PostItem.ZipCode, @PostItem.City.Sanitize()
-                </MudText>
-            }
-        </CardHeaderContent>
-        <CardHeaderActions>
-            <MudMenu Icon="@Icons.Material.Filled.Share" AnchorOrigin="Origin.BottomRight" Dense Color="Color.Info"
-                aria-label="Del opslag">
-                <MudMenuItem OnClick="ShareToFacebook" Style="color: #1877F2;">
-                    <MudIcon Icon="@Icons.Custom.Brands.Facebook" Class="mud-menu-item-icon" Style="color: #1877F2;" />
-                    Del på Facebook
-                </MudMenuItem>
-                <MudMenuItem OnClick="ShareToBluesky" Style="color: #1185FE;">
-                    <MudIcon Icon="@Icons.Material.Filled.Cloud" Class="mud-menu-item-icon" Style="color: #1185FE;" />
-                    Del på Bluesky
-                </MudMenuItem>
-                <MudMenuItem Icon="@Icons.Material.Filled.IosShare" OnClick="ShareViaApp">
-                    @(ShareService.CanUseNativeShare ? "Del via app" : "Kopiér link")
-                </MudMenuItem>
-            </MudMenu>
-            @if (PostItem.Author.Id == CurrentUserId)
-            {
-                <MudMenu Icon="@Icons.Material.Filled.MoreVert" AnchorOrigin="Origin.BottomRight" Dense
-                    aria-label="Flere muligheder">
-                    <MudMenuItem Icon="@Icons.Material.Filled.Edit" OnClick="OpenEditDialog">
-                        Redigér
-                    </MudMenuItem>
-                    <MudMenuItem Icon="@Icons.Material.Filled.Delete" OnClick="DeletePostAsync" IconColor="Color.Error">
-                        Slet
-                    </MudMenuItem>
-                </MudMenu>
-            }
-        </CardHeaderActions>
-    </MudCardHeader>
-
-    @* Content Section *@
-    <MudLink Href="@($"/posts/{PostItem.Id}")" Style="text-decoration: none; color: inherit; display: block;" Color="Color.Inherit" Underline="Underline.None">
-        <MudCardContent Style="padding: 16px; min-height: 60px;">
-            <MudText Typo="Typo.body1"
-                Style="@($"color: {JordnaerPalette.Meeting}; line-height: 1.6; white-space: pre-wrap; word-wrap: break-word;")">
-                @PostItem.Text.SanitizeHtml()
-            </MudText>
-        </MudCardContent>
-    </MudLink>
-
-    @* Categories Section *@
-    @if (PostItem.Categories.Any())
-    {
-        <MudDivider Style="@($"background-color: {JordnaerPalette.Care}; opacity: 0.5;")" />
-        <MudCardActions Style="padding: 12px 16px;">
-            <MudStack Row Spacing="1" Wrap="Wrap.Wrap">
-                @foreach (var (category, index) in PostItem.Categories.Select((c, i) => (c, i)))
-                {
-                    <MudChip T="string" Size="Size.Small" Class="warm-rounded" Style="@GetCategoryChipStyle(index)">
-                        @category
-                    </MudChip>
-                }
-            </MudStack>
-        </MudCardActions>
-    }
-</MudCard>
+<article class="post" aria-label="@($"Opslag af {Name}")">
+	<InitialAvatar Name="@Name" PictureUrl="@PostItem.Author.ProfilePictureUrl" />
+	<div class="post-author">
+		@if (string.IsNullOrEmpty(PostItem.Author.UserName))
+		{
+			<strong>@Name</strong>
+		}
+		else
+		{
+			<a href="@($"/{Uri.EscapeDataString(PostItem.Author.UserName)}")"><strong>@Name</strong></a>
+		}
+		<span class="post-facts">
+			<time datetime="@PostItem.CreatedUtc.ToString("O")" title="@ExactTime">
+				@if (IsOwnPage)
+				{
+					@ExactTime
+				}
+				else
+				{
+					<a href="@($"/posts/{PostItem.Id}")">@PostItem.CreatedUtc.Humanize(culture: DanishCulture)</a>
+				}
+			</time>
+			@if (Place is not null)
+			{
+				@($" · {Place}")
+			}
+		</span>
+	</div>
+	<div class="post-bubble @TintClass">
+		<div class="post-text">@PostItem.Text.SanitizeHtml()</div>
+		<CategoryTags Categories="PostItem.Categories" />
+		<div class="post-actions">
+			@if (CurrentUser is not null && PostItem.Author.Id != CurrentUser.Id)
+			{
+				<OpenChat Recipients="[PostItem.Author, CurrentUser]" Text="@($"Skriv til {ShortName}")" Class="post-action" Variant="Variant.Text" Color="Color.Info" />
+			}
+			<MudMenu Class="post-share" Label="Del" StartIcon="@Icons.Material.Filled.IosShare" Color="Color.Info" Dense
+					 AnchorOrigin="Origin.BottomRight" TransformOrigin="Origin.TopRight">
+				<MudMenuItem Icon="@Icons.Custom.Brands.Facebook" OnClick="ShareToFacebook">Del på Facebook</MudMenuItem>
+				<MudMenuItem Icon="@Icons.Material.Filled.Cloud" OnClick="ShareToBluesky">Del på Bluesky</MudMenuItem>
+				<MudMenuItem Icon="@Icons.Material.Filled.IosShare" OnClick="ShareViaApp">
+					@(ShareService.CanUseNativeShare ? "Del via app" : "Kopiér link")
+				</MudMenuItem>
+			</MudMenu>
+			@if (PostItem.Author.Id == CurrentUser?.Id)
+			{
+				<MudMenu Icon="@Icons.Material.Filled.MoreVert" AnchorOrigin="Origin.BottomRight" TransformOrigin="Origin.TopRight" Dense
+						 aria-label="Flere muligheder">
+					<MudMenuItem Icon="@Icons.Material.Filled.Edit" OnClick="OpenEditDialog">Redigér</MudMenuItem>
+					<MudMenuItem Icon="@Icons.Material.Filled.Delete" OnClick="DeletePostAsync" IconColor="Color.Error">Slet</MudMenuItem>
+				</MudMenu>
+			}
+		</div>
+	</div>
+</article>
 
 @code {
-    private string _title => $"Gå til {PostItem.Author.UserName.Sanitize()}'s profil";
-    private string? _avatarName => string.IsNullOrWhiteSpace(PostItem.Author.DisplayName)
-        ? PostItem.Author.UserName
-        : PostItem.Author.DisplayName;
-    private bool _showExactTime = false;
+    private string Name => PostItem.Author.DisplayName.Trim() is { Length: > 0 } name ? name : PostItem.Author.UserName ?? "";
+
+    private string ShortName => Name.Split(' ')[0];
+
+    private string? Place => LocationText.For(PostItem.ZipCode, PostItem.City);
+
+    private string ExactTime => PostItem.CreatedUtc.ToLocalTime().ToString("d. MMMM yyyy 'kl.' HH.mm", DanishCulture);
+
+    // Unknown categories and none at all look like "Andet"
+    private string TintClass => CategoryStyle.Get(CategoryStyle.Sort(PostItem.Categories).FirstOrDefault()).TintClass;
 
     [Parameter, EditorRequired]
     public required PostDto PostItem { get; set; }
 
+    /// <summary>
+    /// Null when the visitor isn't logged in.
+    /// </summary>
     [Parameter, EditorRequired]
-    public required string CurrentUserId { get; set; }
+    public UserSlim? CurrentUser { get; set; }
+
+    /// <summary>
+    /// For the post's own page. It shows the exact time instead of a link to the page.
+    /// </summary>
+    [Parameter]
+    public bool IsOwnPage { get; set; }
 
     [Parameter]
     public EventCallback<Guid> OnPostDeleted { get; set; }
 
     [Parameter]
-    public EventCallback OnPostUpdated { get; set; }
+    public EventCallback<Guid> OnPostUpdated { get; set; }
 
     private static readonly CultureInfo DanishCulture = new("da-DK");
-    private static readonly (string bg, string fg)[] CategoryColors =
-    [
-        (JordnaerPalette.Joy.Value, JordnaerPalette.Meeting.Value),
-        (JordnaerPalette.Calm.Value, JordnaerPalette.White.Value),
-        (JordnaerPalette.Care.Value, JordnaerPalette.Meeting.Value)
-    ];
 
     private Uri BaseUri => Navigation.BaseUri.Contains("localhost")
         ? new Uri(AppOptions.Value.BaseUrl)
@@ -130,27 +111,6 @@
         }
     }
 
-    private void ToggleTimeDisplay()
-    {
-        _showExactTime = !_showExactTime;
-    }
-
-    private string GetDisplayTime()
-    {
-        if (_showExactTime)
-        {
-            return PostItem.CreatedUtc.ToLocalTime().ToString("g");
-        }
-
-        return PostItem.CreatedUtc.Humanize(culture: DanishCulture);
-    }
-
-    private string GetCategoryChipStyle(int index)
-    {
-        var color = CategoryColors[index % CategoryColors.Length];
-        return $"background-color: {color.bg}; color: {color.fg}; font-weight: 500; border: none;";
-    }
-
     private async Task OpenEditDialog()
     {
         var parameters = new DialogParameters
@@ -158,7 +118,7 @@
 { "PostId", PostItem.Id },
 { "InitialText", PostItem.Text },
 { "InitialCategories", PostItem.CategoryIds.Zip(PostItem.Categories, (id, name) => new Category { Id = id, Name = name }).ToList() },
-{ "CurrentUserId", CurrentUserId }
+{ "CurrentUserId", CurrentUser?.Id }
 };
 
         var options = new DialogOptions
@@ -174,7 +134,7 @@
 
         if (result is not null && !result.Canceled)
         {
-            await OnPostUpdated.InvokeAsync();
+            await OnPostUpdated.InvokeAsync(PostItem.Id);
         }
     }
 
@@ -191,7 +151,7 @@
             return;
         }
 
-        var deletionResult = await PostService.DeletePostAsync(PostItem.Id, CurrentUserId);
+        var deletionResult = await PostService.DeletePostAsync(PostItem.Id, CurrentUser!.Id);
         if (deletionResult.IsT0)
         {
             Snackbar.Add("Opslaget er slettet", Severity.Success);
@@ -212,7 +172,7 @@
 
     private Task ShareViaApp()
     {
-        var shareText = $"{PostItem.Author.DisplayName}: {PostItem.Text}";
+        var shareText = $"{Name}: {MarkdownRenderer.ToPlainText(PostItem.Text, maxLength: 200)}";
         return ShareService.ShareViaAppAsync(PostUrl, "Mini Møder", shareText);
     }
 

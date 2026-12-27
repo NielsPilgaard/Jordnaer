@@ -6,7 +6,6 @@
 @inject IProfileCache ProfileCache
 @inject ISnackbar Snackbar
 @inject NavigationManager Navigation
-@inject IJSRuntime JsRuntime
 
 <MudLoading @bind-Loading="_isLoading" Darken Overlap>
 
@@ -16,18 +15,13 @@
     }
     else if (_post is not null)
     {
-        <MetadataComponent Title="@($"Opslag af {_post.Author.DisplayName}")" Description="@_post.Text" />
+        <MetadataComponent Title="@($"Opslag af {_post.Author.DisplayName}")" Description="@MarkdownRenderer.ToPlainText(_post.Text, maxLength: 160)" />
 
-        <div class="d-flex align-center mb-4 gap-2">
+        <div class="post-page">
             <BackButton Href="/posts" Title="Tilbage til opslag" />
-            <SocialShareButtons Title="@($"Opslag af {_post.Author.DisplayName}")"
-                                Description="@(_post.Text.Length > 100 ? _post.Text[..100] + "..." : _post.Text)"
-                                ShareUrl="@($"/posts/{PostId}")"
-                                Size="Size.Small" />
+            <PostCardComponent PostItem="_post" CurrentUser="_currentUser" OnPostDeleted="@OnPostDeleted"
+                OnPostUpdated="@OnPostUpdated" IsOwnPage />
         </div>
-
-        <PostCardComponent PostItem="_post" CurrentUserId="@(_currentUserId ?? string.Empty)" OnPostDeleted="@OnPostDeleted"
-            OnPostUpdated="@OnPostUpdated" />
     }
 
 </MudLoading>
@@ -37,13 +31,13 @@
     public Guid PostId { get; set; }
 
     private PostDto? _post;
-    private string? _currentUserId;
+    private UserSlim? _currentUser;
     private bool _isLoading = true;
 
     protected override async Task OnInitializedAsync()
     {
         var userProfile = await ProfileCache.GetProfileAsync();
-        _currentUserId = userProfile?.Id;
+        _currentUser = userProfile?.ToUserSlim();
 
         var result = await PostService.GetPostAsync(PostId);
 

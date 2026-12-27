@@ -4,7 +4,6 @@ using Jordnaer.Features.Profile;
 using Jordnaer.Models;
 using Jordnaer.Shared;
 using Microsoft.EntityFrameworkCore;
-using NetTopologySuite.Geometries;
 using OneOf;
 using OneOf.Types;
 
@@ -15,7 +14,6 @@ public class PostSearchService(
 	ILocationService locationService,
 	ILogger<PostSearchService> logger)
 {
-	private static readonly GeometryFactory GeometryFactory = new(new PrecisionModel(), 4326);
 	public async Task<OneOf<PostSearchResult, Error<string>>> GetPostsAsync(PostSearchFilter filter,
 		CancellationToken cancellationToken = default)
 	{
@@ -53,7 +51,7 @@ public class PostSearchService(
 				TotalCount = totalCount
 			};
 		}
-		catch (Exception exception)
+		catch (Exception exception) when (!cancellationToken.IsCancellationRequested)
 		{
 			logger.LogError(exception, "Exception occurred during post search. " +
 									   "Query: {Query}", query.ToQueryString());
@@ -67,30 +65,9 @@ public class PostSearchService(
 		IQueryable<Post> posts,
 		CancellationToken cancellationToken = default)
 	{
-		if (filter.WithinRadiusKilometers is null)
-		{
-			return posts;
-		}
-
-		Point? location = null;
-
-		// Prefer lat/long from map search if available
-		if (filter.Latitude.HasValue && filter.Longitude.HasValue)
-		{
-			// NetTopologySuite Point uses (longitude, latitude) order
-			location = GeometryFactory.CreatePoint(new Coordinate(filter.Longitude.Value, filter.Latitude.Value));
-		}
-		// Fall back to zip code/location string lookup for backward compatibility
-		else if (!string.IsNullOrEmpty(filter.Location))
-		{
-			var searchLocation = await locationService.GetLocationFromZipCodeAsync(filter.Location, cancellationToken);
-			if (searchLocation is null)
-			{
-				return posts;
-			}
-			location = searchLocation.Location;
-		}
-		else
+		if (filter.WithinRadiusKilometers is null ||
+			string.IsNullOrEmpty(filter.Location) ||
+			await locationService.GetLocationFromZipCodeAsync(filter.Location, cancellationToken) is not { Location: var location })
 		{
 			return posts;
 		}
