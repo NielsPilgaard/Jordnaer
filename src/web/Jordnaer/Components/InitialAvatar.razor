@@ -33,7 +33,9 @@
 	public string? Class { get; set; }
 
 	// The same name always gets the same color
-	private string ColorClass => ColorClasses[(Name ?? "").Sum(character => character) % ColorClasses.Length];
+	private string ColorClass => GetColorClass(Name);
+
+	public static string GetColorClass(string? name) => ColorClasses[(name ?? "").Sum(character => character) % ColorClasses.Length];
 
 	protected override void OnParametersSet()
 	{

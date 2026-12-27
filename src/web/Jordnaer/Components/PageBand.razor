@@ -7,10 +7,12 @@
 		<p class="page-band-text">@Text</p>
 		@ChildContent
 	</div>
-	<svg class="page-band-hill" viewBox="0 0 1280 64" preserveAspectRatio="none" aria-hidden="true"><path d="M0 64V44C200 2 430 -2 680 28S1110 58 1280 14V64z" /></svg>
+	<svg class="page-band-hill" viewBox="0 0 1280 64" preserveAspectRatio="none" aria-hidden="true"><path d="@HillPath" /></svg>
 </header>
 
 @code {
+	public const string HillPath = "M0 64V44C200 2 430 -2 680 28S1110 58 1280 14V64z";
+
 	[Parameter, EditorRequired]
 	public required string Title { get; set; }
 

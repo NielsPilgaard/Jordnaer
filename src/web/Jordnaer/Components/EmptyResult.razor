@@ -1,0 +1,27 @@
+@* Shown when nothing matches a search *@
+<div class="empty-result">
+	<img src="/images/bier.png" alt="" width="90" />
+	<h3>@Title</h3>
+	<p>@Text</p>
+	@if (ButtonText is not null)
+	{
+		<MudButton Class="pill-button" Variant="Variant.Outlined" Color="Color.Info" OnClick="OnReset">@ButtonText</MudButton>
+	}
+</div>
+
+@code {
+	[Parameter, EditorRequired]
+	public required string Title { get; set; }
+
+	[Parameter, EditorRequired]
+	public required string Text { get; set; }
+
+	/// <summary>
+	/// Leave out when there is nothing to reset.
+	/// </summary>
+	[Parameter]
+	public string? ButtonText { get; set; }
+
+	[Parameter]
+	public EventCallback OnReset { get; set; }
+}

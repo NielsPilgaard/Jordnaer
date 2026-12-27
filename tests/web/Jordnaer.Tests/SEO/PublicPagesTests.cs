@@ -74,7 +74,7 @@ public class PublicPagesTests(JordnaerWebApplicationFactory factory)
 		await factory.Services.GetRequiredService<ZiggyCreatures.Caching.Fusion.IFusionCache>().ClearAsync();
 		var sitemap = await client.GetStringAsync("/sitemap.xml");
 
-		sitemap.Should().Contain($"{GroupPath(group)}</loc>").And.Contain("/groups/discover</loc>");
+		sitemap.Should().Contain($"{GroupPath(group)}</loc>").And.Contain("/groups</loc>");
 		sitemap.Should().NotContain("{").And.NotContain("/Account/Manage").And.NotContain("/users</loc>");
 	}
 
@@ -266,14 +266,14 @@ public class PublicPagesTests(JordnaerWebApplicationFactory factory)
 	}
 
 	[Fact]
-	public async Task DiscoverPage_LinksToGroups()
+	public async Task GroupsPage_LinksToGroups()
 	{
 		var group = await AddGroupAsync();
 		using var client = factory.CreateClient();
 
 		// The unfiltered search is cached
 		await factory.Services.GetRequiredService<ZiggyCreatures.Caching.Fusion.IFusionCache>().ClearAsync();
-		var html = await client.GetStringAsync("/groups/discover");
+		var html = await client.GetStringAsync("/groups");
 
 		html.Should().Contain($"href=\"{GroupPath(group)}\"");
 	}
@@ -281,14 +281,14 @@ public class PublicPagesTests(JordnaerWebApplicationFactory factory)
 	[Theory]
 	[InlineData("8000", "Aarhus C")]
 	[InlineData("5000", "Odense C")]
-	public async Task DiscoverPage_ShowsNearestGroupsFirst_AndGroupsWithoutLocationLast(string zipCode, string city)
+	public async Task GroupsPage_ShowsNearestGroupsFirst_AndGroupsWithoutLocationLast(string zipCode, string city)
 	{
 		var withoutLocation = await AddGroupAsync(null);
 		var odense = await AddGroupAsync(5000);
 		var aarhus = await AddGroupAsync(8000);
 		using var client = factory.CreateClient();
 
-		var html = await client.GetStringAsync($"/groups/discover?postnummer={zipCode}");
+		var html = await client.GetStringAsync($"/groups?postnummer={zipCode}");
 
 		Group[] expected = zipCode == "8000" ? [aarhus, odense, withoutLocation] : [odense, aarhus, withoutLocation];
 		expected.Select(group => html.IndexOf($"href=\"{GroupPath(group)}\"", StringComparison.Ordinal))
@@ -300,27 +300,30 @@ public class PublicPagesTests(JordnaerWebApplicationFactory factory)
 	[InlineData("9999", "Vi kunne ikke finde det postnummer")]
 	[InlineData("80", "Vi kunne ikke finde det postnummer")]
 	[InlineData("", "Skriv dit postnummer")]
-	public async Task DiscoverPage_ShowsAllGroups_AndAMessage_WhenZipCodeIsUnknownOrEmpty(string zipCode, string message)
+	public async Task GroupsPage_ShowsAllGroups_AndAMessage_WhenZipCodeIsUnknownOrEmpty(string zipCode, string message)
 	{
 		var group = await AddGroupAsync(8000);
 		using var client = factory.CreateClient();
 
 		// The unfiltered search is cached
 		await factory.Services.GetRequiredService<ZiggyCreatures.Caching.Fusion.IFusionCache>().ClearAsync();
-		var html = await client.GetStringAsync($"/groups/discover?postnummer={zipCode}");
+		var html = await client.GetStringAsync($"/groups?postnummer={zipCode}");
 
 		html.Should().Contain($"href=\"{GroupPath(group)}\"").And.Contain(message);
 	}
 
-	[Fact]
-	public async Task GroupsPage_SendsLoggedOutVisitors_ToDiscoverPage()
+	[Theory]
+	[InlineData("/groups/discover?postnummer=8000", "/groups?postnummer=8000")]
+	[InlineData("/groups/discover", "/groups")]
+	[InlineData("/groups/my-groups", "/groups")]
+	public async Task OldGroupPages_RedirectPermanently_AndKeepTheQueryString(string oldPath, string newPath)
 	{
 		using var client = factory.CreateClient(new WebApplicationFactoryClientOptions { AllowAutoRedirect = false });
 
-		using var response = await client.GetAsync("/groups");
+		using var response = await client.GetAsync(oldPath);
 
-		response.StatusCode.Should().Be(HttpStatusCode.Found);
-		response.Headers.Location?.OriginalString.Should().EndWith("/groups/discover");
+		response.StatusCode.Should().Be(HttpStatusCode.MovedPermanently);
+		response.Headers.Location?.OriginalString.Should().Be(newPath);
 	}
 
 	[Fact]

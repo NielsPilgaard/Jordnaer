@@ -1,0 +1,151 @@
+@using Jordnaer.Features.Map
+
+@inject NavigationManager Navigation
+@inject GroupSearchResultCache Cache
+@inject IZipCodeService ZipCodeService
+@inject ILeafletMapInterop LeafletMapInterop
+
+@implements IDisposable
+
+<LeafletMap @ref="_map" MapId="@_mapId" InitialLatitude="@(_initialZipCode?.Latitude ?? DenmarkLatitude)"
+	InitialLongitude="@(_initialZipCode?.Longitude ?? DenmarkLongitude)"
+	InitialZoom="@(_initialZipCode is null ? DenmarkZoom : ZipCodeZoom)" MapStyle="width: 100%; height: 100%;" />
+
+@code {
+	private const double DenmarkLatitude = 56.0;
+	private const double DenmarkLongitude = 10.0;
+	private const int DenmarkZoom = 7;
+	private const int ZipCodeZoom = 10;
+
+	// Unique, so a map still loading after the visitor left cannot take over or dispose the next one
+	private readonly string _mapId = $"group-map-{Guid.NewGuid()}";
+
+	private LeafletMap? _map;
+	private DanishZipCode? _initialZipCode;
+	private IDisposable? _locationChangingHandler;
+	private IReadOnlyList<GroupSlim>? _shownGroups;
+	private IReadOnlyList<GroupMarkerData>? _shownHjemMarkers;
+	private string? _shownName;
+	private string? _shownZipCode;
+
+	[Parameter, EditorRequired]
+	public required IReadOnlyList<GroupSlim> Groups { get; set; }
+
+	/// <summary>
+	/// HJEM's local chapters, filtered by <see cref="Name"/> here because they aren't in the database.
+	/// </summary>
+	[Parameter, EditorRequired]
+	public required IReadOnlyList<GroupMarkerData> HjemMarkers { get; set; }
+
+	[Parameter, EditorRequired]
+	public string? Name { get; set; }
+
+	[Parameter, EditorRequired]
+	public string? ZipCode { get; set; }
+
+	/// <summary>
+	/// The element with the group cards. The pin of the card in use is highlighted.
+	/// </summary>
+	[Parameter, EditorRequired]
+	public required string CardsId { get; set; }
+
+	protected override void OnInitialized()
+	{
+		_initialZipCode = ZipCodeService.Find(ZipCode);
+		_shownZipCode = ZipCode;
+
+		// The map is gone once the visitor has left, so its position is saved just before
+		_locationChangingHandler = Navigation.RegisterLocationChangingHandler(async _ =>
+		{
+			try
+			{
+				await SaveMapStateAsync();
+			}
+			catch (Exception exception) when (exception is JSDisconnectedException or ObjectDisposedException)
+			{
+				// The page was closed
+			}
+		});
+	}
+
+	protected override async Task OnAfterRenderAsync(bool firstRender)
+	{
+		if (!firstRender || !await _map!.WaitForInitializationAsync())
+		{
+			return;
+		}
+
+		if (Cache.MapState is { } state)
+		{
+			await _map.CenterMapAsync(state.ViewLatitude, state.ViewLongitude, state.Zoom);
+		}
+
+		await UpdateMarkersAsync();
+		await LeafletMapInterop.HighlightPinsFromCardsAsync(_mapId, CardsId);
+	}
+
+	protected override async Task OnParametersSetAsync()
+	{
+		if (_map?.IsInitialized is not true)
+		{
+			return;
+		}
+
+		if (ZipCode != _shownZipCode)
+		{
+			_shownZipCode = ZipCode;
+			if (ZipCodeService.Find(ZipCode) is { } zipCode)
+			{
+				await _map.CenterMapAsync(zipCode.Latitude, zipCode.Longitude, ZipCodeZoom);
+			}
+		}
+
+		await UpdateMarkersAsync();
+	}
+
+	private async Task UpdateMarkersAsync()
+	{
+		if (ReferenceEquals(Groups, _shownGroups) && ReferenceEquals(HjemMarkers, _shownHjemMarkers) && Name == _shownName)
+		{
+			return;
+		}
+
+		(_shownGroups, _shownHjemMarkers, _shownName) = (Groups, HjemMarkers, Name);
+
+		// Only the zip code's coordinates, to avoid exposing exact locations
+		var groups = Groups
+			.Where(group => group.ZipCodeLatitude.HasValue && group.ZipCodeLongitude.HasValue)
+			.Select(group => new GroupMarkerData
+			{
+				Id = group.Id,
+				Name = group.Name,
+				ProfilePictureUrl = group.ProfilePictureUrl,
+				WebsiteUrl = group.WebsiteUrl,
+				ShortDescription = group.ShortDescription,
+				ZipCode = group.ZipCode,
+				City = group.City,
+				Latitude = group.ZipCodeLatitude!.Value + Spread(group.Id, 1) * 0.003,
+				Longitude = group.ZipCodeLongitude!.Value + Spread(group.Id, 2) * 0.005
+			});
+		var hjem = string.IsNullOrWhiteSpace(Name)
+			? HjemMarkers
+			: HjemMarkers.Where(marker => marker.Name.Contains(Name, StringComparison.OrdinalIgnoreCase));
+
+		await _map!.UpdateGroupMarkersAsync(groups.Concat(hjem).ToList());
+	}
+
+	/// <summary>
+	/// Between -0.5 and 0.5, so groups with the same zip code don't cover each other.
+	/// </summary>
+	private static double Spread(Guid id, int seed) => (HashCode.Combine(id, seed) & 0x7FFFFFFF) % 10000 / 10000.0 - 0.5;
+
+	private async Task SaveMapStateAsync()
+	{
+		if (_map is not null && await _map.GetMapStateAsync() is { } view)
+		{
+			Cache.MapState = new MapState { ViewLatitude = view.Latitude, ViewLongitude = view.Longitude, Zoom = view.Zoom };
+		}
+	}
+
+	public void Dispose() => _locationChangingHandler?.Dispose();
+}

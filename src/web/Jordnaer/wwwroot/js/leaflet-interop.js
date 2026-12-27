@@ -538,6 +538,7 @@ window.leafletInterop = {
           const marker = L.marker([group.latitude, group.longitude], {
             icon: this.createGroupIcon(group),
           });
+          marker.groupId = group.id;
 
           // Create and bind popup
           const popupContent = this.createGroupPopupContent(group);
@@ -587,6 +588,43 @@ window.leafletInterop = {
       console.error("Error updating group markers:", error);
       return false;
     }
+  },
+
+  /**
+   * Highlights a group's pin, or the cluster it's part of, while its card has the mouse or focus
+   * @param {string} mapId - The map instance ID
+   * @param {string} cardsId - ID of the element with the cards
+   * @returns {boolean} Success status
+   */
+  highlightPinsFromCards: function (mapId, cardsId) {
+    const cards = document.getElementById(cardsId);
+    if (!cards) {
+      return false;
+    }
+
+    let pin = null;
+    const highlight = (event) => {
+      pin?.classList.remove("highlighted");
+      pin = null;
+
+      const id = event.target.closest("[data-group-id]")?.dataset.groupId;
+      const clusterGroup = this.maps[mapId]?.markerClusterGroup;
+      const marker = id && clusterGroup?.getLayers().find((m) => m.groupId === id);
+      if (marker) {
+        pin = clusterGroup.getVisibleParent(marker)?.getElement() ?? null;
+        pin?.classList.add("highlighted");
+      }
+    };
+    const clear = () => {
+      pin?.classList.remove("highlighted");
+      pin = null;
+    };
+
+    cards.addEventListener("pointerover", highlight);
+    cards.addEventListener("focusin", highlight);
+    cards.addEventListener("pointerleave", clear);
+    cards.addEventListener("focusout", clear);
+    return true;
   },
 
   /**

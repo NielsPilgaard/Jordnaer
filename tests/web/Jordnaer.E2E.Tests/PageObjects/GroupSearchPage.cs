@@ -5,7 +5,7 @@ using Microsoft.Playwright;
 namespace Jordnaer.E2E.Tests.PageObjects;
 
 /// <summary>
-/// Page Object Model for the group search page (/groups/discover).
+/// Page Object Model for the group search page (/groups).
 /// Encapsulates selectors and actions to reduce coupling between tests and UI structure.
 /// </summary>
 public class GroupSearchPage(IPage page)
@@ -33,7 +33,7 @@ public class GroupSearchPage(IPage page)
 	public async Task OpenFromMenuAsync()
 	{
 		await page.Locator("a[href='/groups']:visible").First.ClickAsync();
-		await Assertions.Expect(page).ToHaveURLAsync(new Regex("/groups/discover$"));
+		await Assertions.Expect(page).ToHaveURLAsync(new Regex("/groups$"));
 	}
 
 	/// <summary>

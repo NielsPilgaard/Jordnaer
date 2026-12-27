@@ -189,6 +189,12 @@ app.MapLandingPageGroups();
 app.MapGet("/partners", (HttpRequest request) => Results.Redirect($"/partnere{request.QueryString}", permanent: true))
    .ExcludeFromDescription();
 
+// Old addresses of the group page. Blazor would look for groups with these names.
+app.MapGet("/groups/discover", (HttpRequest request) => Results.Redirect($"/groups{request.QueryString}", permanent: true))
+   .ExcludeFromDescription();
+app.MapGet("/groups/my-groups", (HttpRequest request) => Results.Redirect($"/groups{request.QueryString}", permanent: true))
+   .ExcludeFromDescription();
+
 app.Lifetime.ApplicationStarted.Register(JordnaerMetrics.InitializeFunnelCounters);
 
 try
