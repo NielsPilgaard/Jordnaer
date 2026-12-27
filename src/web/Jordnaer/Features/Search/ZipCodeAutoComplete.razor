@@ -4,10 +4,11 @@
 @inject ISnackbar Snackbar
 @inject IProfileCache ProfileCache
 
+@* Opening on focus shows the list before DebounceInterval has passed, so it could open again after a choice *@
 <MudAutocomplete T="string" ValueChanged="LocationValueChanged" Placeholder="@Placeholder"
     Value="Location" Label="@Label" SearchFunc="@SearchForZipCodes" SelectValueOnTab ShowProgressIndicator
     OpenIcon="@string.Empty" AdornmentIcon="@Icons.Material.Filled.Place" Adornment="Adornment.Start"
-    DebounceInterval="250" Clearable For="@For" MinCharacters="2" />
+    DebounceInterval="250" OpenOnFocus="false" Clearable For="@For" MinCharacters="2" />
 
 @code
 {
