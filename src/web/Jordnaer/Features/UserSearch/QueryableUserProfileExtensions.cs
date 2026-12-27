@@ -1,14 +1,11 @@
 using Jordnaer.Features.Profile;
 using Jordnaer.Shared;
 using Microsoft.EntityFrameworkCore;
-using NetTopologySuite.Geometries;
 
 namespace Jordnaer.Features.UserSearch;
 
 internal static class QueryableUserProfileExtensions
 {
-	private static readonly GeometryFactory GeometryFactory = new(new PrecisionModel(), 4326);
-
 	// TODO: We can make this generic for posts, groups and users
 	internal static async Task<(IQueryable<UserProfile> UserProfiles, bool AppliedOrdering)> ApplyLocationFilter(
 		this IQueryable<UserProfile> users,
@@ -16,32 +13,17 @@ internal static class QueryableUserProfileExtensions
 		ILocationService locationService,
 		CancellationToken cancellationToken = default)
 	{
+		if (string.IsNullOrEmpty(filter.Location) ||
+			await locationService.GetLocationFromZipCodeAsync(filter.Location, cancellationToken) is not { Location: var location })
+		{
+			return (users, false);
+		}
+
 		if (filter.WithinRadiusKilometers is null)
 		{
-			return (users, false);
-		}
-
-		Point? location = null;
-
-		// Prefer lat/long from map search if available
-		if (filter.Latitude.HasValue && filter.Longitude.HasValue)
-		{
-			// NetTopologySuite Point uses (longitude, latitude) order
-			location = GeometryFactory.CreatePoint(new Coordinate(filter.Longitude.Value, filter.Latitude.Value));
-		}
-		// Fall back to zip code/location string lookup for backward compatibility
-		else if (!string.IsNullOrEmpty(filter.Location))
-		{
-			var searchLocation = await locationService.GetLocationFromZipCodeAsync(filter.Location, cancellationToken);
-			if (searchLocation is null)
-			{
-				return (users, false);
-			}
-			location = searchLocation.Location;
-		}
-		else
-		{
-			return (users, false);
+			return (users.OrderBy(user => user.Location == null)
+						 .ThenBy(user => user.Location!.Distance(location))
+						 .ThenBy(user => user.CreatedUtc), true);
 		}
 
 		var radiusMeters = filter.WithinRadiusKilometers.Value * 1000;
@@ -81,37 +63,20 @@ internal static class QueryableUserProfileExtensions
 		return users;
 	}
 
+	/// <summary>
+	/// One child has to match everything. Otherwise a family with children aged 2 and 13 would match 6-9.
+	/// </summary>
 	internal static IQueryable<UserProfile> ApplyChildFilters(this IQueryable<UserProfile> users, UserSearchFilter filter)
 	{
-		if (filter.ChildGender is not null)
+		var (gender, minimumAge, maximumAge) = (filter.ChildGender, filter.MinimumChildAge, filter.MaximumChildAge);
+		if (gender is null && minimumAge is null && maximumAge is null)
 		{
-			users = users.Where(user =>
-				user.ChildProfiles.Any(child => child.Gender == filter.ChildGender));
-		}
-
-		if (filter is { MinimumChildAge: not null, MaximumChildAge: not null } &&
-			filter.MinimumChildAge == filter.MaximumChildAge)
-		{
-			users = users.Where(user =>
-				user.ChildProfiles.Any(child => child.Age != null &&
-												child.Age == filter.MinimumChildAge));
 			return users;
 		}
 
-		if (filter.MinimumChildAge is not null)
-		{
-			users = users.Where(user =>
-				user.ChildProfiles.Any(child => child.Age != null &&
-												child.Age >= filter.MinimumChildAge));
-		}
-
-		if (filter.MaximumChildAge is not null)
-		{
-			users = users.Where(user =>
-				user.ChildProfiles.Any(child => child.Age != null &&
-												child.Age <= filter.MaximumChildAge));
-		}
-
-		return users;
+		return users.Where(user => user.ChildProfiles.Any(child =>
+			(gender == null || child.Gender == gender) &&
+			(minimumAge == null || child.Age >= minimumAge) &&
+			(maximumAge == null || child.Age <= maximumAge)));
 	}
 }

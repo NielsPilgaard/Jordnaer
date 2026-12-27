@@ -6,7 +6,7 @@
 @attribute [Authorize]
 
 <MudButton Disabled="Disabled" EndIcon="@(_isMessageSent ? Icons.Material.Filled.Check : Icons.Material.Filled.Message)"
-    OnClick="OpenOrStartChat" Color="@(_isMessageSent ? Color.Success : Color)"
+    Class="@Class" OnClick="OpenOrStartChat" Color="@(_isMessageSent ? Color.Success : Color)"
     Variant="Disabled ? Variant.Outlined : Variant">
     @(_isMessageSent ? "Besked sendt" : Text)
 </MudButton>
@@ -30,6 +30,9 @@
 
     [Parameter]
     public Variant Variant { get; set; } = Variant.Filled;
+
+    [Parameter]
+    public string? Class { get; set; }
 
     [Parameter]
     public Color Color { get; set; } = Color.Primary;

@@ -1,0 +1,27 @@
+<div class="age-groups" role="group" aria-label="Børnenes alder">
+	<p>
+		<strong>@(Filter.MinimumChildAge is null ? "Børn i alle aldre" : $"Børn på {Filter.MinimumChildAge}-{Filter.MaximumChildAge} år")</strong>
+		<span>Vælg en eller flere</span>
+	</p>
+	@foreach (var group in ChildAgeGroup.All)
+	{
+		<button type="button" aria-pressed="@(group.IsWithin(Filter.MinimumChildAge, Filter.MaximumChildAge) ? "true" : "false")"
+				aria-label="@($"{group.Minimum} til {group.Maximum} år")" @onclick="() => ChooseAsync(group)">
+			@group.Minimum-@group.Maximum
+		</button>
+	}
+</div>
+
+@code {
+	[Parameter, EditorRequired]
+	public required UserSearchFilter Filter { get; set; }
+
+	[Parameter, EditorRequired]
+	public EventCallback OnChanged { get; set; }
+
+	private Task ChooseAsync(ChildAgeGroup group)
+	{
+		(Filter.MinimumChildAge, Filter.MaximumChildAge) = group.Choose(Filter.MinimumChildAge, Filter.MaximumChildAge);
+		return OnChanged.InvokeAsync();
+	}
+}

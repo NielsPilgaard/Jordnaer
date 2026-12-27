@@ -1,0 +1,41 @@
+@* How far from the chosen zip code to search. Goes next to a ZipCodeAutoComplete. *@
+<label class="search-select">
+	<span>Inden for</span>
+	<select value="@(Disabled ? WholeCountry : Kilometers ?? WholeCountry)" @onchange="OnChangeAsync" disabled="@Disabled">
+		@foreach (var distance in Distances)
+		{
+			<option value="@distance">@distance km</option>
+		}
+		<option value="@WholeCountry">Hele landet</option>
+	</select>
+</label>
+
+@code {
+	public const int DefaultKilometers = 10;
+
+	// An option can't have the value null
+	private const int WholeCountry = 0;
+
+	private static readonly int[] Distances = [5, DefaultKilometers, 25, 50];
+
+	/// <summary>
+	/// Null is the whole country.
+	/// </summary>
+	[Parameter, EditorRequired]
+	public int? Kilometers { get; set; }
+
+	[Parameter, EditorRequired]
+	public EventCallback<int?> KilometersChanged { get; set; }
+
+	/// <summary>
+	/// For when no zip code is chosen. The search then covers the whole country.
+	/// </summary>
+	[Parameter]
+	public bool Disabled { get; set; }
+
+	private Task OnChangeAsync(ChangeEventArgs args)
+	{
+		var kilometers = int.Parse((string)args.Value!, CultureInfo.InvariantCulture);
+		return KilometersChanged.InvokeAsync(kilometers is WholeCountry ? null : kilometers);
+	}
+}

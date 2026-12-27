@@ -8,7 +8,10 @@ namespace Jordnaer.Features.UserSearch;
 
 public interface IUserSearchService
 {
-	Task<UserSearchResult> GetUsersAsync(UserSearchFilter filter, CancellationToken cancellationToken = default);
+	/// <param name="filter"></param>
+	/// <param name="currentUserId">Left out of the result, because people aren't looking for themselves.</param>
+	/// <param name="cancellationToken"></param>
+	Task<UserSearchResult> GetUsersAsync(UserSearchFilter filter, string? currentUserId = null, CancellationToken cancellationToken = default);
 	Task<List<UserSlim>> GetUsersByNameAsync(string currentUserId, string searchString, CancellationToken cancellationToken = default);
 }
 
@@ -17,6 +20,8 @@ public class UserSearchService(
 	IDbContextFactory<JordnaerDbContext> contextFactory)
 	: IUserSearchService
 {
+	private const int ShortDescriptionLength = 160;
+
 	public async Task<List<UserSlim>> GetUsersByNameAsync(string currentUserId, string searchString, CancellationToken cancellationToken = default)
 	{
 		await using var context = await contextFactory.CreateDbContextAsync(cancellationToken);
@@ -40,7 +45,7 @@ public class UserSearchService(
 		return firstTenUsers;
 	}
 
-	public async Task<UserSearchResult> GetUsersAsync(UserSearchFilter filter, CancellationToken cancellationToken = default)
+	public async Task<UserSearchResult> GetUsersAsync(UserSearchFilter filter, string? currentUserId = null, CancellationToken cancellationToken = default)
 	{
 		JordnaerMetrics.UserSearchesCounter.Add(1, MakeTagList(filter));
 
@@ -48,7 +53,7 @@ public class UserSearchService(
 
 		var users = context.UserProfiles
 							.AsNoTracking()
-							.Where(user => !string.IsNullOrEmpty(user.UserName))
+							.Where(user => !string.IsNullOrEmpty(user.UserName) && user.Id != currentUserId)
 							.AsQueryable();
 
 		users = users.ApplyChildFilters(filter);
@@ -75,6 +80,8 @@ public class UserSearchService(
 								   .AsSingleQuery()
 								   .Select(user => new UserDto
 								   {
+									   Id = user.Id,
+									   ShortDescription = user.Description,
 									   ProfilePictureUrl = user.ProfilePictureUrl,
 									   UserName = user.UserName,
 									   FirstName = user.FirstName,
@@ -91,6 +98,11 @@ public class UserSearchService(
 									   }).ToList()
 								   })
 								   .ToListAsync(cancellationToken);
+
+		foreach (var user in paginatedUsers)
+		{
+			user.ShortDescription = MarkdownRenderer.ToPlainText(user.ShortDescription, ShortDescriptionLength);
+		}
 
 		return new UserSearchResult { TotalCount = totalCount, Users = paginatedUsers };
 	}

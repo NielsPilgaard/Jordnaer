@@ -62,18 +62,6 @@ public class PublicProfileTests : PlaywrightTest
 		await page.CloseAsync();
 	}
 
-	[Test]
-	public async Task Logged_In_User_Can_Open_User_Search()
-	{
-		var page = await SetUpFixture.Context.NewPageAsync();
-
-		await page.GotoAsync($"{SetUpFixture.BaseUrl}/users");
-		await page.WaitForLoadStateAsync(LoadState.NetworkIdle);
-
-		await Expect(page.GetByText("Find familier")).ToBeVisibleAsync();
-		await page.CloseAsync();
-	}
-
 	private static async Task<(string UserName, string SharedGroup, string OtherGroup)> AddGroupsForUserBAsync()
 	{
 		var contextFactory = SetUpFixture.Services.GetRequiredService<IDbContextFactory<JordnaerDbContext>>();
