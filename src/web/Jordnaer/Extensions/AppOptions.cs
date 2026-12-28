@@ -8,4 +8,9 @@ public sealed class AppOptions
 
 	[Url]
 	public string BaseUrl { get; set; } = "https://mini-moeder.dk";
+
+	/// <summary>
+	/// Public key for the Kupro feedback button. The button is left out when this is empty.
+	/// </summary>
+	public string? FeedbackKey { get; set; }
 }

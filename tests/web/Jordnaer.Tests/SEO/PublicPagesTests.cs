@@ -222,6 +222,19 @@ public class PublicPagesTests(JordnaerWebApplicationFactory factory)
 		page.StatusCode.Should().Be(HttpStatusCode.OK);
 	}
 
+	/// <summary>
+	/// The E2E tests run without the button.
+	/// </summary>
+	[Fact]
+	public async Task BlazorPage_HasFeedbackButton()
+	{
+		var client = factory.CreateClient();
+
+		var html = await client.GetStringAsync("/contact");
+
+		html.Should().MatchRegex("app\\.kupro\\.dk/feedback/embed\\.js\" data-key=\"kfb_pub_\\w+\"");
+	}
+
 	[Fact]
 	public async Task Pages_DoNotLoadMapOrCropperLibraries_UpFront()
 	{
