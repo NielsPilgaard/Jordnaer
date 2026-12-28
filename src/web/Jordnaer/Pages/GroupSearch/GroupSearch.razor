@@ -241,14 +241,19 @@
 		StateHasChanged();
 		try
 		{
-			_searchResult = await GroupSearchService.GetGroupsAsync(searchedFilter, cancellationToken);
+			var result = await GroupSearchService.GetGroupsAsync(searchedFilter, cancellationToken);
+			if (requestId != _activeRequestId)
+			{
+				return;
+			}
 
+			_searchResult = result;
 			Cache.SearchFilter = searchedFilter;
 			Cache.SearchResult = _searchResult;
 
 			StateHasChanged();
 		}
-		catch (Exception) when (cancellationToken.IsCancellationRequested)
+		catch (Exception) when (cancellationToken.IsCancellationRequested || requestId != _activeRequestId)
 		{
 			// Superseded by a newer search. SQL Server may report that as an error of its own.
 		}

@@ -76,7 +76,7 @@ All page interactions live in `PageObjects/`. Each class receives `IPage` via pr
 | `TopBarPage` | `PageObjects/TopBarPage.cs` | Notification bell, nav links |
 | `NotificationsPage` | `PageObjects/NotificationsPage.cs` | Notifications list, mark read |
 | `GroupPage` | `PageObjects/GroupPage.cs` | Create/search groups |
-| `GroupSearchPage` | `PageObjects/GroupSearchPage.cs` | Map on the group search page |
+| `GroupSearchPage` | `PageObjects/GroupSearchPage.cs` | Search, group cards and map on the group page |
 | `GroupDetailsPage` | `PageObjects/GroupDetailsPage.cs` | One group's page: join, write, leave |
 | `GroupMembersPage` | `PageObjects/GroupMembersPage.cs` | Owner approves members |
 | `ProfilePage` | `PageObjects/ProfilePage.cs` | Edit profile fields |

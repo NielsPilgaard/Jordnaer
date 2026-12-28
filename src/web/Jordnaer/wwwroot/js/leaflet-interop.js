@@ -286,6 +286,9 @@ window.leafletInterop = {
         return true; // Already disposed
       }
 
+      // The cards stay on the page when only the map is closed
+      mapInstance.stopHighlighting?.();
+
       if (mapInstance.circle) {
         mapInstance.circle.remove();
       }
@@ -583,6 +586,9 @@ window.leafletInterop = {
       // Add cluster group to map
       mapInstance.map.addLayer(mapInstance.markerClusterGroup);
 
+      // The highlighted pin was replaced
+      mapInstance.updateHighlight?.();
+
       return true;
     } catch (error) {
       console.error("Error updating group markers:", error);
@@ -598,32 +604,49 @@ window.leafletInterop = {
    */
   highlightPinsFromCards: function (mapId, cardsId) {
     const cards = document.getElementById(cardsId);
-    if (!cards) {
+    const mapInstance = this.maps[mapId];
+    if (!cards || !mapInstance) {
       return false;
     }
 
+    let hovered = null;
+    let focused = null;
     let pin = null;
-    const highlight = (event) => {
+    const getCard = (event) => event.target.closest("[data-group-id]");
+    const findMarker = (card) =>
+      card?.isConnected
+        ? mapInstance.markerClusterGroup
+            ?.getLayers()
+            .find((marker) => marker.groupId === card.dataset.groupId)
+        : undefined;
+    const update = () => {
       pin?.classList.remove("highlighted");
-      pin = null;
-
-      const id = event.target.closest("[data-group-id]")?.dataset.groupId;
-      const clusterGroup = this.maps[mapId]?.markerClusterGroup;
-      const marker = id && clusterGroup?.getLayers().find((m) => m.groupId === id);
-      if (marker) {
-        pin = clusterGroup.getVisibleParent(marker)?.getElement() ?? null;
-        pin?.classList.add("highlighted");
-      }
-    };
-    const clear = () => {
-      pin?.classList.remove("highlighted");
-      pin = null;
+      const marker = findMarker(hovered) ?? findMarker(focused);
+      pin = marker
+        ? (mapInstance.markerClusterGroup
+            .getVisibleParent(marker)
+            ?.getElement() ?? null)
+        : null;
+      pin?.classList.add("highlighted");
     };
 
-    cards.addEventListener("pointerover", highlight);
-    cards.addEventListener("focusin", highlight);
-    cards.addEventListener("pointerleave", clear);
-    cards.addEventListener("focusout", clear);
+    const listeners = new AbortController();
+    const listen = (type, handle) =>
+      cards.addEventListener(
+        type,
+        (event) => {
+          handle(event);
+          update();
+        },
+        { signal: listeners.signal },
+      );
+    listen("pointerover", (event) => (hovered = getCard(event)));
+    listen("pointerleave", () => (hovered = null));
+    listen("focusin", (event) => (focused = getCard(event)));
+    listen("focusout", () => (focused = null));
+
+    mapInstance.updateHighlight = update;
+    mapInstance.stopHighlighting = () => listeners.abort();
     return true;
   },
 

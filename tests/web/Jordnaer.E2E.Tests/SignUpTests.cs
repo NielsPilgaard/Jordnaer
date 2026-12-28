@@ -42,7 +42,7 @@ public class SignUpTests : PlaywrightTest
 		await landingPage.FindGroupsButton.ClickAsync();
 		await Expect(page).ToHaveURLAsync(new Regex(@"/groups\?postnummer=8240"));
 		await page.WaitForBlazorAsync();
-		await page.Locator("a.group-card").Filter(new LocatorFilterOptions { HasText = GroupName }).ClickAsync();
+		await page.CreateGroupSearchPage().GetGroupCard(GroupName).ClickAsync();
 		await page.WaitForBlazorAsync();
 		await Expect(groupPage.MembersOnlyNotice).ToBeVisibleAsync();
 		await Expect(page.GetByText("Hemmelig Vej")).ToHaveCountAsync(0);

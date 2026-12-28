@@ -45,7 +45,7 @@ public class LandingPageTests : PlaywrightTest
 		await _landingPage.FindGroupsButton.ClickAsync();
 
 		await Expect(_page).ToHaveURLAsync($"{SetUpFixture.BaseUrl}/groups?postnummer=8000");
-		await Expect(_page.GetByLabel("Hvor bor I?")).ToHaveValueAsync("8000 Aarhus C");
+		await Expect(_page.CreateGroupSearchPage().ZipCode).ToHaveValueAsync("8000 Aarhus C");
 	}
 
 	[Test]
