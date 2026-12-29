@@ -86,8 +86,9 @@
 			await CenterOnChangedZipCodeAsync();
 		}
 
-		await UpdateMarkersAsync();
+		// Before the pins are shown, so a card used right after isn't missed
 		await LeafletMapInterop.HighlightPinsFromCardsAsync(_mapId, CardsId);
+		await UpdateMarkersAsync();
 	}
 
 	protected override async Task OnParametersSetAsync()

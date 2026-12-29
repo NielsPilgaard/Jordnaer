@@ -3,6 +3,7 @@
 
 @inject IUserSearchService UserSearchService
 
+@* Opening on focus shows the list before DebounceInterval has passed, so it could open again after a choice *@
 <MudAutocomplete T="UserSlim"
                  @ref="_autocomplete"
                  Label="@Label"
@@ -10,6 +11,7 @@
                  ShowProgressIndicator
                  OpenIcon="@string.Empty"
                  DebounceInterval="750"
+                 OpenOnFocus="false"
                  Clearable
                  SelectValueOnTab
                  AdornmentIcon="@Icons.Material.Filled.Search"

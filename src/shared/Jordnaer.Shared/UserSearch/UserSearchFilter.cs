@@ -10,24 +10,15 @@ public record UserSearchFilter
 
 	/// <summary>
 	/// Only show user results within this many kilometers of the <see cref="Location"/>.
+	/// Without it, everyone is shown, nearest first.
 	/// </summary>
 	[Range(1, 200, ErrorMessage = "Afstand skal være mellem 1 og 200 km")]
 	public int? WithinRadiusKilometers { get; set; }
 
-	[RadiusRequired]
+	/// <summary>
+	/// A zip code, e.g. "8000 Aarhus C".
+	/// </summary>
 	public string? Location { get; set; }
-
-	/// <summary>
-	/// Latitude coordinate for map-based location search.
-	/// When set (along with Longitude), takes precedence over Location string.
-	/// </summary>
-	public double? Latitude { get; set; }
-
-	/// <summary>
-	/// Longitude coordinate for map-based location search.
-	/// When set (along with Latitude), takes precedence over Location string.
-	/// </summary>
-	public double? Longitude { get; set; }
 
 	[Range(0, 18, ErrorMessage = "Skal være mellem 0 og 18 år")]
 	public int? MinimumChildAge { get; set; }
@@ -49,8 +40,6 @@ public record UserSearchFilter
 			hash = hash * 23 + (Categories != null ? Categories.Aggregate(0, (current, category) => current + category.GetHashCode()) : 0);
 			hash = hash * 23 + WithinRadiusKilometers.GetHashCode();
 			hash = hash * 23 + (Location?.GetHashCode() ?? 0);
-			hash = hash * 23 + Latitude.GetHashCode();
-			hash = hash * 23 + Longitude.GetHashCode();
 			hash = hash * 23 + MinimumChildAge.GetHashCode();
 			hash = hash * 23 + MaximumChildAge.GetHashCode();
 			hash = hash * 23 + ChildGender.GetHashCode();
@@ -67,30 +56,8 @@ public record UserSearchFilter
 				(Categories != null && other.Categories != null && Categories.SequenceEqual(other.Categories))) &&
 			   WithinRadiusKilometers == other.WithinRadiusKilometers &&
 			   Location == other.Location &&
-			   Latitude == other.Latitude &&
-			   Longitude == other.Longitude &&
 			   MinimumChildAge == other.MinimumChildAge &&
 			   MaximumChildAge == other.MaximumChildAge &&
 			   ChildGender == other.ChildGender;
-	}
-}
-
-file class RadiusRequiredAttribute : ValidationAttribute
-{
-	protected override ValidationResult IsValid(object? value, ValidationContext validationContext)
-	{
-		var userSearchFilter = (UserSearchFilter)validationContext.ObjectInstance;
-
-		// Check if location data exists
-		var hasLocation = !string.IsNullOrEmpty(userSearchFilter.Location) ||
-						  (userSearchFilter.Latitude.HasValue && userSearchFilter.Longitude.HasValue);
-
-		// Radius is only required when location is provided
-		if (hasLocation && userSearchFilter.WithinRadiusKilometers is null)
-		{
-			return new ValidationResult("Radius skal vælges når et område er valgt.");
-		}
-
-		return ValidationResult.Success!;
 	}
 }

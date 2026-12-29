@@ -1,3 +1,5 @@
+@inject IOptions<AppOptions> AppOptions
+
 <!DOCTYPE html>
 <html lang="da">
 
@@ -73,8 +75,11 @@
     <script src="@Assets["js/leaflet-interop.js"]"></script>
     <script src="@Assets["js/image-cropper.js"]"></script>
 
-    <script src="@Assets["js/feedback-widget.js"]"></script>
-    <script id="kupro-feedback-embed" src="https://app.kupro.dk/feedback/embed.js" data-key="kfb_pub_xjBClDvTJa20WtSfZ59pdsnp" async></script>
+    @if (!string.IsNullOrEmpty(AppOptions.Value.FeedbackKey))
+    {
+        <script src="@Assets["js/feedback-widget.js"]"></script>
+        <script id="kupro-feedback-embed" src="https://app.kupro.dk/feedback/embed.js" data-key="@AppOptions.Value.FeedbackKey" async></script>
+    }
 </body>
 
 </html>

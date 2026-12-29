@@ -82,6 +82,7 @@ All page interactions live in `PageObjects/`. Each class receives `IPage` via pr
 | `ProfilePage` | `PageObjects/ProfilePage.cs` | Edit profile fields |
 | `PublicProfilePage` | `PageObjects/PublicProfilePage.cs` | A person's public profile |
 | `PostPage` | `PageObjects/PostPage.cs` | Create/delete posts |
+| `UserSearchPage` | `PageObjects/UserSearchPage.cs` | Find families: filters, cards, start a chat |
 
 ## Adding a new E2E test
 

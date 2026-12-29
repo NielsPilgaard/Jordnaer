@@ -24,7 +24,8 @@ public class SignUpPage(IPage page)
 	{
 		await page.WaitForBlazorAsync();
 		// A click waits until the loading overlay is gone. Text typed before that is lost.
-		await page.GetByLabel("Fornavn").ClickAsync();
+		// It's only a trial, because the server answers a real click by moving the focus back to the field while the next is filled.
+		await page.GetByLabel("Fornavn").ClickAsync(new LocatorClickOptions { Trial = true });
 		await page.GetByLabel("Fornavn").FillAsync(firstName);
 		await page.GetByLabel("Efternavn").FillAsync(lastName);
 		await page.GetByLabel("Område").FillAsync(zipCode);

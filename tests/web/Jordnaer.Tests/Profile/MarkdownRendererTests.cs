@@ -27,4 +27,19 @@ public class MarkdownRendererTests
 	{
 		MarkdownRenderer.SanitizeAndRenderMarkupString(markdown).Value.Should().Contain(expected);
 	}
+
+	[Theory]
+	[InlineData(null, null)]
+	[InlineData("  ", null)]
+	[InlineData("<p><br></p>", null)]
+	[InlineData("Vi **leger** & [læser](https://example.com)", "Vi leger & læser")]
+	[InlineData("<p>Første</p><p>Anden</p><script>alert(1)</script>", "Første Anden")]
+	[InlineData("Vi hjemmeunderviser, og leger", "Vi hjemmeunderviser…")]
+	[InlineData("Hjemmeundervisningsmateriale", "Hjemmeundervisningsm…")]
+	public void ToPlainText_RemovesFormatting_AndCutsBetweenWords(string? markdown, string? expected) =>
+		MarkdownRenderer.ToPlainText(markdown, maxLength: 21).Should().Be(expected);
+
+	[Fact]
+	public void ToPlainText_CountsTheEllipsis() =>
+		MarkdownRenderer.ToPlainText(new string('a', 161), maxLength: 160).Should().HaveLength(160).And.EndWith("…");
 }

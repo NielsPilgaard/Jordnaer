@@ -110,6 +110,7 @@ public class E2eWebApplicationFactory : WebApplicationFactory<Program>, IAsyncDi
 				[$"ConnectionStrings__{nameof(JordnaerDbContext)}"] = FromContainer(_msSqlContainer.GetConnectionString(), _msSqlContainer, MsSqlBuilder.MsSqlPort, ','),
 				["ConnectionStrings__AzureBlobStorage"] = FromContainer(_azureBlobStorageContainer.GetConnectionString(), _azureBlobStorageContainer, AzuriteBuilder.BlobPort, ':'),
 				["ASPNETCORE_HTTP_PORTS"] = _appPort.ToString(),
+				["App__FeedbackKey"] = "",
 				["ConnectionStrings__AzureEmailService"] = GetEmailConnectionString(HostFromContainer),
 				["GrafanaLoki__Uri"] = "http://127.0.0.1",
 				["GrafanaLoki__Login"] = "test",
@@ -205,6 +206,9 @@ public class E2eWebApplicationFactory : WebApplicationFactory<Program>, IAsyncDi
 		builder.UseSetting("ConnectionStrings:AzureBlobStorage", _azureBlobStorageContainer.GetConnectionString());
 
 		builder.UseSetting("ConnectionStrings:AzureEmailService", GetEmailConnectionString("127.0.0.1"));
+
+		// Pages aren't done loading until the feedback script is, so tests would fail when Kupro is slow
+		builder.UseSetting("App:FeedbackKey", "");
 
 		builder.ConfigureLogging(loggingBuilder =>
 		{

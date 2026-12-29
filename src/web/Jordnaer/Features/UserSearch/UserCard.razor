@@ -1,26 +1,78 @@
-<SearchCard Name="@(User.DisplayName?.Trim() ?? User.UserName ?? "")" PictureUrl="@User.ProfilePictureUrl" Class="search-card-person"
-			Href="@(HasProfile ? $"/{Uri.EscapeDataString(User.UserName!)}" : null)"
-			Subtitle="@(HasProfile ? $"@{User.UserName}" : null)" Categories="User.Categories">
-	<Details>
-		@if (User.DisplayLocation() is { } location)
-		{
-			<IconDetail Icon="@Icons.Material.Filled.Place">@location</IconDetail>
-		}
-		@if (User.Children.Count > 0)
-		{
-			<IconDetail Icon="@Icons.Material.Filled.ChildCare">@ChildrenText</IconDetail>
-		}
-	</Details>
-</SearchCard>
+<article class="browse-card family-card">
+	<div class="family-card-top">
+		<InitialAvatar Name="@Name" PictureUrl="@User.ProfilePictureUrl" Size="60" />
+		<div>
+			<h3 class="browse-card-name">
+				@if (string.IsNullOrEmpty(User.UserName))
+				{
+					@Name
+				}
+				else
+				{
+					<a href="@($"/{Uri.EscapeDataString(User.UserName)}")">@Name</a>
+				}
+			</h3>
+			@if (User.DisplayLocation() is { } location)
+			{
+				<span class="browse-card-facts"><IconDetail Icon="@Icons.Material.Outlined.Place">@location</IconDetail></span>
+			}
+		</div>
+	</div>
+	<CategoryTags Categories="User.Categories" Max="3" />
+	@if (User.ShortDescription is not null)
+	{
+		<p class="browse-card-text">@User.ShortDescription</p>
+	}
+	@if (User.Children.Count > 0)
+	{
+		<ul class="family-children" aria-label="Børn">
+			@foreach (var child in User.Children.OrderByDescending(child => child.Age))
+			{
+				<li>
+					@if (child.Age is not null)
+					{
+						<span class="child-age @(IsSearchedAge(child.Age) ? "is-searched" : "")">@child.Age<span class="visually-hidden"> år</span></span>
+					}
+					@child.FirstName
+				</li>
+			}
+		</ul>
+	}
+	@if (CurrentUser is not null)
+	{
+		<OpenChat Recipients="[_slim, CurrentUser]" Text="@($"Skriv til {ShortName}")" Class="pill-button" Variant="Variant.Outlined" Color="Color.Info" />
+	}
+</article>
 
 @code {
+	private UserSlim _slim = null!;
+
 	[Parameter, EditorRequired]
 	public required UserDto User { get; set; }
 
-	private bool HasProfile => !string.IsNullOrEmpty(User.UserName);
+	/// <summary>
+	/// Whom the messages are from.
+	/// </summary>
+	[Parameter, EditorRequired]
+	public UserSlim? CurrentUser { get; set; }
 
-	// Non-breaking spaces, so a line never starts with "år"
-	private string ChildrenText => string.Join(", ", User.Children
-		.OrderByDescending(child => child.Age)
-		.Select(child => child.Age is null ? child.FirstName : $"{child.FirstName}\u00A0{child.Age}\u00A0år"));
+	/// <summary>
+	/// Children of the ages people search for are highlighted.
+	/// </summary>
+	[Parameter, EditorRequired]
+	public required UserSearchFilter Filter { get; set; }
+
+	private string Name => User.DisplayName?.Trim() is { Length: > 0 } name ? name : User.UserName ?? "";
+
+	private string ShortName => string.IsNullOrWhiteSpace(User.FirstName) ? Name : User.FirstName.Trim();
+
+	protected override void OnParametersSet() => _slim = new UserSlim
+	{
+		Id = User.Id,
+		DisplayName = Name,
+		ProfilePictureUrl = User.ProfilePictureUrl,
+		UserName = User.UserName
+	};
+
+	private bool IsSearchedAge(int? age) => age >= Filter.MinimumChildAge && age <= Filter.MaximumChildAge;
 }

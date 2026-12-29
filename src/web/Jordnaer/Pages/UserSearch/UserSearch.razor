@@ -2,129 +2,247 @@
 @attribute [Authorize]
 
 @inject IUserSearchService UserSearchService
-@inject NavigationManager Navigation
+@inject IProfileCache ProfileCache
+@inject IZipCodeService ZipCodeService
+@inject CurrentUser CurrentUser
 @inject UserSearchResultCache Cache
 @inject ISnackbar Snackbar
 @inject ILogger<UserSearch> Logger
 
+@implements IDisposable
 
-<MetadataComponent Title="Søg efter brugere" Description="Søg efter brugere" />
+<MetadataComponent Title="Find familier" Description="Find familier, der hjemmeunderviser, hjemmepasser eller gerne vil mødes og lege." />
 
-<MudLoading @bind-Loading="_isSearching" Darken Overlap>
-    <MudContainer MaxWidth="MaxWidth.Large">
-        <MudText Typo="Typo.h3" Class="mb-6 text-center font-cherry-bomb-one"
-            Style="@($"color: {JordnaerPalette.Accent};")">
-            Find familier
-        </MudText>
+<div class="browse-page">
+	<PageBand Title="Find familier, der lever som jer" ColorClass="bg-leg"
+			  Text="Mød andre, der hjemmeunderviser eller hjemmepasser, eller find en legeaftale.">
+		<div class="search-bar" role="search">
+			<ZipCodeAutoComplete Label="Hvor bor I?" Placeholder="By eller postnummer" For="() => _filter.Location" Location="@_filter.Location"
+								 LocationChanged="OnZipCodeChanged" DisableSmartCompletion />
+			<DistanceSelect Kilometers="_filter.WithinRadiusKilometers" KilometersChanged="OnDistanceChanged"
+							Disabled="string.IsNullOrEmpty(_filter.Location)" />
+		</div>
+		<CategorySelector Categories="_filter.Categories" CategoriesChanged="OnCategoriesChanged" />
+		<ChildAgeSelector Filter="_filter" OnChanged="SearchAsync" />
+	</PageBand>
 
-        <UserSearchForm OnValidSubmit="@(() => Search())" @bind-Filter="_filter" />
+	<section class="browse-section" aria-labelledby="families-title">
+		<div class="browse-section-top">
+			<div role="status">
+				<h2 id="families-title" class="browse-title" tabindex="-1" @ref="_title">
+					@(_searchResult is null ? "Familier" : _searchResult.TotalCount.ToFamilyCountText())
+				</h2>
+				<p class="browse-count">@AreaText</p>
+			</div>
+			<div class="browse-actions">
+				@if (HasFilter)
+				{
+					<MudButton Class="plain-button" Variant="Variant.Text" Color="Color.Info" OnClick="ResetAsync">Nulstil</MudButton>
+				}
+				<MudButton Class="pill-button" Variant="Variant.Outlined" Color="Color.Info" StartIcon="@Icons.Material.Filled.FilterList"
+						   aria-expanded="@(_showMoreFilters ? "true" : "false")" OnClick="() => _showMoreFilters = !_showMoreFilters">
+					Flere filtre
+				</MudButton>
+			</div>
+		</div>
 
-        @if (!_hasSearched)
-        {
-            return;
-        }
+		@if (_showMoreFilters)
+		{
+			<div class="more-filters">
+				<MudTextField T="string" Label="Navn" Placeholder="Fornavn, efternavn eller brugernavn" Variant="Variant.Outlined"
+							  Value="_filter.Name" ValueChanged="OnNameChanged" DebounceInterval="400" Clearable />
+				<MudSelect T="Gender?" Label="Barnets køn" Placeholder="Alle" Variant="Variant.Outlined" Value="_filter.ChildGender"
+						   ValueChanged="OnGenderChanged" Clearable>
+					@foreach (var gender in Enum.GetValues<Gender>())
+					{
+						<MudSelectItem T="Gender?" Value="gender">@gender.GetDisplayName()</MudSelectItem>
+					}
+				</MudSelect>
+			</div>
+		}
 
-        @if (_searchResult.TotalCount == 0)
-        {
-            <MudContainer MaxWidth="MaxWidth.Medium">
-                <MudPaper Elevation="3" Class="pa-6 pa-sm-8 pa-md-10 mt-5">
-                    <MudAlert Severity="Severity.Info" ContentAlignment="HorizontalAlignment.Center" Class="align-center">
-                        <MudText Align="Align.Center" Typo="Typo.h6">Ingen brugere matchede søgningen.</MudText>
-                    </MudAlert>
-                </MudPaper>
-            </MudContainer>
-            return;
-        }
-
-        <div class="mt-5">
-            <UserSearchResultComponent Filter="_filter" SearchResult="_searchResult"
-                SelectedPageChanged="@OnSelectedPageChanged" />
-        </div>
-    </MudContainer>
-</MudLoading>
+		<div class="browse-results" aria-busy="@(_isSearching ? "true" : "false")">
+			@if (_searchResult?.TotalCount is 0)
+			{
+				@if (IsNarrowed(_shownFilter))
+				{
+					<EmptyResult Title="Ingen familier passer lige nu" Text="Prøv flere aldre eller en større afstand."
+								 ButtonText="Nulstil søgning" OnReset="ResetAsync" />
+				}
+				else
+				{
+					<EmptyResult Title="Ingen familier i nærheden endnu" Text="Prøv en større afstand."
+								 ButtonText="@(_shownFilter.WithinRadiusKilometers is null ? null : "Vis hele landet")" OnReset="() => OnDistanceChanged(null)" />
+				}
+			}
+			else if (_searchResult is not null)
+			{
+				<UserSearchResultComponent Filter="_shownFilter" SearchResult="_searchResult" CurrentUser="_currentUser"
+										   SelectedPageChanged="OnSelectedPageChanged" RestoreScroll="_isRestored" AdPosition="_adPosition" />
+			}
+		</div>
+	</section>
+</div>
 
 @code {
-    private UserSearchFilter _filter = new();
-    private UserSearchResult _searchResult = new();
+	private UserSearchFilter _filter = new();
 
-    private bool _isSearching = false;
-    private bool _hasSearched = false;
+	// The one that matches the result, while the fields already show the next
+	private UserSearchFilter _shownFilter = new();
+	private UserSearchResult? _searchResult;
+	private UserSlim? _currentUser;
+	private ElementReference _title;
+	private CancellationTokenSource? _searchCts;
 
-    protected override void OnInitialized()
-    {
-        // Restore from cache if available
-        if (Cache.SearchFilter is not null && Cache.SearchResult is not null)
-        {
-            _filter = Cache.SearchFilter;
-            _searchResult = Cache.SearchResult;
-            _hasSearched = true;
-        }
-    }
+	private bool _isSearching;
+	private bool _isRestored;
+	private bool _showMoreFilters;
 
-    private async Task Search(bool showToast = true)
-    {
-        _isSearching = true;
+	// Random, but never before the first family. Kept here so the ad stays put while the page is open.
+	private readonly int _adPosition = Random.Shared.Next(1, 12);
 
-        try
-        {
-            _searchResult = await UserSearchService.GetUsersAsync(_filter);
+	private bool HasFilter => IsNarrowed(_filter);
 
-            if (showToast)
-            {
-                Snackbar.Clear();
+	private bool HasMoreFilters => HasNameOrGender(_filter);
 
-                if (_searchResult.TotalCount is 0)
-                {
-                    Snackbar.Add(
-                    message: "Ingen brugere matchede søgningen.",
-                    severity: Severity.Info,
-                    options =>
-                    {
-                        options.VisibleStateDuration = 3500;
-                        options.CloseAfterNavigation = true;
-                    });
-                }
-                else
-                {
-                    Snackbar.Add(message: $"{_searchResult.TotalCount} brugere matchede søgningen.",
-                    severity: Severity.Success,
-                    options =>
-                    {
-                        options.VisibleStateDuration = 3500;
-                        options.Icon = Icons.Material.Filled.ArrowDownward;
-                        options.CloseAfterNavigation = true;
-                    });
-                }
-            }
+	private static bool IsNarrowed(UserSearchFilter filter) =>
+		filter.Categories is { Length: > 0 } || filter.MinimumChildAge is not null || HasNameOrGender(filter);
 
-            _hasSearched = true;
+	private static bool HasNameOrGender(UserSearchFilter filter) => !string.IsNullOrEmpty(filter.Name) || filter.ChildGender is not null;
 
-            // Save to cache for restoration when navigating back
-            Cache.SearchFilter = _filter;
-            Cache.SearchResult = _searchResult;
-        }
-        catch (Exception ex)
-        {
-            Logger.LogError(ex, "An error occurred during user search");
-            Snackbar.Add(
-                message: "Der opstod en fejl under søgningen",
-                severity: Severity.Error,
-                options =>
-                {
-                    options.VisibleStateDuration = 5000;
-                    options.CloseAfterNavigation = true;
-                });
-            _hasSearched = false;
-        }
-        finally
-        {
-            _isSearching = false;
-        }
-    }
+	// Until the first result, there's only the place being searched
+	private UserSearchFilter AreaFilter => _searchResult is null ? _filter : _shownFilter;
 
-    private async Task OnSelectedPageChanged(int selectedPage)
-    {
-        _filter.PageNumber = selectedPage;
-        await Search(showToast: false);
-    }
+	private string AreaText => (AreaFilter.Location, AreaFilter.WithinRadiusKilometers) switch
+	{
+		(null or "", _) => "I hele landet",
+		(var place, null) => $"Tættest på {place} først",
+		var (place, kilometers) => $"Inden for {kilometers} km fra {place}"
+	};
+
+	protected override async Task OnInitializedAsync()
+	{
+		// Search once, and not again when Blazor takes over the page
+		if (!RendererInfo.IsInteractive)
+		{
+			return;
+		}
+
+		var profile = await ProfileCache.GetProfileAsync();
+		_currentUser = profile?.ToUserSlim();
+
+		if (Cache.SearchFilter is not null && Cache.SearchResult is not null)
+		{
+			_filter = Cache.SearchFilter with { };
+			_shownFilter = Cache.SearchFilter;
+			_searchResult = Cache.SearchResult;
+			_showMoreFilters = HasMoreFilters;
+			_isRestored = true;
+			return;
+		}
+
+		_filter.Location = ZipCodeService.Find(profile?.ZipCode?.ToString())?.ToString();
+		_filter.WithinRadiusKilometers = DistanceSelect.DefaultKilometers;
+		await SearchAsync();
+	}
+
+	private Task OnZipCodeChanged(string? zipCode)
+	{
+		_filter.Location = zipCode;
+		return SearchAsync();
+	}
+
+	private Task OnDistanceChanged(int? kilometers)
+	{
+		_filter.WithinRadiusKilometers = kilometers;
+		return SearchAsync();
+	}
+
+	private Task OnCategoriesChanged(string[]? categories)
+	{
+		_filter.Categories = categories;
+		return SearchAsync();
+	}
+
+	private Task OnNameChanged(string? name)
+	{
+		_filter.Name = name;
+		return SearchAsync();
+	}
+
+	private Task OnGenderChanged(Gender? gender)
+	{
+		_filter.ChildGender = gender;
+		return SearchAsync();
+	}
+
+	/// <summary>
+	/// Keeps the place, because it comes from the visitor's profile.
+	/// </summary>
+	private Task ResetAsync()
+	{
+		_filter = new UserSearchFilter { Location = _filter.Location, WithinRadiusKilometers = _filter.WithinRadiusKilometers };
+		return SearchAsync();
+	}
+
+	private async Task OnSelectedPageChanged(int selectedPage)
+	{
+		if (await LoadAsync(selectedPage))
+		{
+			await _title.FocusAsync();
+		}
+	}
+
+	private Task SearchAsync() => LoadAsync(pageNumber: 1);
+
+	/// <returns>False when the search failed or a newer one replaced it.</returns>
+	private async Task<bool> LoadAsync(int pageNumber)
+	{
+		_searchCts?.Cancel();
+		_searchCts?.Dispose();
+		_searchCts = new CancellationTokenSource();
+		var cancellationToken = _searchCts.Token;
+
+		_filter.PageNumber = pageNumber;
+		var searchedFilter = _filter with { };
+		_isSearching = true;
+		StateHasChanged();
+
+		try
+		{
+			var result = await UserSearchService.GetUsersAsync(searchedFilter, CurrentUser.Id, cancellationToken);
+			if (cancellationToken.IsCancellationRequested)
+			{
+				return false;
+			}
+
+			_searchResult = result;
+			_shownFilter = searchedFilter;
+
+			// Save to cache for restoration when navigating back
+			Cache.SearchFilter = searchedFilter;
+			Cache.SearchResult = result;
+			_isSearching = false;
+			return true;
+		}
+		catch (Exception) when (cancellationToken.IsCancellationRequested)
+		{
+			// Superseded by a newer search. SQL Server may report that as an error of its own.
+			return false;
+		}
+		catch (Exception ex)
+		{
+			Logger.LogError(ex, "An error occurred during user search");
+			Snackbar.Add("Der opstod en fejl under søgningen", Severity.Error, options => options.CloseAfterNavigation = true);
+		}
+
+		_isSearching = false;
+		return false;
+	}
+
+	public void Dispose()
+	{
+		_searchCts?.Cancel();
+		_searchCts?.Dispose();
+	}
 }

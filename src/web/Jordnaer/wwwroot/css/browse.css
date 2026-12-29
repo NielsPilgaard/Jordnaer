@@ -262,6 +262,102 @@
     content: '';
 }
 
+.search-select {
+    display: block;
+    cursor: pointer;
+}
+
+.search-select span {
+    display: block;
+    font-family: var(--font-body-bold);
+    font-size: 0.8125rem;
+    line-height: 18px;
+}
+
+.search-select select {
+    width: 100%;
+    height: 28px;
+    margin-left: -4px;
+    border: 0;
+    outline: 0;
+    background: none;
+    color: inherit;
+    font-family: var(--font-body-medium);
+    font-size: 1.0625rem;
+    cursor: pointer;
+}
+
+.search-select select:disabled {
+    color: var(--mud-palette-text-secondary);
+    opacity: 1;
+    cursor: default;
+}
+
+.search-bar > .search-select {
+    padding: 9px 16px;
+    border-radius: 16px;
+}
+
+/* Choose children's ages (ChildAgeSelector.razor) */
+.age-groups {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-top: 14px;
+    padding: 12px;
+    border-radius: 22px;
+    background-color: var(--color-leg-light);
+}
+
+.age-groups p {
+    display: flex;
+    flex-basis: 100%;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 12px;
+    margin: 0 4px 4px;
+}
+
+.age-groups p span {
+    font-size: 0.875rem;
+}
+
+.age-groups strong,
+.family-children li {
+    font-family: var(--font-body-bold);
+    font-weight: 400;
+}
+
+.age-groups button {
+    flex: 1 1 0;
+    min-width: 44px;
+    height: 44px;
+    padding: 0 4px;
+    border: 0;
+    border-radius: 22px;
+    background-color: white;
+    color: var(--color-moede);
+    font-family: var(--font-heading);
+    font-size: 1.0625rem;
+    line-height: 1;
+    white-space: nowrap;
+}
+
+.age-groups button:hover {
+    background-color: var(--color-omsorg);
+}
+
+.age-groups button[aria-pressed="true"],
+.child-age.is-searched {
+    background-color: var(--color-glaede);
+    box-shadow: inset 0 0 0 2px var(--color-moede);
+}
+
+.age-groups button:focus-visible {
+    outline: 3px solid var(--color-moede);
+    outline-offset: 2px;
+}
+
 .search-message {
     margin: 12px 0 0;
     font-family: var(--font-body-bold);
@@ -386,6 +482,92 @@ a.browse-card:focus-visible {
     -webkit-line-clamp: 3;
 }
 
+/* Families */
+.family-cards {
+    display: grid;
+    gap: 18px;
+}
+
+.family-cards > div {
+    display: grid;
+    min-width: 0;
+}
+
+/* An ad has the shape of its picture, and must not stretch the cards next to it */
+.family-cards .ad-image {
+    max-height: 320px;
+    object-fit: contain;
+}
+
+.family-card {
+    gap: 14px;
+    padding: 20px;
+}
+
+.family-card-top {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+}
+
+.family-card a {
+    color: inherit;
+    text-decoration: none;
+}
+
+.family-card a:hover {
+    text-decoration: underline;
+}
+
+.family-card .pill-button {
+    margin-top: auto;
+}
+
+.family-children {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px 18px;
+    margin: 0;
+    padding: 0;
+    font-size: 0.875rem;
+    list-style: none;
+}
+
+.family-children li {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.child-age {
+    display: grid;
+    flex: none;
+    place-items: center;
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    background-color: var(--color-leg-light);
+    font-family: var(--font-heading);
+    font-size: 1.0625rem;
+    line-height: 1;
+}
+
+.browse-actions {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+}
+
+.more-filters {
+    display: grid;
+    gap: 16px;
+    margin-bottom: 20px;
+}
+
+.browse-title:focus {
+    outline: none;
+}
+
 .empty-result {
     display: grid;
     grid-column: 1 / -1;
@@ -479,10 +661,13 @@ a.browse-card:focus-visible {
     align-content: start;
     gap: 18px;
     min-width: 0;
+}
+
+.browse-page [aria-busy] {
     transition: opacity var(--transition-fast);
 }
 
-.group-cards[aria-busy="true"] {
+.browse-page [aria-busy="true"] {
     opacity: 0.6;
 }
 
@@ -645,8 +830,24 @@ a.browse-card:focus-visible {
         overflow: visible;
     }
 
-    .group-cards {
+    .group-cards,
+    .family-cards {
         grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .family-cards .ad-image {
+        width: auto !important;
+    }
+
+    .age-groups {
+        width: fit-content;
+        min-width: 440px;
+        padding: 14px 16px 16px;
+    }
+
+    .more-filters {
+        grid-template-columns: 2fr 1fr;
+        max-width: 820px;
     }
 
     .group-card-cover {
@@ -655,6 +856,10 @@ a.browse-card:focus-visible {
 }
 
 @media (min-width: 960px) {
+    .family-cards {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+
     .group-results {
         display: grid;
         grid-template-columns: minmax(0, 1fr) 400px;
@@ -685,7 +890,7 @@ a.browse-card:focus-visible {
 @media (prefers-reduced-motion: reduce) {
     .category-chip,
     a.browse-card,
-    .group-cards {
+    .browse-page [aria-busy] {
         transition: none;
     }
 

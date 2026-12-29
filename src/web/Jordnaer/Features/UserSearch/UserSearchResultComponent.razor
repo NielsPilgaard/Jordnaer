@@ -5,38 +5,30 @@
 
 @implements IDisposable
 
-<MudPagination Class="mb-5 d-flex justify-center" BoundaryCount="0" MiddleCount="3"
-    UserAttributes="@(new Dictionary<string, object> { ["title"] = $"Viser {Filter.PageSize} ud af {SearchResult.TotalCount} resultater." })"
-    SelectedChanged="@SelectedPageChanged" Variant="Variant.Filled"
-    Count="@((int)Math.Ceiling((double)SearchResult.TotalCount / Filter.PageSize))" Selected="Filter.PageNumber" />
-<MudContainer MaxWidth="MaxWidth.Large" Class="px-0">
-    <MudGrid Spacing="3" Justify="@(SearchResult.Users.Count <= 3 ? Justify.Center : Justify.FlexStart)">
-        @{
-            var items = GetItemsWithAds();
-            var index = 0;
-        }
-        @foreach (var item in items)
-        {
-            var itemId = GetItemId(index);
-            <MudItem xs="12" sm="6" md="4" lg="3" id="@itemId">
-                @if (item.IsAd && item.Ad is not null)
-                {
-                    <AdCard Link="@item.Ad.Link" ImagePath="@item.Ad.ImagePath" ImageAlt="@item.Ad.Title"
-                            PartnerId="@(item.Ad.PartnerId ?? Guid.Empty)" LabelColor="@item.Ad.LabelColor" />
-                }
-                else if (item.User is not null)
-                {
-                    <UserCard User="@item.User" />
-                }
-            </MudItem>
-            index++;
-        }
-    </MudGrid>
-</MudContainer>
-<MudPagination Class="mt-5 d-flex justify-center" BoundaryCount="0" MiddleCount="3"
-    UserAttributes="@(new Dictionary<string, object> { ["title"] = $"Viser {Filter.PageSize} ud af {SearchResult.TotalCount} resultater." })"
-    SelectedChanged="@SelectedPageChanged" Variant="Variant.Filled"
-    Count="@((int)Math.Ceiling((double)SearchResult.TotalCount / Filter.PageSize))" Selected="Filter.PageNumber" />
+<div class="family-cards">
+	@{
+		var index = 0;
+	}
+	@foreach (var item in GetItemsWithAds())
+	{
+		<div id="@GetItemId(index++)">
+			@if (item.IsAd && item.Ad is not null)
+			{
+				<AdCard Link="@item.Ad.Link" ImagePath="@item.Ad.ImagePath" ImageAlt="@item.Ad.Title"
+						PartnerId="@(item.Ad.PartnerId ?? Guid.Empty)" LabelColor="@item.Ad.LabelColor" />
+			}
+			else if (item.User is not null)
+			{
+				<UserCard User="@item.User" CurrentUser="CurrentUser" Filter="Filter" />
+			}
+		</div>
+	}
+</div>
+@if (PageCount > 1)
+{
+	<MudPagination Class="mt-8 d-flex justify-center" BoundaryCount="1" MiddleCount="3" SelectedChanged="@SelectedPageChanged"
+				   Variant="Variant.Text" Color="Color.Info" Count="PageCount" Selected="Filter.PageNumber" aria-label="Sider" />
+}
 
 @code {
 
@@ -48,6 +40,23 @@
 
     [Parameter]
     public EventCallback<int> SelectedPageChanged { get; set; }
+
+    [Parameter]
+    public UserSlim? CurrentUser { get; set; }
+
+    /// <summary>
+    /// Set when the visitor comes back to an earlier search.
+    /// </summary>
+    [Parameter]
+    public bool RestoreScroll { get; set; }
+
+    /// <summary>
+    /// How many families come before the ad.
+    /// </summary>
+    [Parameter, EditorRequired]
+    public required int AdPosition { get; set; }
+
+    private int PageCount => (int)Math.Ceiling((double)SearchResult.TotalCount / Filter.PageSize);
 
     private IDisposable? _locationChangingHandler;
     private List<AdData> _ads = [];
@@ -97,14 +106,10 @@
             return items;
         }
 
-        // Random placement for all result counts
-        // With an ad, we want 11 users + 1 ad = 12 total
-        var adPosition = Random.Shared.Next(0, 12);
-
         var userIndex = 0;
         for (int i = 0; i <= 12; i++)
         {
-            if (i == adPosition)
+            if (i == AdPosition)
             {
                 items.Add(new SearchResultItem { IsAd = true, Ad = _ads[0] });
             }
@@ -122,7 +127,7 @@
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
-        if (firstRender)
+        if (firstRender && RestoreScroll)
         {
             await RestoreScrollPosition();
         }

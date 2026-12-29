@@ -21,7 +21,7 @@ public class ChatTests : PlaywrightTest
 		await chatPage.NavigateAsync(SetUpFixture.BaseUrl);
 		await chatPage.SearchForUserAsync("User B");
 
-		await Expect(page.GetByText("User B").First).ToBeVisibleAsync();
+		await Expect(chatPage.GetSearchResult("User B")).ToBeVisibleAsync();
 
 		await page.CloseAsync();
 	}
