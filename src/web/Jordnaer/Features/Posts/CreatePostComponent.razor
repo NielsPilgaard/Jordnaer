@@ -6,86 +6,36 @@
 
 @attribute [StreamRendering]
 
-<MudLoading @bind-Loading="_isLoading" Overlap Darken>
-
-    <AuthorizeView>
-        <NotAuthorized>
-            <MudCard Class="mb-4 warm-shadow warm-rounded" Elevation="3">
-                <MudCardContent Class="pa-4">
-                    <MudStack Spacing="3" AlignItems="AlignItems.Center">
-                        <MudIcon Icon="@Icons.Material.Filled.Lock" Size="Size.Large"
-                            Style="@($"color: {JordnaerPalette.Meeting};")" />
-                        <MudText Typo="Typo.body1" Align="Align.Center"
-                            Style="@($"color: {JordnaerPalette.Meeting};")">
-                            Du skal være logget ind for at lave et opslag.
-                        </MudText>
-                        <MudButton Href="@GetLoginUrl()" Variant="Variant.Filled"
-                            Color="Color.Primary"
-                            Class="warm-rounded">
-                            Log ind
-                        </MudButton>
-                    </MudStack>
-                </MudCardContent>
-            </MudCard>
-        </NotAuthorized>
-        <Authorized>
-            @if (!_isExpanded)
-            {
-                <!-- Collapsed State (Default) -->
-                <MudCard Class="mb-4" Style="cursor: pointer;" @onclick="ExpandCreateForm">
-                    <MudCardContent Class="pa-3">
-                        <MudStack Row AlignItems="AlignItems.Center" Spacing="3">
-                            <InitialAvatar Name="@_userProfile?.DisplayName" PictureUrl="@_userProfile?.ProfilePictureUrl" />
-                            <MudTextField T="string" Placeholder="Hvad tænker du på?" Variant="Variant.Outlined" ReadOnly
-                                FullWidth Class="warm-rounded" />
-                        </MudStack>
-                    </MudCardContent>
-                </MudCard>
-            }
-            else
-            {
-                <!-- Expanded State (On Click) -->
-                <MudCard Class="mb-4">
-                    <MudCardContent Class="pa-4">
-                        <MudStack Spacing="3">
-                            <MudStack Row AlignItems="AlignItems.Center" Justify="Justify.SpaceBetween">
-                                <MudText Typo="Typo.h6">Del et opslag</MudText>
-                                <MudIconButton Icon="@Icons.Material.Filled.Close" OnClick="CollapseCreateForm"
-                                    Size="Size.Small" />
-                            </MudStack>
-
-                            <TextEditorComponent @ref="_textEditor" Label="Hvad har du på tankerne?"
-                                Placeholder="Del dine tanker..." />
-
-                            <MudText Typo="Typo.body2" Class="mt-2">Kategorier</MudText>
-                            <CategorySelector Categories="_selectedCategoryNames.ToArray()"
-                                CategoriesChanged="OnCategoriesChanged" />
-
-                            <MudStack Row="true" AlignItems="AlignItems.Center" Justify="Justify.SpaceBetween">
-                                <MudCheckBox Label="Vis område" title="Gem postnummer og by som en del af opslaget"
-                                    @bind-Value="_includeAreaInPost" />
-                                <MudButton Variant="Variant.Filled"
-                                    Color="Color.Primary"
-                                    OnClick="CreatePost" Disabled="@_isSending">
-                                    @if (_isSending)
-                                    {
-                                        <MudProgressCircular Class="ms-n1" Size="Size.Small" Indeterminate="true" />
-                                        <MudText Class="ms-2">Sender...</MudText>
-                                    }
-                                    else
-                                    {
-                                        <MudText>Slå op</MudText>
-                                    }
-                                </MudButton>
-                            </MudStack>
-                        </MudStack>
-                    </MudCardContent>
-                </MudCard>
-            }
-        </Authorized>
-    </AuthorizeView>
-
-</MudLoading>
+<AuthorizeView>
+	<NotAuthorized>
+		<p class="composer composer-login"><a href="@GetLoginUrl()">Log ind</a> for at skrive et opslag.</p>
+	</NotAuthorized>
+	<Authorized>
+		<div class="composer">
+			@if (!_isExpanded)
+			{
+				<div class="composer-closed">
+					<InitialAvatar Name="@_userProfile?.DisplayName" PictureUrl="@_userProfile?.ProfilePictureUrl" Size="48" />
+					<button type="button" @onclick="ExpandCreateForm">Skriv et opslag</button>
+				</div>
+			}
+			else
+			{
+				<TextEditorComponent @ref="_textEditor" Label="Dit opslag" Placeholder="F.eks. Hvordan kom I i gang med hjemmeundervisning?" />
+				<CategorySelector Categories="_selectedCategoryNames.ToArray()" CategoriesChanged="OnCategoriesChanged" />
+				<div class="composer-actions">
+					<MudCheckBox Label="Vis postnummer og by" @bind-Value="_includeAreaInPost" Color="Color.Info" />
+					<div>
+						<MudButton Class="plain-button" Variant="Variant.Text" Color="Color.Info" OnClick="CollapseCreateForm">Fortryd</MudButton>
+						<MudButton Class="pill-button" Variant="Variant.Filled" Color="Color.Info" OnClick="CreatePost" Disabled="@_isSending">
+							@(_isSending ? "Sender…" : "Slå op")
+						</MudButton>
+					</div>
+				</div>
+			}
+		</div>
+	</Authorized>
+</AuthorizeView>
 
 @code {
     [Parameter]
@@ -102,15 +52,12 @@
     private List<Jordnaer.Shared.Category> _postCategories = [];
 
     private IEnumerable<Jordnaer.Shared.Category> _categories = [];
-    private bool _isLoading = true;
     private bool _isSending = false;
     private UserProfile? _userProfile;
 
     protected override async Task OnInitializedAsync()
     {
         _categories = await CategoryCache.GetOrCreateCategoriesAsync();
-        _isLoading = false;
-
         _userProfile = await ProfileCache.GetProfileAsync();
     }
 

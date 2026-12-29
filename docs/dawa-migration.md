@@ -23,7 +23,7 @@ Docs: <https://confluence.kds.dk/pages/viewpage.action?pageId=234782998>
 
 | What we do | Endpoint |
 |---|---|
-| Autocomplete (`AddressAutoComplete.razor`, `MapSearchFilter.razor`) | `GET /adresser/soeg?tekst=...&maksimum=20` |
+| Autocomplete (`AddressAutoComplete.razor`) | `GET /adresser/soeg?tekst=...&maksimum=20` |
 | Coordinates for a selected address (`LocationService.GetLocationFromAddressAsync`) | `GET /adresser/soeg?tekst=...&maksimum=1` → `GET /husnumre/{husnummerId}` |
 
 - **Token**: every request needs `token=`. There is no user management yet (expected late 2026 / early 2027), so KDS recommends the shared token `adressevaelger123`. It is configured as `Adressevaelger:Token` and appended by `AdressevaelgerTokenHandler`. Replace it when KDS introduces user management; sign up for their notification service to get notified.

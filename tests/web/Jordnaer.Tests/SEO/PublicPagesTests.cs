@@ -332,7 +332,8 @@ public class PublicPagesTests(JordnaerWebApplicationFactory factory)
 	[InlineData("/groups/discover?postnummer=8000", "/groups?postnummer=8000")]
 	[InlineData("/groups/discover", "/groups")]
 	[InlineData("/groups/my-groups", "/groups")]
-	public async Task OldGroupPages_RedirectPermanently_AndKeepTheQueryString(string oldPath, string newPath)
+	[InlineData("/posts/search?kategori=Legeaftale", "/posts?kategori=Legeaftale")]
+	public async Task OldPages_RedirectPermanently_AndKeepTheQueryString(string oldPath, string newPath)
 	{
 		using var client = factory.CreateClient(new WebApplicationFactoryClientOptions { AllowAutoRedirect = false });
 

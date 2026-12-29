@@ -1,6 +1,6 @@
 /**
  * Leaflet.js interop for Blazor map search functionality
- * Provides map initialization, interaction, and radius visualization
+ * Provides map initialization, markers and interaction
  */
 
 window.leafletInterop = {
@@ -77,7 +77,6 @@ window.leafletInterop = {
 
       this.maps[mapId] = {
         map: map,
-        circle: null,
         marker: null,
         markerClusterGroup: null,
       };
@@ -85,82 +84,6 @@ window.leafletInterop = {
       return true;
     } catch (error) {
       console.error("Error initializing map:", error);
-      return false;
-    }
-  },
-
-  /**
-   * Sets up click handler for map that calls back to C#
-   * @param {string} mapId - The map instance ID
-   * @param {object} dotNetHelper - DotNetObjectReference for callbacks
-   * @returns {boolean} Success status
-   */
-  setupClickHandler: function (mapId, dotNetHelper) {
-    try {
-      const mapInstance = this.maps[mapId];
-      if (!mapInstance) {
-        console.error("Map not found:", mapId);
-        return false;
-      }
-
-      mapInstance.map.on("click", function (e) {
-        dotNetHelper.invokeMethodAsync(
-          "OnMapClicked",
-          e.latlng.lat,
-          e.latlng.lng,
-        );
-      });
-
-      return true;
-    } catch (error) {
-      console.error("Error setting up click handler:", error);
-      return false;
-    }
-  },
-
-  /**
-   * Updates or creates a circle to show search radius
-   * @param {string} mapId - The map instance ID
-   * @param {number} lat - Center latitude
-   * @param {number} lng - Center longitude
-   * @param {number} radiusKm - Radius in kilometers
-   * @param {boolean} fitBounds - Whether to adjust the map view to fit the circle
-   * @returns {boolean} Success status
-   */
-  updateSearchRadius: function (mapId, lat, lng, radiusKm, fitBounds = false) {
-    try {
-      const mapInstance = this.maps[mapId];
-      if (!mapInstance) {
-        console.error("Map not found:", mapId);
-        return false;
-      }
-
-      // Remove existing circle if any
-      if (mapInstance.circle) {
-        mapInstance.circle.remove();
-      }
-
-      // Create new circle (radius in meters)
-      const radiusMeters = radiusKm * 1000;
-      mapInstance.circle = L.circle([lat, lng], {
-        color: this.primaryColor,
-        fillColor: this.primaryColor,
-        fillOpacity: 0.15,
-        radius: radiusMeters,
-      }).addTo(mapInstance.map);
-
-      // Optionally fit the map to show the entire circle
-      if (fitBounds) {
-        const bounds = mapInstance.circle.getBounds();
-        mapInstance.map.fitBounds(bounds, {
-          padding: [50, 50],
-          maxZoom: 15,
-        });
-      }
-
-      return true;
-    } catch (error) {
-      console.error("Error updating search radius:", error);
       return false;
     }
   },
@@ -225,56 +148,6 @@ window.leafletInterop = {
   },
 
   /**
-   * Removes the search marker
-   * @param {string} mapId - The map instance ID
-   * @returns {boolean} Success status
-   */
-  removeMarker: function (mapId) {
-    try {
-      const mapInstance = this.maps[mapId];
-      if (!mapInstance) {
-        console.error("Map not found:", mapId);
-        return false;
-      }
-
-      if (mapInstance.marker) {
-        mapInstance.marker.remove();
-        mapInstance.marker = null;
-      }
-
-      return true;
-    } catch (error) {
-      console.error("Error removing marker:", error);
-      return false;
-    }
-  },
-
-  /**
-   * Removes the search radius circle
-   * @param {string} mapId - The map instance ID
-   * @returns {boolean} Success status
-   */
-  removeSearchRadius: function (mapId) {
-    try {
-      const mapInstance = this.maps[mapId];
-      if (!mapInstance) {
-        console.error("Map not found:", mapId);
-        return false;
-      }
-
-      if (mapInstance.circle) {
-        mapInstance.circle.remove();
-        mapInstance.circle = null;
-      }
-
-      return true;
-    } catch (error) {
-      console.error("Error removing search radius:", error);
-      return false;
-    }
-  },
-
-  /**
    * Disposes of a map instance
    * @param {string} mapId - The map instance ID
    * @returns {boolean} Success status
@@ -289,9 +162,6 @@ window.leafletInterop = {
       // The cards stay on the page when only the map is closed
       mapInstance.stopHighlighting?.();
 
-      if (mapInstance.circle) {
-        mapInstance.circle.remove();
-      }
       if (mapInstance.marker) {
         mapInstance.marker.remove();
       }

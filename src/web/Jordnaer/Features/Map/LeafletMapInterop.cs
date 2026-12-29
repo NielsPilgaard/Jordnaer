@@ -15,16 +15,6 @@ public interface ILeafletMapInterop
 	Task<bool> InitializeMapAsync(string mapId, double lat, double lng, int zoom);
 
 	/// <summary>
-	/// Sets up a click handler on the map that calls back to C#
-	/// </summary>
-	Task<bool> SetupClickHandlerAsync<T>(string mapId, DotNetObjectReference<T> dotNetHelper) where T : class;
-
-	/// <summary>
-	/// Updates or creates a circle to show the search radius
-	/// </summary>
-	Task<bool> UpdateSearchRadiusAsync(string mapId, double lat, double lng, int radiusKm, bool fitBounds = false);
-
-	/// <summary>
 	/// Centers the map on a specific location
 	/// </summary>
 	Task<bool> CenterMapAsync(string mapId, double lat, double lng, int? zoom = null);
@@ -33,16 +23,6 @@ public interface ILeafletMapInterop
 	/// Adds or updates a marker at the search location
 	/// </summary>
 	Task<bool> UpdateMarkerAsync(string mapId, double lat, double lng);
-
-	/// <summary>
-	/// Removes the search marker
-	/// </summary>
-	Task<bool> RemoveMarkerAsync(string mapId);
-
-	/// <summary>
-	/// Removes the search radius circle
-	/// </summary>
-	Task<bool> RemoveSearchRadiusAsync(string mapId);
 
 	/// <summary>
 	/// Disposes of a map instance
@@ -58,16 +38,6 @@ public interface ILeafletMapInterop
 	/// Highlights a group's pin while its card has the mouse or focus. Cards need a <c>data-group-id</c>.
 	/// </summary>
 	Task<bool> HighlightPinsFromCardsAsync(string mapId, string cardsId);
-
-	/// <summary>
-	/// Clears all group markers from the map
-	/// </summary>
-	Task<bool> ClearGroupMarkersAsync(string mapId);
-
-	/// <summary>
-	/// Fits the map view to show all group markers
-	/// </summary>
-	Task<bool> FitBoundsToMarkersAsync(string mapId, int padding = 50);
 
 	/// <summary>
 	/// Gets the current map view state (center and zoom)
@@ -114,18 +84,6 @@ public class LeafletMapInterop(IJSRuntime jsRuntime, ILogger<LeafletMapInterop> 
 		return success && initialized;
 	}
 
-	public async Task<bool> SetupClickHandlerAsync<T>(string mapId, DotNetObjectReference<T> dotNetHelper) where T : class
-	{
-		return await _jsRuntime.InvokeVoidAsyncWithErrorHandling(
-			"leafletInterop.setupClickHandler", mapId, dotNetHelper);
-	}
-
-	public async Task<bool> UpdateSearchRadiusAsync(string mapId, double lat, double lng, int radiusKm, bool fitBounds = false)
-	{
-		return await _jsRuntime.InvokeVoidAsyncWithErrorHandling(
-			"leafletInterop.updateSearchRadius", mapId, lat, lng, radiusKm, fitBounds);
-	}
-
 	public async Task<bool> CenterMapAsync(string mapId, double lat, double lng, int? zoom = null)
 	{
 		return zoom.HasValue
@@ -139,18 +97,6 @@ public class LeafletMapInterop(IJSRuntime jsRuntime, ILogger<LeafletMapInterop> 
 	{
 		return await _jsRuntime.InvokeVoidAsyncWithErrorHandling(
 			"leafletInterop.updateMarker", mapId, lat, lng);
-	}
-
-	public async Task<bool> RemoveMarkerAsync(string mapId)
-	{
-		return await _jsRuntime.InvokeVoidAsyncWithErrorHandling(
-			"leafletInterop.removeMarker", mapId);
-	}
-
-	public async Task<bool> RemoveSearchRadiusAsync(string mapId)
-	{
-		return await _jsRuntime.InvokeVoidAsyncWithErrorHandling(
-			"leafletInterop.removeSearchRadius", mapId);
 	}
 
 	public async Task<bool> DisposeMapAsync(string mapId)
@@ -170,18 +116,6 @@ public class LeafletMapInterop(IJSRuntime jsRuntime, ILogger<LeafletMapInterop> 
 	{
 		return await _jsRuntime.InvokeVoidAsyncWithErrorHandling(
 			"leafletInterop.highlightPinsFromCards", mapId, cardsId);
-	}
-
-	public async Task<bool> ClearGroupMarkersAsync(string mapId)
-	{
-		return await _jsRuntime.InvokeVoidAsyncWithErrorHandling(
-			"leafletInterop.clearGroupMarkers", mapId);
-	}
-
-	public async Task<bool> FitBoundsToMarkersAsync(string mapId, int padding = 50)
-	{
-		return await _jsRuntime.InvokeVoidAsyncWithErrorHandling(
-			"leafletInterop.fitBoundsToMarkers", mapId, padding);
 	}
 
 	public async Task<MapViewState?> GetMapStateAsync(string mapId)
