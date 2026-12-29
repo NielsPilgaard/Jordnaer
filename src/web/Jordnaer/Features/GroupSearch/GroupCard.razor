@@ -1,13 +1,25 @@
-<SearchCard Name="@Group.Name" PictureUrl="@Group.ProfilePictureUrl" SquarePicture
-			Href="@($"/groups/{Uri.EscapeDataString(Group.Name)}")" Text="@Group.ShortDescription" Categories="Group.Categories">
-	<Details>
-		@if (Group.DisplayLocation() is { } location)
+<a href="@($"/groups/{Uri.EscapeDataString(Group.Name)}")" class="browse-card group-card" data-group-id="@Group.Id">
+	<span class="group-card-cover @InitialAvatar.GetColorClass(Group.Name)">
+		<svg class="page-band-hill" viewBox="0 0 1280 64" preserveAspectRatio="none" aria-hidden="true"><path d="@PageBand.HillPath" /></svg>
+		<InitialAvatar Name="@Group.Name" PictureUrl="@Group.ProfilePictureUrl" Class="blob" />
+		@if (Group.DisplayDistance() is { } distance)
 		{
-			<IconDetail Icon="@Icons.Material.Filled.Place">@location</IconDetail>
+			<span class="group-card-distance">@distance</span>
 		}
-		<IconDetail Icon="@Icons.Material.Filled.People">@Group.MemberCount.ToMemberCountText()</IconDetail>
-	</Details>
-</SearchCard>
+	</span>
+	<div class="browse-card-body">
+		<h3 class="browse-card-name">@Group.Name</h3>
+		<div class="browse-card-facts">
+			@if (Group.DisplayLocation() is { } location)
+			{
+				<IconDetail Icon="@Icons.Material.Outlined.Place">@location</IconDetail>
+			}
+			<IconDetail Icon="@Icons.Material.Outlined.People">@Group.MemberCount.ToMemberCountText()</IconDetail>
+		</div>
+		<p class="browse-card-text">@Group.ShortDescription</p>
+		<CategoryTags Categories="Group.Categories" Max="3" />
+	</div>
+</a>
 
 @code {
 	[Parameter, EditorRequired]

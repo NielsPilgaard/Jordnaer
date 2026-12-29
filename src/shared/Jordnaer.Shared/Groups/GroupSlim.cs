@@ -37,6 +37,11 @@ public class GroupSlim
 	/// </summary>
 	public double? ZipCodeLongitude { get; set; }
 
+	/// <summary>
+	/// Kilometers from the searched zip code to the group's, never to its address. 0 when they're the same.
+	/// </summary>
+	public double? DistanceKilometers { get; set; }
+
 	public int MemberCount { get; set; }
 
 	public required string[] Categories { get; set; }

@@ -1,9 +1,11 @@
-@page "/groups/discover"
+@page "/groups"
 
 @using Jordnaer.Features.HjemGroups
 @using Jordnaer.Features.Map
 
 @inject IGroupSearchService GroupSearchService
+@inject GroupService GroupService
+@inject CurrentUser CurrentUser
 @inject NavigationManager Navigation
 @inject GroupSearchResultCache Cache
 @inject IHjemGroupProvider HjemGroupProvider
@@ -11,179 +13,263 @@
 
 @implements IDisposable
 
-<MetadataComponent Title="Opdag Grupper" Description="Søg efter grupper" />
+<MetadataComponent Title="Grupper" Description="Find netværk og grupper for familier, der hjemmeunderviser, hjemmepasser eller gerne vil mødes og lege." />
 
-<MudLoading @bind-Loading="_isSearching" Darken Overlap>
+<MudBreakpointProvider OnBreakpointChanged="OnBreakpointChanged" />
 
-    @if (_zipCodeMessage is not null)
-    {
-        <MudContainer MaxWidth="MaxWidth.Medium" Class="mt-5">
-            <MudAlert Severity="Severity.Info">@_zipCodeMessage</MudAlert>
-        </MudContainer>
-    }
+<div class="browse-page">
+	<PageBand Title="Find jeres fællesskab" ColorClass="bg-glaede"
+			  Text="Netværk og grupper for familier, der hjemmeunderviser, hjemmepasser eller gerne vil mødes og lege.">
+		<div class="search-bar" role="search">
+			<ZipCodeAutoComplete Label="Hvor bor I?" Placeholder="By eller postnummer" For="() => _filter.Location" Location="@_filter.Location"
+								 LocationChanged="OnZipCodeChanged" DisableSmartCompletion />
+			<MudTextField Label="Gruppens navn" Placeholder="Valgfrit" T="string" Value="_filter.Name" ValueChanged="OnNameChanged"
+						  DebounceInterval="400" Clearable />
+		</div>
+		@if (_zipCodeMessage is not null)
+		{
+			<p class="search-message" role="status">@_zipCodeMessage</p>
+		}
+		<CategorySelector Categories="_filter.Categories" CategoriesChanged="OnCategoriesChanged" />
+	</PageBand>
 
-    <GroupSearchForm OnFiltersChanged="OnFiltersChanged" @bind-Filter="_filter" Groups="@_searchResult.Groups" AdditionalMarkers="@_hjemMarkers" />
+	@if (_myGroups is { Count: > 0 })
+	{
+		<section class="browse-section" aria-labelledby="my-groups-title">
+			<div class="browse-section-top">
+				<h2 id="my-groups-title" class="browse-title">Dine grupper</h2>
+				@CreateButton
+			</div>
+			<MyGroupTiles Groups="_myGroups" PendingCounts="_pendingCounts" />
+		</section>
+	}
 
-    @if (_searchResult.Groups.Count > 0)
-    {
-        <MudContainer MaxWidth="MaxWidth.Medium" Class="mt-8">
-            <MudText Typo="Typo.h5" HtmlTag="h2" Class="mb-4">
-                @(string.IsNullOrEmpty(_filter.Location) ? "Grupper på Mini Møder" : $"Grupper tættest på {_filter.Location}") (@_searchResult.Groups.Count)
-            </MudText>
-            <MudGrid Spacing="3">
-                @foreach (var group in _searchResult.Groups)
-                {
-                    <MudItem @key="group.Id" xs="12" sm="6">
-                        <GroupCard Group="group" />
-                    </MudItem>
-                }
-            </MudGrid>
-        </MudContainer>
-    }
-    else if (!_isSearching)
-    {
-        <MudText Align="Align.Center" Class="mt-8">Ingen grupper matchede din søgning.</MudText>
-    }
+	<section class="browse-section" aria-labelledby="groups-title">
+		<div class="browse-section-top">
+			<div>
+				<h2 id="groups-title" class="browse-title">@(string.IsNullOrEmpty(_filter.Location) ? "Alle grupper" : $"Tættest på {_filter.Location}")</h2>
+				<p class="browse-count" role="status">@(_searchResult is null ? "Henter grupper…" : _searchResult.Groups.Count.ToGroupCountText())</p>
+			</div>
+			@if (_myGroups is { Count: 0 })
+			{
+				@CreateButton
+			}
+			<div class="view-switch" role="group" aria-label="Visning">
+				<button type="button" aria-pressed="@(_showMap ? "false" : "true")" @onclick="() => _showMap = false">Liste</button>
+				<button type="button" aria-pressed="@(_showMap ? "true" : "false")" @onclick="() => _showMap = true">Kort</button>
+			</div>
+		</div>
 
-</MudLoading>
+		<div class="group-results @(_showMap ? "show-map" : "")">
+			<div id="@CardsId" class="group-cards" aria-busy="@(_isSearching ? "true" : "false")">
+				@if (_searchResult?.Groups.Count is 0)
+				{
+					<EmptyResult Title="Ingen grupper passer endnu" Text="Prøv en anden kategori, eller start den gruppe, I selv mangler."
+								 ButtonText="@(HasFilter ? "Nulstil søgning" : null)" OnReset="ResetAsync" />
+				}
+				@foreach (var group in _searchResult?.Groups ?? [])
+				{
+					<GroupCard @key="group.Id" Group="group" />
+				}
+			</div>
+			<div class="group-map">
+				<div class="group-map-frame">
+					@if (_mapIsNeeded || _showMap)
+					{
+						<GroupMap Groups="@(_searchResult?.Groups ?? [])" HjemMarkers="_hjemMarkers" Name="@_filter.Name" ZipCode="@_filter.Location"
+								  CardsId="@CardsId" />
+					}
+				</div>
+				<p>Grupper vises på postnummerniveau.</p>
+			</div>
+		</div>
+	</section>
+</div>
 
 @code {
-    /// <summary>
-    /// A zip code that decides which groups are shown first, e.g. from the landing page.
-    /// </summary>
-    [SupplyParameterFromQuery(Name = "postnummer")]
-    private string? ZipCodeQuery { get; set; }
+	private const string CardsId = "group-cards";
 
-    private string? _zipCodeMessage;
-    private GroupSearchFilter _filter = new();
-    private GroupSearchResult _searchResult = new();
-    private IReadOnlyList<GroupMarkerData> _hjemMarkers = [];
+	private static readonly RenderFragment CreateButton =
+		@<MudButton Href="/groups/create" Class="pill-button" Variant="Variant.Filled" Color="Color.Primary" StartIcon="@Icons.Material.Filled.Add">Opret gruppe</MudButton>;
 
-    private bool _isSearching = false;
-    private CancellationTokenSource? _debounceCts;
-    private int _activeRequestId = 0;
+	/// <summary>
+	/// A zip code that decides which groups are shown first, e.g. from the landing page.
+	/// </summary>
+	[SupplyParameterFromQuery(Name = "postnummer")]
+	private string? ZipCodeQuery { get; set; }
 
-    protected override async Task OnInitializedAsync()
-    {
-        // Before the first await, because the map is centered when the page is rendered for the first time
-        ApplyZipCodeQuery();
+	private string? _zipCodeMessage;
+	private GroupSearchFilter _filter = new();
+	private GroupSearchResult? _searchResult;
+	private IReadOnlyList<GroupMarkerData> _hjemMarkers = [];
 
-        try
-        {
-            var markersResult = await HjemGroupProvider.GetMarkersAsync();
-            _hjemMarkers = markersResult.IsT0 ? markersResult.AsT0 : [];
-        }
-        catch
-        {
-            _hjemMarkers = [];
-        }
+	// Null until they're loaded. Logged-out visitors have none.
+	private List<UserGroupAccess>? _myGroups;
+	private Dictionary<Guid, int> _pendingCounts = [];
 
-        // Restore from cache if available
-        if (Cache.SearchFilter is not null && Cache.SearchResult is not null)
-        {
-            _filter = Cache.SearchFilter with { };
-            _searchResult = Cache.SearchResult;
-            return;
-        }
+	// The map loads a lot, so on a phone it waits until it's asked for
+	private bool _mapIsNeeded;
+	private bool _showMap;
 
-        // Load all groups immediately on page visit
-        await LoadGroupsAsync(_filter);
-    }
+	private bool _isSearching = false;
+	private CancellationTokenSource? _searchCts;
+	private int _activeRequestId = 0;
 
-    private void ApplyZipCodeQuery()
-    {
-        if (ZipCodeQuery is null)
-        {
-            return;
-        }
+	private bool HasFilter => !string.IsNullOrEmpty(_filter.Name) || _filter.Categories is { Length: > 0 };
 
-        var text = ZipCodeQuery.Trim();
-        // A partial number would match the first zip code that starts with it
-        var isPartialNumber = text.Length != 4 && text.All(char.IsAsciiDigit);
-        var zipCode = isPartialNumber ? null : ZipCodeService.Find(text);
+	protected override async Task OnInitializedAsync()
+	{
+		// Before the first await, because the map is centered when the page is rendered for the first time
+		ApplyZipCodeQuery();
 
-        _filter.Location = zipCode?.ToString();
-        _zipCodeMessage = (zipCode, text) switch
-        {
-            (not null, _) => null,
-            (null, "") => "Skriv dit postnummer nedenfor for at se de nærmeste grupper først.",
-            _ => "Vi kunne ikke finde det postnummer, så her er alle grupper."
-        };
+		try
+		{
+			var markersResult = await HjemGroupProvider.GetMarkersAsync();
+			_hjemMarkers = markersResult.IsT0 ? markersResult.AsT0 : [];
+		}
+		catch
+		{
+			_hjemMarkers = [];
+		}
 
-        // Keep the earlier search when the visitor comes back to it, but not when they search for another place
-        if (Cache.SearchFilter is not null && Cache.SearchFilter.Location != _filter.Location)
-        {
-            Cache.Clear();
-        }
-    }
+		_pendingCounts = await GroupService.GetPendingMembershipCountsForUserAsync();
+		_myGroups = await GroupService.GetSlimGroupsForUserAsync();
 
-    private async Task OnFiltersChanged()
-    {
-        KeepZipCodeInUrl();
+		// Restore from cache if available
+		if (Cache.SearchFilter is not null && Cache.SearchResult is not null)
+		{
+			_filter = Cache.SearchFilter with { };
+			_searchResult = Cache.SearchResult;
+			return;
+		}
 
-        _debounceCts?.Cancel();
-        _debounceCts?.Dispose();
-        _debounceCts = new CancellationTokenSource();
-        try
-        {
-            await Task.Delay(400, _debounceCts.Token);
-            await LoadGroupsAsync(_filter, _debounceCts.Token);
-        }
-        catch (OperationCanceledException) { /* superseded by newer keystroke */ }
-    }
+		// Load all groups immediately on page visit
+		await LoadGroupsAsync(_filter);
+	}
 
-    /// <summary>
-    /// Makes the back button return to the zip code the visitor chose last.
-    /// </summary>
-    private void KeepZipCodeInUrl()
-    {
-        var zipCode = string.IsNullOrEmpty(_filter.Location) ? null : _filter.Location[..4];
-        if (zipCode == ZipCodeQuery)
-        {
-            return;
-        }
+	private void ApplyZipCodeQuery()
+	{
+		if (ZipCodeQuery is null)
+		{
+			return;
+		}
 
-        _zipCodeMessage = null;
-        Navigation.NavigateTo(Navigation.GetUriWithQueryParameter("postnummer", zipCode), replace: true);
-    }
+		var text = ZipCodeQuery.Trim();
+		// A partial number would match the first zip code that starts with it
+		var isPartialNumber = text.Length != 4 && text.All(char.IsAsciiDigit);
+		var zipCode = isPartialNumber ? null : ZipCodeService.Find(text);
 
-    /// <summary>
-    /// Executes a search and updates results. Uses a request counter to ignore responses
-    /// from superseded requests, preventing stale results from overwriting newer ones.
-    /// </summary>
-    /// <param name="filter"></param>
-    /// <param name="cancellationToken"></param>
-    /// <returns></returns>
-    private async Task LoadGroupsAsync(GroupSearchFilter filter, CancellationToken cancellationToken = default)
-    {
-        // The form keeps changing the filter, so the cache needs the one that matches the result
-        var searchedFilter = filter with { };
-        var requestId = ++_activeRequestId;
-        _isSearching = true;
-        StateHasChanged();
-        try
-        {
-            _searchResult = await GroupSearchService.GetGroupsAsync(searchedFilter, cancellationToken);
+		_filter.Location = zipCode?.ToString();
+		_zipCodeMessage = (zipCode, text) switch
+		{
+			(not null, _) => null,
+			(null, "") => "Skriv dit postnummer for at se de nærmeste grupper først.",
+			_ => "Vi kunne ikke finde det postnummer, så her er alle grupper."
+		};
 
-            Cache.SearchFilter = searchedFilter;
-            Cache.SearchResult = _searchResult;
+		// Keep the earlier search when the visitor comes back to it, but not when they search for another place
+		if (Cache.SearchFilter is not null && Cache.SearchFilter.Location != _filter.Location)
+		{
+			Cache.Clear();
+		}
+	}
 
-            StateHasChanged();
-        }
-        catch (OperationCanceledException) { /* superseded */ }
-        finally
-        {
-            if (requestId == _activeRequestId)
-            {
-                _isSearching = false;
-                StateHasChanged();
-            }
-        }
-    }
+	private Task OnZipCodeChanged(string? zipCode)
+	{
+		_filter.Location = zipCode;
+		KeepZipCodeInUrl();
+		return SearchAsync();
+	}
 
-    public void Dispose()
-    {
-        _debounceCts?.Cancel();
-        _debounceCts?.Dispose();
-    }
+	private Task OnNameChanged(string? name)
+	{
+		_filter.Name = name;
+		return SearchAsync();
+	}
+
+	private Task OnCategoriesChanged(string[]? categories)
+	{
+		_filter.Categories = categories;
+		return SearchAsync();
+	}
+
+	private Task ResetAsync()
+	{
+		_filter.Name = null;
+		_filter.Categories = [];
+		return SearchAsync();
+	}
+
+	private void OnBreakpointChanged(Breakpoint breakpoint) => _mapIsNeeded |= breakpoint >= Breakpoint.Md;
+
+	private async Task SearchAsync()
+	{
+		_searchCts?.Cancel();
+		_searchCts?.Dispose();
+		_searchCts = new CancellationTokenSource();
+		await LoadGroupsAsync(_filter, _searchCts.Token);
+	}
+
+	/// <summary>
+	/// Makes the back button return to the zip code the visitor chose last.
+	/// </summary>
+	private void KeepZipCodeInUrl()
+	{
+		var zipCode = string.IsNullOrEmpty(_filter.Location) ? null : _filter.Location[..4];
+		if (zipCode == ZipCodeQuery)
+		{
+			return;
+		}
+
+		_zipCodeMessage = null;
+		Navigation.NavigateTo(Navigation.GetUriWithQueryParameter("postnummer", zipCode), replace: true);
+	}
+
+	/// <summary>
+	/// Executes a search and updates results. Uses a request counter to ignore responses
+	/// from superseded requests, preventing stale results from overwriting newer ones.
+	/// </summary>
+	/// <param name="filter"></param>
+	/// <param name="cancellationToken"></param>
+	/// <returns></returns>
+	private async Task LoadGroupsAsync(GroupSearchFilter filter, CancellationToken cancellationToken = default)
+	{
+		// The fields keep changing the filter, so the cache needs the one that matches the result
+		var searchedFilter = filter with { };
+		var requestId = ++_activeRequestId;
+		_isSearching = true;
+		StateHasChanged();
+		try
+		{
+			var result = await GroupSearchService.GetGroupsAsync(searchedFilter, cancellationToken);
+			if (requestId != _activeRequestId)
+			{
+				return;
+			}
+
+			_searchResult = result;
+			Cache.SearchFilter = searchedFilter;
+			Cache.SearchResult = _searchResult;
+
+			StateHasChanged();
+		}
+		catch (Exception) when (cancellationToken.IsCancellationRequested || requestId != _activeRequestId)
+		{
+			// Superseded by a newer search. SQL Server may report that as an error of its own.
+		}
+		finally
+		{
+			if (requestId == _activeRequestId)
+			{
+				_isSearching = false;
+				StateHasChanged();
+			}
+		}
+	}
+
+	public void Dispose()
+	{
+		_searchCts?.Cancel();
+		_searchCts?.Dispose();
+	}
 }

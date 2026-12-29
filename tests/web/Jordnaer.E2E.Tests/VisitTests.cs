@@ -65,7 +65,7 @@ public class VisitTests : PlaywrightTest
 
 		// Static to Blazor
 		await _page.GetByRole(AriaRole.Button, new PageGetByRoleOptions { Name = "Find grupper" }).ClickAsync();
-		await Expect(_page.Locator(".leaflet-container")).ToBeVisibleAsync();
+		await Expect(_page.CreateGroupSearchPage().Map).ToBeVisibleAsync();
 
 		// Blazor to static
 		await _page.GetByRole(AriaRole.Link, new PageGetByRoleOptions { Name = "Hjem" }).First.ClickAsync();

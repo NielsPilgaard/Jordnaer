@@ -4,8 +4,8 @@
 @inject ISnackbar Snackbar
 @inject IProfileCache ProfileCache
 
-<MudAutocomplete T="string" ValueChanged="LocationValueChanged" Placeholder="Søg på by eller postnummer"
-    Value="Location" Label="Område" SearchFunc="@SearchForZipCodes" SelectValueOnTab ShowProgressIndicator
+<MudAutocomplete T="string" ValueChanged="LocationValueChanged" Placeholder="@Placeholder"
+    Value="Location" Label="@Label" SearchFunc="@SearchForZipCodes" SelectValueOnTab ShowProgressIndicator
     OpenIcon="@string.Empty" AdornmentIcon="@Icons.Material.Filled.Place" Adornment="Adornment.Start"
     DebounceInterval="250" Clearable For="@For" MinCharacters="2" />
 
@@ -21,6 +21,12 @@
 
     [Parameter, EditorRequired]
     public bool DisableSmartCompletion { get; set; } = false;
+
+    [Parameter]
+    public string Label { get; set; } = "Område";
+
+    [Parameter]
+    public string Placeholder { get; set; } = "Søg på by eller postnummer";
 
     private bool _locationSetOnInitialized = false;
 

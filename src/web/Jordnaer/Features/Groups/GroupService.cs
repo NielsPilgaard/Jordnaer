@@ -291,6 +291,8 @@ public class GroupService(
 		var adminGroupIds = await context.GroupMemberships
 			.AsNoTracking()
 			.Where(x => x.UserProfileId == currentUser.Id &&
+					   // Former admins keep their permission level
+					   x.MembershipStatus == MembershipStatus.Active &&
 					   (x.PermissionLevel == PermissionLevel.Admin ||
 						x.OwnershipLevel == OwnershipLevel.Owner))
 			.Select(x => x.GroupId)

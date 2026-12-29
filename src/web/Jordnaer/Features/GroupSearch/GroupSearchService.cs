@@ -67,6 +67,12 @@ public class GroupSearchService(
 			groups = groups.OrderBy(group => group.CreatedUtc);
 		}
 
+		var searchedZipCode = string.IsNullOrEmpty(filter.Location)
+			? null
+			: await locationService.GetLocationFromZipCodeAsync(filter.Location, cancellationToken);
+		var searchedNumber = searchedZipCode?.ZipCode;
+		var searchedLocation = searchedZipCode?.Location;
+
 		var totalCount = await groups.CountAsync(cancellationToken);
 
 		var paginatedGroups = await groups
@@ -84,6 +90,9 @@ public class GroupSearchService(
 								  Longitude = group.Location != null ? group.Location.X : null,
 								  ZipCodeLatitude = group.ZipCodeLocation != null ? group.ZipCodeLocation.Y : null,
 								  ZipCodeLongitude = group.ZipCodeLocation != null ? group.ZipCodeLocation.X : null,
+								  DistanceKilometers = searchedNumber != null && group.ZipCode == searchedNumber
+									  ? 0
+									  : group.ZipCodeLocation!.Distance(searchedLocation) / 1000,
 								  Categories = group.Categories.Select(category => category.Name).ToArray(),
 								  MemberCount = group.Memberships.Count(e => e.MembershipStatus == MembershipStatus.Active),
 								  Id = group.Id

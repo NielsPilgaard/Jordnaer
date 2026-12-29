@@ -9,7 +9,7 @@ namespace Jordnaer.E2E.Tests.PageObjects;
 /// </summary>
 public class GroupPage(IPage page)
 {
-	private const string MyGroupsUrl = "/groups/my-groups";
+	private const string GroupsUrl = "/groups";
 	private const string CreateGroupUrl = "/groups/create";
 
 	// Create group form
@@ -17,45 +17,18 @@ public class GroupPage(IPage page)
 	private ILocator ShortDescriptionField => page.GetByLabel("Kort beskrivelse");
 	private ILocator CreateGroupButton => page.GetByRole(AriaRole.Button, new PageGetByRoleOptions { Name = "Opret Gruppe" });
 
+	public ILocator MyGroups => page.Locator(".group-tile");
+	public ILocator ShowAllButton => page.GetByRole(AriaRole.Button, new PageGetByRoleOptions { Name = "Vis alle" });
+
 	public async Task NavigateToMyGroupsAsync(string baseUrl)
 	{
-		await NavigateToAsync(baseUrl, MyGroupsUrl);
-		// Wait for the Blazor interactive render to complete loading groups data.
-		// The MudLoading overlay appears while data loads; wait for it to show then hide.
-		// If it appears and disappears before we check, or never appears, either is fine.
-		var loadingOverlay = page.Locator(".mud-overlay");
-		var overlayAppeared = false;
-		try
-		{
-			await loadingOverlay.WaitForAsync(new LocatorWaitForOptions
-			{
-				State = WaitForSelectorState.Visible,
-				Timeout = 3_000
-			});
-			overlayAppeared = true;
-		}
-		catch (TimeoutException)
-		{
-			// Loading overlay may not appear at all if data loads fast enough
-		}
+		await NavigateToAsync(baseUrl, GroupsUrl);
+		await MyGroups.First.WaitForAsync();
 
-		if (overlayAppeared)
+		if (await ShowAllButton.IsVisibleAsync())
 		{
-			// Overlay appeared - now wait for it to go away
-			await loadingOverlay.WaitForAsync(new LocatorWaitForOptions
-			{
-				State = WaitForSelectorState.Hidden,
-				Timeout = 15_000
-			});
+			await ShowAllButton.ClickAsync();
 		}
-
-		// Wait for the tab panel content to be ready (either groups list or the "no groups" alert)
-		var tabPanel = page.Locator(".mud-tab-panel");
-		await tabPanel.First.WaitForAsync(new LocatorWaitForOptions
-		{
-			State = WaitForSelectorState.Visible,
-			Timeout = 10_000
-		});
 	}
 
 	public Task NavigateToCreateGroupAsync(string baseUrl) =>
@@ -91,5 +64,5 @@ public class GroupPage(IPage page)
 	}
 
 	public ILocator GetGroupByName(string groupName) =>
-		page.GetByText(groupName, new PageGetByTextOptions { Exact = true }).First;
+		MyGroups.Filter(new LocatorFilterOptions { HasText = groupName });
 }

@@ -125,6 +125,18 @@
     font-family: var(--font-body-bold), 'Helvetica Neue', Arial, sans-serif;
 }
 
+/* The card of this group has the mouse or focus. Leaflet uses transform for the position. */
+.group-marker-icon,
+.marker-cluster {
+    transition: scale 0.2s;
+}
+
+.leaflet-marker-icon.highlighted {
+    z-index: 10000 !important;
+    scale: 1.35;
+    outline: 3px solid var(--map-accent);
+}
+
 /* Popup styles */
 .group-popup {
     min-width: 250px;

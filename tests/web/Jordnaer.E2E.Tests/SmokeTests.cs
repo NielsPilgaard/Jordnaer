@@ -66,7 +66,7 @@ public class SmokeTests : PlaywrightTest
 		await Expect(_page.Locator("script[src*='blazor.web']")).ToHaveCountAsync(0);
 	}
 
-	[TestCase("/groups/discover")]
+	[TestCase("/groups")]
 	[TestCase("/posts")]
 	[TestCase("/contact")]
 	[TestCase("/partnere")]
@@ -97,9 +97,9 @@ public class SmokeTests : PlaywrightTest
 		await landingPage.ZipCode.FillAsync("8000");
 		await landingPage.FindGroupsButton.ClickAsync();
 
-		await Expect(_page.GetByLabel("Område")).ToHaveValueAsync("8000 Aarhus C");
+		await Expect(_page.CreateGroupSearchPage().ZipCode).ToHaveValueAsync("8000 Aarhus C");
 		await Expect(_page.CreateGroupSearchPage().FirstGroupMarker).ToBeVisibleAsync(new() { Timeout = 15_000 });
-		await Expect(_page.Locator("a.search-card").First).ToBeVisibleAsync();
+		await Expect(_page.CreateGroupSearchPage().GroupCards.First).ToBeVisibleAsync();
 	}
 
 	[Test]

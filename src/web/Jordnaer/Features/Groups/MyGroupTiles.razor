@@ -1,0 +1,59 @@
+@* "Dine grupper" on the group page *@
+<ul class="group-tiles @(_showAll ? "show-all" : "")">
+	@foreach (var access in _showAll ? _sorted : _sorted.Take(FirstCount))
+	{
+		var pending = PendingCounts.GetValueOrDefault(access.Group.Id);
+		var url = $"/groups/{Uri.EscapeDataString(access.Group.Name)}";
+		<li @key="access.Group.Id">
+			<a href="@(pending > 0 ? $"{url}/members" : url)" class="group-tile">
+				<InitialAvatar Name="@access.Group.Name" PictureUrl="@access.Group.ProfilePictureUrl" Class="blob" />
+				<span class="group-tile-text">
+					<strong>@access.Group.Name</strong>
+					<span class="@(NeedsAnswer(access) ? "group-tile-alert" : "")">@GetStatus(access, pending)</span>
+				</span>
+			</a>
+		</li>
+	}
+</ul>
+@if (_sorted.Length > FirstCount)
+{
+	<MudButton Class="plain-button" Variant="Variant.Text" Color="Color.Primary" OnClick="() => _showAll = !_showAll">
+		@(_showAll ? "Vis færre" : $"Vis alle {_sorted.Length}")
+	</MudButton>
+}
+
+@code {
+	private const int FirstCount = 3;
+
+	private UserGroupAccess[] _sorted = [];
+	private bool _showAll;
+
+	[Parameter, EditorRequired]
+	public required IReadOnlyCollection<UserGroupAccess> Groups { get; set; }
+
+	/// <summary>
+	/// People who are waiting for an answer from the user, by group id.
+	/// </summary>
+	[Parameter, EditorRequired]
+	public required IReadOnlyDictionary<Guid, int> PendingCounts { get; set; }
+
+	protected override void OnParametersSet() =>
+		_sorted = Groups.OrderBy(access => (NeedsAnswer(access), access.MembershipStatus) switch
+		{
+			(true, _) => 0,
+			(_, MembershipStatus.Active) => 1,
+			_ => 2
+		}).ThenBy(access => access.Group.Name).ToArray();
+
+	private bool NeedsAnswer(UserGroupAccess access) =>
+		access.MembershipStatus is MembershipStatus.PendingApprovalFromUser || PendingCounts.GetValueOrDefault(access.Group.Id) > 0;
+
+	private static string GetStatus(UserGroupAccess access, int pending) => access switch
+	{
+		{ MembershipStatus: MembershipStatus.PendingApprovalFromUser } => "Du er inviteret",
+		{ MembershipStatus: MembershipStatus.PendingApprovalFromGroup } => "Afventer svar fra gruppen",
+		_ when pending > 0 => $"{pending} vil gerne være med",
+		{ OwnershipLevel: OwnershipLevel.Owner } => "Du ejer gruppen",
+		_ => "Medlem"
+	};
+}

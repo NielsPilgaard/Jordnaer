@@ -370,6 +370,28 @@ public class GroupServiceTests : IAsyncLifetime
 		groups.Should().BeEmpty();
 	}
 
+	[Fact]
+	public async Task GetPendingMembershipCountsForUserAsync_OnlyCountsGroups_WhereTheAdminIsAnActiveMember()
+	{
+		// Arrange
+		var applicantId = Guid.NewGuid().ToString();
+		AddUserProfile();
+		AddUserProfile(applicantId);
+		var current = AddGroup();
+		var former = AddGroup();
+		// Invited again after leaving
+		former.Memberships.Single().MembershipStatus = MembershipStatus.PendingApprovalFromUser;
+		AddMembership(current, applicantId, MembershipStatus.PendingApprovalFromGroup);
+		AddMembership(former, applicantId, MembershipStatus.PendingApprovalFromGroup);
+		await _context.SaveChangesAsync();
+
+		// Act
+		var counts = await _groupService.GetPendingMembershipCountsForUserAsync();
+
+		// Assert
+		counts.Should().Equal(new Dictionary<Guid, int> { [current.Id] = 1 });
+	}
+
 	private static void AddMembership(Group group, string userId, MembershipStatus status) =>
 		group.Memberships.Add(new GroupMembership
 		{

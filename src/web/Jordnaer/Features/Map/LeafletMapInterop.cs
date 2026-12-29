@@ -55,6 +55,11 @@ public interface ILeafletMapInterop
 	Task<bool> UpdateGroupMarkersAsync(string mapId, IEnumerable<GroupMarkerData> groups);
 
 	/// <summary>
+	/// Highlights a group's pin while its card has the mouse or focus. Cards need a <c>data-group-id</c>.
+	/// </summary>
+	Task<bool> HighlightPinsFromCardsAsync(string mapId, string cardsId);
+
+	/// <summary>
 	/// Clears all group markers from the map
 	/// </summary>
 	Task<bool> ClearGroupMarkersAsync(string mapId);
@@ -159,6 +164,12 @@ public class LeafletMapInterop(IJSRuntime jsRuntime, ILogger<LeafletMapInterop> 
 		var materialized = groups?.ToList() ?? [];
 		return await _jsRuntime.InvokeVoidAsyncWithErrorHandling(
 			"leafletInterop.updateGroupMarkers", mapId, materialized);
+	}
+
+	public async Task<bool> HighlightPinsFromCardsAsync(string mapId, string cardsId)
+	{
+		return await _jsRuntime.InvokeVoidAsyncWithErrorHandling(
+			"leafletInterop.highlightPinsFromCards", mapId, cardsId);
 	}
 
 	public async Task<bool> ClearGroupMarkersAsync(string mapId)

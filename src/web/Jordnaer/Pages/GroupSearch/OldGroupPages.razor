@@ -1,0 +1,11 @@
+@page "/groups/discover"
+@page "/groups/my-groups"
+
+@* Old addresses of the group page, for links opened after Blazor has started. Program.cs redirects all other requests. *@
+
+@inject NavigationManager Navigation
+
+@code {
+	protected override void OnInitialized() =>
+		Navigation.NavigateTo($"/groups{new Uri(Navigation.Uri).Query}", replace: true);
+}

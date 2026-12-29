@@ -51,7 +51,8 @@ search fields. The styles are in `browse.css`. Full-strength color is only for t
 | Opslag | OMSORG, with the heading in MØDE red | `bg-omsorg` |
 
 The top bar has the same color behind the current link. Everywhere else, use a paler color, such as `PageHeader`'s.
-Put results right below the band. On a phone, the heading and the search fields must be visible without scrolling.
+Search fields go in a `search-bar`, and update the results as people type or choose. Put the results right below the
+band, as `browse-card`s under a `browse-title`, and use `EmptyResult` when nothing matches. On a phone, the heading and the search fields must be visible without scrolling.
 
 ## Categories
 
