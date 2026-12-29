@@ -220,7 +220,8 @@ public sealed class ProfileService(
 			.ToHashSetAsync(cancellationToken);
 
 		var username = baseUsername;
-		if (!existingUsernames.Any(u => string.Equals(u, username, StringComparison.OrdinalIgnoreCase)))
+		if (!ReservedUserNames.Contains(username) &&
+			!existingUsernames.Any(u => string.Equals(u, username, StringComparison.OrdinalIgnoreCase)))
 		{
 			return new Success<string>(username);
 		}
