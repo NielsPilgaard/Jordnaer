@@ -98,6 +98,15 @@ const uses = [
   </div>
 </Base>
 
+<script>
+  const form = document.querySelector<HTMLFormElement>('.intro form')!
+  const button = form.querySelector('button')!
+
+  form.addEventListener('submit', () => (button.ariaBusy = 'true'))
+  // The back button can restore the page as it was left, with the spinner still running
+  window.addEventListener('pageshow', () => (button.ariaBusy = null))
+</script>
+
 <style>
   .hero {
     background: var(--color-omsorg);
@@ -198,6 +207,31 @@ const uses = [
 
   button:hover {
     background: color-mix(in srgb, var(--color-ro) 85%, black);
+  }
+
+  button[aria-busy='true'] {
+    position: relative;
+    color: transparent;
+    pointer-events: none;
+  }
+
+  button[aria-busy='true']::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    width: 24px;
+    height: 24px;
+    margin: auto;
+    border: 3px solid #fff;
+    border-right-color: transparent;
+    border-radius: 50%;
+    animation: spin 0.8s linear infinite;
+  }
+
+  @keyframes spin {
+    to {
+      rotate: 1turn;
+    }
   }
 
   .logo {
