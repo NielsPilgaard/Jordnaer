@@ -19,6 +19,8 @@ public class GroupDetailsPage(IPage page)
 	public ILocator PostField => page.GetByPlaceholder("Del noget med gruppen...");
 	public ILocator MembersOnlyNotice => page.GetByText("Opslag er kun for medlemmer");
 
+	public ILocator InviteQrCode => page.GetByAltText("QR-kode med link til invitationen");
+
 	private ILocator MenuButton => Button("Flere valg");
 	private ILocator LeaveMenuItem => page.Locator(".mud-menu-item", new PageLocatorOptions { HasText = "Forlad gruppen" });
 	private ILocator LeaveDialog => page.GetByRole(AriaRole.Dialog);
@@ -28,6 +30,31 @@ public class GroupDetailsPage(IPage page)
 		await page.GotoAsync($"{baseUrl}/groups/{Uri.EscapeDataString(groupName)}");
 		await page.WaitForBlazorAsync();
 	}
+
+	/// <summary>
+	/// Creates an invite link as an admin and returns its path, such as "/invite/abc".
+	/// </summary>
+	public async Task<string> CreateInviteLinkAsync()
+	{
+		await MenuButton.ClickAsync();
+		await page.Locator(".mud-menu-item", new PageLocatorOptions { HasText = "Del invitation" }).ClickAsync();
+		await Button("Lav invitation").ClickAsync();
+		var url = await page.GetByLabel("Link til invitation").InputValueAsync();
+		return new Uri(url).AbsolutePath;
+	}
+
+	/// <summary>
+	/// Call it while the invite link is shown.
+	/// </summary>
+	public async Task RevokeInviteLinkAsync()
+	{
+		await Button("Luk invitationen").ClickAsync();
+		await page.GetByRole(AriaRole.Dialog).Filter(new LocatorFilterOptions { HasText = "Luk invitationen?" })
+			.GetByRole(AriaRole.Button, new LocatorGetByRoleOptions { Name = "Luk invitationen", Exact = true }).ClickAsync();
+	}
+
+	public Task<IDownload> DownloadQrCodeAsync() => page.RunAndWaitForDownloadAsync(
+		() => page.GetByText("Hent QR-kode").ClickAsync());
 
 	public Task LeaveAsync() => OpenLeaveDialogAndAnswerAsync("Forlad gruppen");
 

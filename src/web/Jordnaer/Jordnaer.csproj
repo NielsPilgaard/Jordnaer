@@ -53,6 +53,7 @@
 		<PackageReference Include="Blazored.SessionStorage" Version="2.4.0" />
 		<PackageReference Include="WYSIWYGTextEditor" Version="1.0.1" />
 		<PackageReference Include="JetBrains.Annotations" Version="2025.2.4" />
+		<PackageReference Include="QRCoder" Version="1.10.0" />
 		<PackageReference Include="Serilog.Exceptions" Version="8.4.0" />
 		<PackageReference Include="Serilog.AspNetCore" Version="11.0.1" />
 		<PackageReference Include="Serilog.Sinks.ElmahIo" Version="5.3.58" />

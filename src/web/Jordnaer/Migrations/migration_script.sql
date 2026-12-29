@@ -1353,3 +1353,82 @@ END;
 COMMIT;
 GO
 
+BEGIN TRANSACTION;
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261229220227_AddGroupInviteLink'
+)
+BEGIN
+    ALTER TABLE [GroupMemberships] ADD [RejectedByGroup] bit NOT NULL DEFAULT CAST(0 AS bit);
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261229220227_AddGroupInviteLink'
+)
+BEGIN
+    EXEC(N'
+    UPDATE [GroupMemberships]
+    SET [RejectedByGroup] = 1
+    WHERE [MembershipStatus] = 3
+       OR ([MembershipStatus] = 1 AND [UserInitiatedMembership] = 1
+           AND [LastUpdatedUtc] > DATEADD(second, 1, [CreatedUtc]));
+    ');
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261229220227_AddGroupInviteLink'
+)
+BEGIN
+    CREATE TABLE [GroupInviteLinks] (
+        [Id] uniqueidentifier NOT NULL,
+        [GroupId] uniqueidentifier NOT NULL,
+        [Token] nvarchar(64) NOT NULL,
+        [CreatedByUserId] nvarchar(450) NULL,
+        [CreatedUtc] datetime2 NOT NULL,
+        [ExpiresAtUtc] datetime2 NOT NULL,
+        [RevokedUtc] datetime2 NULL,
+        [UseCount] int NOT NULL,
+        CONSTRAINT [PK_GroupInviteLinks] PRIMARY KEY ([Id]),
+        CONSTRAINT [FK_GroupInviteLinks_Groups_GroupId] FOREIGN KEY ([GroupId]) REFERENCES [Groups] ([Id]) ON DELETE CASCADE,
+        CONSTRAINT [FK_GroupInviteLinks_UserProfiles_CreatedByUserId] FOREIGN KEY ([CreatedByUserId]) REFERENCES [UserProfiles] ([Id]) ON DELETE SET NULL
+    );
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261229220227_AddGroupInviteLink'
+)
+BEGIN
+    CREATE INDEX [IX_GroupInviteLinks_CreatedByUserId] ON [GroupInviteLinks] ([CreatedByUserId]);
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261229220227_AddGroupInviteLink'
+)
+BEGIN
+    CREATE INDEX [IX_GroupInviteLinks_GroupId] ON [GroupInviteLinks] ([GroupId]);
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261229220227_AddGroupInviteLink'
+)
+BEGIN
+    CREATE UNIQUE INDEX [IX_GroupInviteLinks_Token] ON [GroupInviteLinks] ([Token]);
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261229220227_AddGroupInviteLink'
+)
+BEGIN
+    INSERT INTO [__EFMigrationsHistory] ([MigrationId], [ProductVersion])
+    VALUES (N'20261229220227_AddGroupInviteLink', N'11.0.1');
+END;
+
+COMMIT;
+GO
+

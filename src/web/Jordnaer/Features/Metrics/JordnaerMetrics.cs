@@ -41,6 +41,7 @@ internal static class JordnaerMetrics
 		Meter.CreateCounter<int>("jordnaer_group_membership_requests_total");
 	internal static readonly Counter<int> GroupJoinsCounter =
 		Meter.CreateCounter<int>("jordnaer_group_joins_total");
+	internal static readonly KeyValuePair<string, object?> JoinedWithLink = new("source", "link");
 
 	internal static readonly Counter<int> GroupsCreatedCounter =
 		Meter.CreateCounter<int>("jordnaer_groups_created_total");
@@ -71,6 +72,8 @@ internal static class JordnaerMetrics
 		{
 			counter.Add(0);
 		}
+
+		GroupJoinsCounter.Add(0, JoinedWithLink);
 	}
 
 	internal static readonly Counter<int> AdViewCounter =

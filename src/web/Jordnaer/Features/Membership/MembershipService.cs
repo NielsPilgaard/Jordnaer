@@ -54,6 +54,41 @@ public interface IMembershipService
 
 	Task<List<GroupInviteDto>> GetPendingInvitesForUserAsync(
 		CancellationToken cancellationToken = default);
+
+	/// <summary>
+	/// Gets the group's open invite link. Only for the group's admins.
+	/// </summary>
+	Task<OneOf<GroupInviteLink, NotFound, Error<string>>> GetInviteLinkAsync(
+		Guid groupId,
+		CancellationToken cancellationToken = default);
+
+	/// <summary>
+	/// Creates an invite link, or returns the open one if the group has one. Only for the group's admins.
+	/// </summary>
+	Task<OneOf<GroupInviteLink, Error<string>>> CreateInviteLinkAsync(
+		Guid groupId,
+		CancellationToken cancellationToken = default);
+
+	/// <summary>
+	/// Closes the group's open invite link for good. Only for the group's admins.
+	/// </summary>
+	Task<OneOf<Success, Error<string>>> RevokeInviteLinkAsync(
+		Guid groupId,
+		CancellationToken cancellationToken = default);
+
+	/// <summary>
+	/// Gets what a visitor sees when they open an invite link. Works for logged-out visitors.
+	/// </summary>
+	Task<OneOf<GroupInviteLinkDto, NotFound>> OpenInviteLinkAsync(
+		string token,
+		CancellationToken cancellationToken = default);
+
+	/// <summary>
+	/// Makes the current user an active member. Returns the status of the link if it can't be used.
+	/// </summary>
+	Task<OneOf<Success, Error<GroupInviteLinkStatus>, NotFound, Error<string>>> JoinWithInviteLinkAsync(
+		string token,
+		CancellationToken cancellationToken = default);
 }
 
 public class MembershipService(CurrentUser currentUser,
@@ -64,6 +99,8 @@ public class MembershipService(CurrentUser currentUser,
 	INotificationSettingsService notificationSettingsService,
 	IOptions<AppOptions> appOptions) : IMembershipService
 {
+	internal static readonly TimeSpan InviteLinkLifetime = TimeSpan.FromDays(90);
+
 	public async Task<OneOf<Success, Error<MembershipStatus>, Error<string>>> RequestMembership(
 		string groupName,
 		CancellationToken cancellationToken = default)
@@ -192,14 +229,7 @@ public class MembershipService(CurrentUser currentUser,
 			await using var context = await contextFactory.CreateDbContextAsync(cancellationToken);
 
 			// Check if current user is admin or owner of the group
-			var currentUserCanInvite = await context.GroupMemberships
-				.AsNoTracking()
-				.AnyAsync(x => x.GroupId == groupId &&
-							   x.UserProfileId == currentUser.Id &&
-							   x.MembershipStatus == MembershipStatus.Active &&
-							   (x.PermissionLevel == PermissionLevel.Admin ||
-								x.OwnershipLevel == OwnershipLevel.Owner),
-					cancellationToken);
+			var currentUserCanInvite = await IsCurrentUserGroupAdminAsync(context, groupId, cancellationToken);
 
 			if (!currentUserCanInvite)
 			{
@@ -223,6 +253,7 @@ public class MembershipService(CurrentUser currentUser,
 				if (existingMembership.MembershipStatus is MembershipStatus.Left or MembershipStatus.Rejected)
 				{
 					existingMembership.MembershipStatus = MembershipStatus.PendingApprovalFromUser;
+					existingMembership.RejectedByGroup = false;
 					existingMembership.LastUpdatedUtc = DateTime.UtcNow;
 					existingMembership.UserInitiatedMembership = false;
 					await context.SaveChangesAsync(cancellationToken);
@@ -406,14 +437,7 @@ public class MembershipService(CurrentUser currentUser,
 			await using var context = await contextFactory.CreateDbContextAsync(cancellationToken);
 
 			// Check if current user is admin or owner of the group
-			var currentUserCanInvite = await context.GroupMemberships
-				.AsNoTracking()
-				.AnyAsync(x => x.GroupId == groupId &&
-							   x.UserProfileId == currentUser.Id &&
-							   x.MembershipStatus == MembershipStatus.Active &&
-							   (x.PermissionLevel == PermissionLevel.Admin ||
-								x.OwnershipLevel == OwnershipLevel.Owner),
-					cancellationToken);
+			var currentUserCanInvite = await IsCurrentUserGroupAdminAsync(context, groupId, cancellationToken);
 
 			if (!currentUserCanInvite)
 			{
@@ -627,6 +651,224 @@ public class MembershipService(CurrentUser currentUser,
 			return new Error<string>("Der skete en fejl. Prøv igen senere.");
 		}
 	}
+
+	public async Task<OneOf<GroupInviteLink, NotFound, Error<string>>> GetInviteLinkAsync(
+		Guid groupId,
+		CancellationToken cancellationToken = default)
+	{
+		logger.LogFunctionBegan();
+
+		try
+		{
+			await using var context = await contextFactory.CreateDbContextAsync(cancellationToken);
+			if (!await IsCurrentUserGroupAdminAsync(context, groupId, cancellationToken))
+			{
+				return new Error<string>("Du har ikke tilladelse til at invitere medlemmer til denne gruppe.");
+			}
+
+			var link = await FindOpenInviteLinkAsync(context, groupId, cancellationToken);
+
+			return link is null ? new NotFound() : link;
+		}
+		catch (Exception exception)
+		{
+			logger.LogException(exception);
+			return new Error<string>("Der skete en fejl. Prøv igen senere.");
+		}
+	}
+
+	public async Task<OneOf<GroupInviteLink, Error<string>>> CreateInviteLinkAsync(
+		Guid groupId,
+		CancellationToken cancellationToken = default)
+	{
+		logger.LogFunctionBegan();
+
+		try
+		{
+			await using var context = await contextFactory.CreateDbContextAsync(cancellationToken);
+			if (!await IsCurrentUserGroupAdminAsync(context, groupId, cancellationToken))
+			{
+				return new Error<string>("Du har ikke tilladelse til at invitere medlemmer til denne gruppe.");
+			}
+
+			var existingLink = await FindOpenInviteLinkAsync(context, groupId, cancellationToken);
+			if (existingLink is not null)
+			{
+				return existingLink;
+			}
+
+			var utcNow = DateTime.UtcNow;
+			var link = new GroupInviteLink
+			{
+				GroupId = groupId,
+				// Hex, because the database ignores case when it compares text
+				Token = RandomNumberGenerator.GetHexString(32, lowercase: true),
+				CreatedByUserId = currentUser.Id,
+				CreatedUtc = utcNow,
+				ExpiresAtUtc = utcNow.Add(InviteLinkLifetime)
+			};
+			context.GroupInviteLinks.Add(link);
+			await context.SaveChangesAsync(cancellationToken);
+
+			return link;
+		}
+		catch (Exception exception)
+		{
+			logger.LogException(exception);
+			return new Error<string>("Der skete en fejl. Prøv igen senere.");
+		}
+	}
+
+	public async Task<OneOf<Success, Error<string>>> RevokeInviteLinkAsync(
+		Guid groupId,
+		CancellationToken cancellationToken = default)
+	{
+		logger.LogFunctionBegan();
+
+		try
+		{
+			await using var context = await contextFactory.CreateDbContextAsync(cancellationToken);
+			if (!await IsCurrentUserGroupAdminAsync(context, groupId, cancellationToken))
+			{
+				return new Error<string>("Du har ikke tilladelse til at lukke gruppens invitation.");
+			}
+
+			// All of them, in case two admins created one at the same moment
+			await context.GroupInviteLinks
+				.Where(link => link.GroupId == groupId && link.RevokedUtc == null)
+				.ExecuteUpdateAsync(link => link.SetProperty(x => x.RevokedUtc, DateTime.UtcNow), cancellationToken);
+
+			return new Success();
+		}
+		catch (Exception exception)
+		{
+			logger.LogException(exception);
+			return new Error<string>("Der skete en fejl. Prøv igen senere.");
+		}
+	}
+
+	public async Task<OneOf<GroupInviteLinkDto, NotFound>> OpenInviteLinkAsync(
+		string token,
+		CancellationToken cancellationToken = default)
+	{
+		logger.LogFunctionBegan();
+
+		await using var context = await contextFactory.CreateDbContextAsync(cancellationToken);
+
+		var found = await context.GroupInviteLinks
+			.AsNoTracking()
+			.Where(link => link.Token == token)
+			.Select(link => new
+			{
+				Link = link,
+				link.Group.Name,
+				link.Group.ShortDescription,
+				link.Group.Description,
+				link.Group.ProfilePictureUrl,
+				MemberCount = link.Group.Memberships.Count(x => x.MembershipStatus == MembershipStatus.Active),
+				Membership = link.Group.Memberships.FirstOrDefault(x => x.UserProfileId == currentUser.Id)
+			})
+			.FirstOrDefaultAsync(cancellationToken);
+
+		if (found is null)
+		{
+			return new NotFound();
+		}
+
+		return new GroupInviteLinkDto
+		{
+			GroupName = found.Name,
+			GroupShortDescription = found.ShortDescription,
+			GroupDescription = found.Description,
+			GroupProfilePictureUrl = found.ProfilePictureUrl,
+			MemberCount = found.MemberCount,
+			Status = GroupInviteLinkRules.For(found.Link, found.Membership, DateTime.UtcNow)
+		};
+	}
+
+	public async Task<OneOf<Success, Error<GroupInviteLinkStatus>, NotFound, Error<string>>> JoinWithInviteLinkAsync(
+		string token,
+		CancellationToken cancellationToken = default)
+	{
+		logger.LogFunctionBegan();
+
+		if (currentUser.Id is null)
+		{
+			return new Error<string>("Du skal være logget ind for at blive medlem.");
+		}
+
+		try
+		{
+			await using var context = await contextFactory.CreateDbContextAsync(cancellationToken);
+
+			var link = await context.GroupInviteLinks
+				.AsNoTracking()
+				.FirstOrDefaultAsync(x => x.Token == token, cancellationToken);
+			if (link is null)
+			{
+				return new NotFound();
+			}
+
+			var membership = await context.GroupMemberships
+				.FirstOrDefaultAsync(x => x.GroupId == link.GroupId && x.UserProfileId == currentUser.Id, cancellationToken);
+
+			var utcNow = DateTime.UtcNow;
+			var status = GroupInviteLinkRules.For(link, membership, utcNow);
+			if (status is not GroupInviteLinkStatus.CanJoin)
+			{
+				return new Error<GroupInviteLinkStatus>(status);
+			}
+
+			if (membership is null)
+			{
+				membership = new GroupMembership
+				{
+					GroupId = link.GroupId,
+					UserProfileId = currentUser.Id,
+					CreatedUtc = utcNow
+				};
+				context.GroupMemberships.Add(membership);
+			}
+
+			membership.MembershipStatus = MembershipStatus.Active;
+			// Former admins keep their levels when they leave, but the link only makes ordinary members
+			membership.PermissionLevel = PermissionLevel.Write;
+			membership.OwnershipLevel = OwnershipLevel.Member;
+			membership.UserInitiatedMembership = true;
+			membership.LastUpdatedUtc = utcNow;
+
+			await context.SaveChangesAsync(cancellationToken);
+			JordnaerMetrics.GroupJoinsCounter.Add(1, JordnaerMetrics.JoinedWithLink);
+
+			await context.GroupInviteLinks
+				.Where(x => x.Id == link.Id)
+				.ExecuteUpdateAsync(x => x.SetProperty(y => y.UseCount, y => y.UseCount + 1), cancellationToken);
+
+			return new Success();
+		}
+		catch (Exception exception)
+		{
+			logger.LogException(exception);
+			return new Error<string>("Der skete en fejl. Prøv igen senere.");
+		}
+	}
+
+	private Task<bool> IsCurrentUserGroupAdminAsync(JordnaerDbContext context, Guid groupId, CancellationToken cancellationToken) =>
+		context.GroupMemberships
+			.AsNoTracking()
+			.AnyAsync(x => x.GroupId == groupId &&
+						   x.UserProfileId == currentUser.Id &&
+						   x.MembershipStatus == MembershipStatus.Active &&
+						   (x.PermissionLevel == PermissionLevel.Admin ||
+							x.OwnershipLevel == OwnershipLevel.Owner),
+				cancellationToken);
+
+	private static Task<GroupInviteLink?> FindOpenInviteLinkAsync(JordnaerDbContext context, Guid groupId, CancellationToken cancellationToken) =>
+		context.GroupInviteLinks
+			.AsNoTracking()
+			.Where(x => x.GroupId == groupId && x.RevokedUtc == null && x.ExpiresAtUtc > DateTime.UtcNow)
+			.OrderByDescending(x => x.CreatedUtc)
+			.FirstOrDefaultAsync(cancellationToken);
 
 	private async Task NotifyAdminsOfMembershipRequestAsync(JordnaerDbContext context, Group group, CancellationToken cancellationToken)
 	{

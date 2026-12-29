@@ -1,6 +1,6 @@
 ---
 title: 'Task 03: Group invite link and QR code'
-status: 'Planned'
+status: 'Built, in review'
 description: >-
   A reusable link and QR code that group admins can post in an existing Facebook group or hang on a wall.
   People who use it join without waiting for approval.
@@ -30,6 +30,23 @@ move an existing group in a single post.
 4. "Del invitation" in the group's admin menu: copy link, download QR code as PNG, revoke. Generate the QR code on the server,
    so the link is never sent to a third party.
 5. Count joins with `GroupJoinsCounter`, tagged `source=link`.
+
+## Choices made
+
+- A group has one open link at a time. After it is revoked or expires, an admin can create a new one.
+- An admin who removes or rejects someone sets `GroupMembership.RejectedByGroup`. It stays set when they ask to join again,
+  so the link can't replace the approval. It is cleared when an admin lets them in or invites them.
+- The migration sets it for everyone who is rejected today, and for open requests from people who were members or rejected
+  before, because the old data can't tell the two apart. They need a normal approval.
+- People who left by themselves, or have an open request or invitation, can use the link.
+- Former admins who left come back as ordinary members.
+- The token is 32 hex characters (128 bits), because the database ignores upper and lower case when it compares text.
+- Joins that don't use a link are counted without a `source` tag, as before.
+
+## Left
+
+- Run the migration in production (`Migrations/migration_script.sql`).
+- Scan a printed QR code with a phone.
 
 ## Done when
 

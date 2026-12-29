@@ -27,6 +27,7 @@ public class JordnaerDbContext : IdentityDbContext<ApplicationUser>
 	public DbSet<PartnerAnalytics> PartnerAnalytics { get; set; } = default!;
 
 	public DbSet<PendingGroupInvite> PendingGroupInvites { get; set; } = default!;
+	public DbSet<GroupInviteLink> GroupInviteLinks { get; set; } = default!;
 
 	public DbSet<Notification> Notifications { get; set; } = default!;
 
@@ -156,6 +157,16 @@ public class JordnaerDbContext : IdentityDbContext<ApplicationUser>
 		modelBuilder.Entity<PendingGroupInvite>()
 			.Property(invite => invite.CreatedUtc)
 			.HasDefaultValueSql("GETUTCDATE()");
+
+		modelBuilder.Entity<GroupInviteLink>()
+			.HasOne(link => link.Group)
+			.WithMany()
+			.OnDelete(DeleteBehavior.Cascade);
+
+		modelBuilder.Entity<GroupInviteLink>()
+			.HasOne(link => link.CreatedByUser)
+			.WithMany()
+			.OnDelete(DeleteBehavior.SetNull);
 
 		modelBuilder.Entity<Notification>()
 			.HasOne(n => n.Recipient)

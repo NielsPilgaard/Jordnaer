@@ -404,6 +404,18 @@ body, p {
     font-size: 0.95rem;
 }
 
+.invite-link {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+}
+
+.invite-link-qr {
+    align-self: center;
+    width: 100%;
+    max-width: 240px;
+}
+
 .page-icon-link.mud-link {
     display: flex;
     align-items: center;

@@ -1,0 +1,135 @@
+@page "/invite/{Token}"
+
+@inherits CancellableComponent
+
+@inject IMembershipService MembershipService
+@inject NavigationManager NavigationManager
+@inject ISnackbar Snackbar
+
+<MudLoading @bind-Loading="_isLoading" Darken Overlap>
+
+	@if (_invite is null && _isLoading is false)
+	{
+		<NotFoundComponent Message="Vi kender ikke den invitation. Tjek, at hele linket er kommet med." />
+		return;
+	}
+
+	@if (_invite is null)
+	{
+		return;
+	}
+
+	<MetadataComponent Title="@($"Bliv medlem af {_invite.GroupName}")"
+					   Description="@_invite.GroupShortDescription"
+					   ImageUrl="@_invite.GroupProfilePictureUrl"
+					   NoIndex />
+
+	<PageHeader Name="@_invite.GroupName" PictureUrl="@_invite.GroupProfilePictureUrl" SquarePicture
+				Subtitle="@_invite.GroupShortDescription">
+		<Details>
+			@if (_invite.MemberCount > 0)
+			{
+				<IconDetail Icon="@Icons.Material.Filled.People">@_invite.MemberCount.ToMemberCountText()</IconDetail>
+			}
+		</Details>
+		<Buttons>
+			@switch (_invite.Status)
+			{
+				case GroupInviteLinkStatus.CanJoin when _isLoggedIn:
+					<p class="page-header-message">Du er inviteret til at være med i gruppen.</p>
+					<MudButton OnClick="JoinAsync" Disabled="_isSaving" Variant="Variant.Filled" Color="Color.Primary">
+						Bliv medlem
+					</MudButton>
+					break;
+
+				case GroupInviteLinkStatus.CanJoin:
+					<p class="page-header-message">Du er inviteret til at være med i gruppen.</p>
+					<MudButton Href="@RegisterUrl" Variant="Variant.Filled" Color="Color.Primary">Bliv medlem</MudButton>
+					break;
+
+				case GroupInviteLinkStatus.Closed:
+					<p class="page-header-message">
+						Invitationen virker ikke længere. Du kan stadig se gruppen og bede om at blive medlem.
+					</p>
+					<MudButton Href="@GroupUrl" Variant="Variant.Filled" Color="Color.Primary">Se gruppen</MudButton>
+					break;
+
+				case GroupInviteLinkStatus.NeedsApproval:
+					<p class="page-header-message">
+						Du kan ikke bruge invitationen, fordi gruppen selv skal godkende dig. Du kan bede om at blive medlem på gruppens side.
+					</p>
+					<MudButton Href="@GroupUrl" Variant="Variant.Filled" Color="Color.Primary">Se gruppen</MudButton>
+					break;
+			}
+		</Buttons>
+	</PageHeader>
+
+	@if (!string.IsNullOrWhiteSpace(_invite.GroupDescription))
+	{
+		<div class="page-columns">
+			<div class="page-main">
+				<section>
+					<h2 class="page-section-title">Om gruppen</h2>
+					@MarkdownRenderer.SanitizeAndRenderMarkupString(_invite.GroupDescription)
+				</section>
+			</div>
+		</div>
+	}
+</MudLoading>
+
+@code {
+	[Parameter]
+	public required string Token { get; set; }
+
+	[CascadingParameter]
+	private Task<AuthenticationState> AuthenticationState { get; set; } = null!;
+
+	private GroupInviteLinkDto? _invite;
+	private bool _isLoading = true;
+	private bool _isLoggedIn;
+	private bool _isSaving;
+
+	private string GroupUrl => $"/groups/{Uri.EscapeDataString(_invite!.GroupName)}";
+	private string RegisterUrl => $"/Account/Register?returnUrl={Uri.EscapeDataString($"/invite/{Token}")}";
+
+	protected override async Task OnInitializedAsync()
+	{
+		_isLoggedIn = (await AuthenticationState).User.Identity?.IsAuthenticated is true;
+		await LoadAsync();
+		_isLoading = false;
+	}
+
+	private async Task LoadAsync()
+	{
+		var result = await MembershipService.OpenInviteLinkAsync(Token, CancellationToken);
+		_invite = result.Match<GroupInviteLinkDto?>(invite => invite, _ => null);
+
+		if (_invite?.Status is GroupInviteLinkStatus.AlreadyMember)
+		{
+			NavigationManager.NavigateTo(GroupUrl, replace: true);
+		}
+	}
+
+	private async Task JoinAsync()
+	{
+		if (_isSaving)
+		{
+			return;
+		}
+
+		_isSaving = true;
+		var result = await MembershipService.JoinWithInviteLinkAsync(Token, CancellationToken);
+		if (result.IsT0)
+		{
+			Snackbar.Add($"Du er nu medlem af {_invite!.GroupName}!", Severity.Success);
+		}
+		else if (result.IsT3)
+		{
+			Snackbar.Add(result.AsT3.Value, Severity.Error);
+		}
+
+		// Goes to the group if they're now a member, and shows why if the link closed in the meantime
+		await LoadAsync();
+		_isSaving = false;
+	}
+}

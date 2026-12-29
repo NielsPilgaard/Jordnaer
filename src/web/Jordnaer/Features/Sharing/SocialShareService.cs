@@ -118,7 +118,7 @@ public class SocialShareService(
     /// <summary>
     /// Copies a URL to clipboard with a helpful message.
     /// </summary>
-    private async Task CopyLinkWithMessageAsync(string url)
+    public async Task CopyLinkWithMessageAsync(string url)
     {
         var success = await jsRuntime.InvokeAsync<bool>("utilities.copyToClipboard", url);
         if (success)

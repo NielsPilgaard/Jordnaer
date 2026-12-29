@@ -1,5 +1,9 @@
 using System.Text.RegularExpressions;
+using Jordnaer.Database;
 using Jordnaer.E2E.Tests.Infrastructure;
+using Jordnaer.Shared;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Playwright;
 using Microsoft.Playwright.NUnit;
 using NUnit.Framework;
@@ -71,6 +75,83 @@ public class SignUpTests : PlaywrightTest
 		await Expect(groupPage.WritePostButton).ToBeVisibleAsync();
 
 		await page.CloseAsync();
+	}
+
+	[Test]
+	public async Task Visitor_With_An_Invite_Link_Signs_Up_And_Becomes_A_Member_Without_Approval()
+	{
+		var groupName = await AddGroupOwnedByUserBAsync();
+		var ownerPage = await SetUpFixture.ContextB.NewPageAsync();
+		var ownerGroupPage = ownerPage.CreateGroupDetailsPage();
+		await ownerGroupPage.NavigateToAsync(SetUpFixture.BaseUrl, groupName);
+		var invitePath = await ownerGroupPage.CreateInviteLinkAsync();
+		await Expect(ownerGroupPage.InviteQrCode).ToBeVisibleAsync();
+		Assert.That((await ownerGroupPage.DownloadQrCodeAsync()).SuggestedFilename, Does.EndWith(".png"));
+
+		// Signs up from the link
+		var email = NewEmail();
+		var page = await NewPhonePageAsync();
+		var groupPage = page.CreateGroupDetailsPage();
+		var signUpPage = page.CreateSignUpPage();
+		await page.GotoAsync($"{SetUpFixture.BaseUrl}{invitePath}");
+		await groupPage.SignUpLink.ClickAsync();
+		await signUpPage.RegisterAsync(email, Password);
+		await page.GotoAsync(await SetUpFixture.Emails.GetLinkAsync(email, "Bekræft din konto", "/Account/ConfirmEmail"));
+		await signUpPage.CompleteProfileAsync("Ida", $"Lund{Guid.NewGuid().ToString("N")[..8]}", "8240", "8240 Risskov");
+
+		// Is sent back to the invitation, and needs one click
+		await Expect(page).ToHaveURLAsync($"{SetUpFixture.BaseUrl}{invitePath}");
+		await groupPage.JoinButton.ClickAsync();
+		await Expect(groupPage.WritePostButton).ToBeVisibleAsync();
+		var groupUrl = new Regex($"/groups/{Regex.Escape(Uri.EscapeDataString(groupName))}$");
+		await Expect(page).ToHaveURLAsync(groupUrl);
+
+		// A member goes straight to the group
+		await page.GotoAsync($"{SetUpFixture.BaseUrl}{invitePath}");
+		await Expect(page).ToHaveURLAsync(groupUrl);
+		await page.CloseAsync();
+
+		// The link stops working when the owner closes it
+		await ownerGroupPage.RevokeInviteLinkAsync();
+		await Expect(ownerPage.GetByText("Invitationen er lukket.")).ToBeVisibleAsync();
+		await ownerPage.CloseAsync();
+		var lateVisitorPage = await NewPhonePageAsync();
+		await lateVisitorPage.GotoAsync($"{SetUpFixture.BaseUrl}{invitePath}");
+		await Expect(lateVisitorPage.GetByText("Invitationen virker ikke længere")).ToBeVisibleAsync();
+		await lateVisitorPage.GetByRole(AriaRole.Link, new PageGetByRoleOptions { Name = "Se gruppen" }).ClickAsync();
+		await Expect(lateVisitorPage).ToHaveURLAsync(groupUrl);
+		await lateVisitorPage.CloseAsync();
+	}
+
+	private static async Task<string> AddGroupOwnedByUserBAsync()
+	{
+		var contextFactory = SetUpFixture.Services.GetRequiredService<IDbContextFactory<JordnaerDbContext>>();
+		await using var context = await contextFactory.CreateDbContextAsync();
+		var userB = await context.UserProfiles.SingleAsync(user => user.UserName == E2eWebApplicationFactory.UserBEmail);
+
+		var groupId = Guid.NewGuid();
+		var group = new Shared.Group
+		{
+			Id = groupId,
+			Name = $"Invitation-{groupId:N}",
+			ShortDescription = "Vi leger sammen",
+			CreatedUtc = DateTime.UtcNow,
+			Memberships =
+			[
+				new GroupMembership
+				{
+					GroupId = groupId,
+					UserProfileId = userB.Id,
+					MembershipStatus = MembershipStatus.Active,
+					OwnershipLevel = OwnershipLevel.Owner,
+					PermissionLevel = PermissionLevel.Admin
+				}
+			]
+		};
+		context.Groups.Add(group);
+		await context.SaveChangesAsync();
+
+		return group.Name;
 	}
 
 	[Test]
