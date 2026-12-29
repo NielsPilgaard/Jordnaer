@@ -94,6 +94,8 @@ public class PostPage(IPage page)
 		await page.Locator(".mud-menu-item").Filter(new LocatorFilterOptions { HasText = "Redigér" }).ClickAsync();
 
 		var dialog = page.Locator("[role='dialog']");
+		// The dialog takes the focus shortly after it opens. Text that is being filled in at that moment is lost.
+		await page.Locator(".mud-dialog-container :focus").WaitForAsync(new LocatorWaitForOptions { State = WaitForSelectorState.Attached });
 		await dialog.GetByLabel("Tekst").FillAsync(newContent);
 		await dialog.GetByRole(AriaRole.Button, new LocatorGetByRoleOptions { Name = "Gem" }).ClickAsync();
 		await dialog.WaitForAsync(new LocatorWaitForOptions { State = WaitForSelectorState.Detached });
