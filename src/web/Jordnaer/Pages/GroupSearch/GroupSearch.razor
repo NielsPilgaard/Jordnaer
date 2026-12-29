@@ -23,7 +23,7 @@
 		<div class="search-bar" role="search">
 			<ZipCodeAutoComplete Label="Hvor bor I?" Placeholder="By eller postnummer" For="() => _filter.Location" Location="@_filter.Location"
 								 LocationChanged="OnZipCodeChanged" DisableSmartCompletion />
-			<MudTextField Label="Gruppens navn" Placeholder="Valgfrit" T="string" Value="_filter.Name" ValueChanged="OnNameChanged"
+			<MudTextField Label="Søg på gruppenavn" Placeholder="F.eks. skovgruppe" T="string" Value="_filter.Name" ValueChanged="OnNameChanged"
 						  DebounceInterval="400" Clearable />
 		</div>
 		@if (_zipCodeMessage is not null)

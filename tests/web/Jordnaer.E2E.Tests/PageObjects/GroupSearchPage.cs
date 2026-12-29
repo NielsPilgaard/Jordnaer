@@ -16,7 +16,7 @@ public class GroupSearchPage(IPage page)
 
 	public ILocator ZipCode => page.GetByLabel("Hvor bor I?");
 
-	public ILocator Name => page.GetByLabel("Gruppens navn");
+	public ILocator Name => page.GetByLabel("Søg på gruppenavn");
 
 	public ILocator GroupCards => page.Locator("a.group-card");
 
