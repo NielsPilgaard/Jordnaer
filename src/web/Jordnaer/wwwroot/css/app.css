@@ -120,53 +120,9 @@ div.mud-input-slot.mud-input-root.mud-input-root-text.ms-4 {
     letter-spacing: 0.5px;
 }
 
-/* Topbar Navigation Styles */
-.topbar-nav-link {
-    text-transform: none;
-    font-weight: 600;
-    letter-spacing: 0.3px;
-    padding: 10px 18px !important;
-    border-radius: 22px;
-    transition: all 0.2s ease;
-}
-
-.topbar-nav-link:hover {
-    background-color: rgba(0, 0, 0, 0.05);
-    transform: translateY(-1px);
-    box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
-}
-
-/* Links to a page with a colored band set --page-color to the same color */
-.topbar-nav-link.active {
-    background-color: var(--page-color, var(--color-active-bg));
-    font-weight: 700;
-}
-
-.topbar-nav-link.active:hover {
-    background-color: var(--page-color, var(--color-active-bg-hover));
-}
-
 /* Lines the top bar up with the page below it */
 .topbar .mud-toolbar {
     padding-inline: max(16px, (100vw - 1232px) / 2);
-}
-
-.topbar-logo {
-    display: flex;
-    flex-shrink: 0;
-    align-items: center;
-    min-height: 44px;
-    margin-right: 16px;
-}
-
-.topbar-logo img {
-    display: block;
-    width: auto;
-    height: 38px;
-}
-
-.topbar-nav-link .mud-button-label {
-    font-size: 15px;
 }
 
 /* Mobile Navigation Styles */

@@ -64,30 +64,26 @@
 
 	@* Desktop Navigation *@
 	<div class="topbar-desktop" style="display: flex; gap: 4px;">
-		<MudButton Href="/users" Variant="Variant.Text" Class="@GetNavLinkClass("/users")"
-			Style="@($"{JordnaerPalette.Meeting.ToTextColor()}; --page-color: var(--color-leg)")" aria-current="@GetAriaCurrent("/users")">
+		<a href="/users" class="topbar-nav-link" style="--page-color: var(--color-leg)" aria-current="@GetAriaCurrent("/users")">
 			Søg
-		</MudButton>
-		<MudButton Href="/groups" Variant="Variant.Text" Class="@GetNavLinkClass("/groups")"
-			Style="@($"{JordnaerPalette.Meeting.ToTextColor()}; --page-color: var(--color-glaede)")" aria-current="@GetAriaCurrent("/groups")">
+		</a>
+		<a href="/groups" class="topbar-nav-link" style="--page-color: var(--color-glaede)" aria-current="@GetAriaCurrent("/groups")">
 			Grupper
-		</MudButton>
+		</a>
 
 		<Feature Name="@FeatureFlags.Posts">
-			<MudButton Href="/posts" Variant="Variant.Text" Class="@GetNavLinkClass("/posts")"
-				Style="@($"{JordnaerPalette.Meeting.ToTextColor()}; --page-color: var(--color-omsorg)")" aria-current="@GetAriaCurrent("/posts")">
+			<a href="/posts" class="topbar-nav-link" style="--page-color: var(--color-omsorg)" aria-current="@GetAriaCurrent("/posts")">
 				Opslag
-			</MudButton>
+			</a>
 		</Feature>
 
 		<AuthorizeView>
 			<Authorized>
 				<MudBadge Content="@_unreadChatCount" Visible="@(_unreadChatCount > 0)" Color="Color.Info" Overlap="true"
 					Class="mx-0" BadgeClass="badge-offset">
-					<MudButton Href="/chat" Variant="Variant.Text" Class="@GetNavLinkClass("/chat")"
-						Style="@JordnaerPalette.Meeting.ToTextColor()" aria-current="@GetAriaCurrent("/chat")">
+					<a href="/chat" class="topbar-nav-link" aria-current="@GetAriaCurrent("/chat")">
 						Chat
-					</MudButton>
+					</a>
 				</MudBadge>
 			</Authorized>
 		</AuthorizeView>
@@ -264,18 +260,7 @@
 			</div>
 		</Authorized>
 		<NotAuthorized>
-			<div class="topbar-desktop">
-				<MudButton Href="/Account/Register" StartIcon="@Icons.Material.Filled.Login" Variant="Variant.Outlined"
-					Class="font-open-sans-semibold"
-					Style="@($"{JordnaerPalette.Meeting.ToTextColor()}; border-color: {JordnaerPalette.Meeting}")">
-					Opret konto
-				</MudButton>
-			</div>
-			<div class="topbar-mobile">
-				<MudIconButton Href="/Account/Register" Icon="@Icons.Material.Filled.Login" Variant="Variant.Outlined"
-					Style="@($"{JordnaerPalette.Meeting.ToTextColor()}; border-color: {JordnaerPalette.Meeting}")"
-					Size="Size.Medium" title="Opret konto" aria-label="Opret konto" />
-			</div>
+			<a href="/Account/Register" class="topbar-register">Opret konto</a>
 		</NotAuthorized>
 	</AuthorizeView>
 </MudAppBar>
@@ -388,12 +373,6 @@
 		}
 
 		return _currentPath.StartsWith(path, StringComparison.OrdinalIgnoreCase);
-	}
-
-	private string GetNavLinkClass(string path)
-	{
-		var baseClass = "topbar-nav-link font-open-sans-semibold";
-		return IsActive(path) ? $"{baseClass} active" : baseClass;
 	}
 
 	private string? GetAriaCurrent(string path) => IsActive(path) ? "page" : null;
