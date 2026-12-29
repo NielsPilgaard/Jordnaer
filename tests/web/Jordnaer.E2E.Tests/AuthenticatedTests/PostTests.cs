@@ -118,7 +118,7 @@ public class PostTests : BrowserTest
 
 		await Expect(page.CreatePostPage().GetPostWithContent(words)).ToContainTextAsync("Skriv til");
 		await Expect(anonymousPage.CreatePostPage().GetPostWithContent(words)).ToBeVisibleAsync();
-		await Expect(anonymousPage.GetByText("Skriv til")).ToHaveCountAsync(0);
+		await Expect(anonymousPage.CreatePostPage().WriteToAuthor).ToHaveCountAsync(0);
 
 		await anonymousPage.CloseAsync();
 		await page.CloseAsync();
@@ -130,13 +130,12 @@ public class PostTests : BrowserTest
 		var page = await SetUpFixture.Browser.NewPageAsync(new BrowserNewPageOptions { ViewportSize = new ViewportSize { Width = 390, Height = 844 } });
 		var postPage = page.CreatePostPage();
 		await postPage.NavigateAsync(SetUpFixture.BaseUrl);
-		var words = page.GetByLabel("Ord i opslaget");
-		await Expect(words).ToBeHiddenAsync();
+		await Expect(postPage.SearchField).ToBeHiddenAsync();
 
 		await postPage.SearchToggle.ClickAsync();
 
 		await Expect(postPage.SearchToggle).ToHaveAttributeAsync("aria-expanded", "true");
-		await Expect(words).ToBeVisibleAsync();
+		await Expect(postPage.SearchField).ToBeVisibleAsync();
 		await page.CloseAsync();
 	}
 

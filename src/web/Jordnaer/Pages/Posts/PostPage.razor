@@ -109,7 +109,7 @@
 	private bool _isLoading;
 	private bool _showSearch;
 
-	private bool HasMore => _totalCount is null ? _nextCursor is not null : _posts?.Count < _totalCount;
+	private bool HasMore => _nextCursor is not null;
 
 	private RenderFragment AdFragment => @<AdCard Link="@_ad!.Link" ImagePath="@_ad.ImagePath" ImageAlt="@_ad.Title"
 												  PartnerId="@(_ad.PartnerId ?? Guid.Empty)" LabelColor="@_ad.LabelColor" />;
@@ -175,14 +175,15 @@
 
 		var isSearch = IsSearch(_filter);
 		var shownPosts = append ? _posts ?? [] : [];
+		var cursor = append ? _nextCursor : null;
 		_isLoading = true;
 		StateHasChanged();
 
 		try
 		{
 			var result = isSearch
-				? await PostSearchService.GetPostsAsync(_filter with { PageNumber = shownPosts.Count / _filter.PageSize + 1 }, cancellationToken)
-				: await PostSearchService.GetRecentPostsAsync(cursor: append ? _nextCursor : null, cancellationToken: cancellationToken);
+				? await PostSearchService.GetPostsAsync(_filter, cursor, cancellationToken)
+				: await PostSearchService.GetRecentPostsAsync(cursor: cursor, cancellationToken: cancellationToken);
 			if (cancellationToken.IsCancellationRequested)
 			{
 				return;
@@ -191,8 +192,7 @@
 			result.Switch(
 				found =>
 				{
-					// New and deleted posts move the pages, so a post can come twice
-					_posts = shownPosts.Concat(found.Posts).DistinctBy(post => post.Id).ToList();
+					_posts = shownPosts.Concat(found.Posts).ToList();
 					_totalCount = isSearch ? found.TotalCount : null;
 					_nextCursor = found.NextCursor;
 				},
@@ -223,11 +223,19 @@
 	/// </summary>
 	private async Task OnPostUpdated(Guid postId)
 	{
-		var result = await PostService.GetPostAsync(postId);
-		var index = _posts?.FindIndex(post => post.Id == postId) ?? -1;
-		if (index >= 0 && result.TryPickT0(out var updatedPost, out _))
+		try
 		{
-			_posts![index] = updatedPost;
+			var result = await PostService.GetPostAsync(postId);
+			var index = _posts?.FindIndex(post => post.Id == postId) ?? -1;
+			if (index >= 0 && result.TryPickT0(out var updatedPost, out _))
+			{
+				_posts![index] = updatedPost;
+			}
+		}
+		catch (Exception exception)
+		{
+			Logger.LogError(exception, "Error occurred refreshing post {PostId} after an edit", postId);
+			Snackbar.Add("Opslaget er gemt, men kunne ikke genindlæses.", Severity.Warning);
 		}
 	}
 

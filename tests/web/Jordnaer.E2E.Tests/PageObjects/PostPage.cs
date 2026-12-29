@@ -18,12 +18,15 @@ public class PostPage(IPage page)
 
 	// Post feed
 	private ILocator PostCards => page.Locator(".post");
+	public ILocator WriteToAuthor => page.GetByText("Skriv til");
 
 	// Search
 	public ILocator SearchToggle => page.Locator(".post-search-toggle");
 	public ILocator Title => page.Locator("#posts-title");
 
-	public Task SearchForAsync(string words) => page.GetByLabel("Ord i opslaget").FillAsync(words);
+	public ILocator SearchField => page.GetByLabel("Ord i opslaget");
+
+	public Task SearchForAsync(string words) => SearchField.FillAsync(words);
 
 	public ILocator CategoryFilter(string category) =>
 		page.Locator(".post-search").GetByRole(AriaRole.Button, new LocatorGetByRoleOptions { Name = category });

@@ -15,6 +15,7 @@ public class PostSearchService(
 	ILogger<PostSearchService> logger)
 {
 	public async Task<OneOf<PostSearchResult, Error<string>>> GetPostsAsync(PostSearchFilter filter,
+		string? cursor = null,
 		CancellationToken cancellationToken = default)
 	{
 		JordnaerMetrics.PostSearchesCounter.Add(1, MakeTagList(filter));
@@ -29,26 +30,17 @@ public class PostSearchService(
 		query = await ApplyLocationFilterAsync(filter, query, cancellationToken);
 		query = ApplyContentFilter(filter.Contents, query);
 
-		var postsToSkip = filter.PageNumber == 1
-							  ? 0
-							  : (filter.PageNumber - 1) * filter.PageSize;
-
 		try
 		{
-			var posts = await query.Include(x => x.UserProfile)
-								   .Include(x => x.Categories)
-								   .OrderByDescending(x => x.CreatedUtc)
-								   .Skip(postsToSkip)
-								   .Take(filter.PageSize)
-								   .Select(x => x.ToPostDto())
-								   .ToListAsync(cancellationToken);
+			var (posts, nextCursor) = await GetPageAsync(query, filter.PageSize, cursor, cancellationToken);
 
 			var totalCount = await query.CountAsync(cancellationToken);
 
 			return new PostSearchResult
 			{
 				Posts = posts,
-				TotalCount = totalCount
+				TotalCount = totalCount,
+				NextCursor = nextCursor
 			};
 		}
 		catch (Exception exception) when (!cancellationToken.IsCancellationRequested)
@@ -118,31 +110,7 @@ public class PostSearchService(
 							   .AsNoTracking()
 							   .AsQueryable();
 
-			// Apply cursor filter if provided
-			if (!string.IsNullOrEmpty(cursor) && DateTimeOffset.TryParse(cursor, out var cursorDate))
-			{
-				query = query.Where(x => x.CreatedUtc < cursorDate);
-			}
-
-			// Fetch one extra to determine if there are more results
-			var posts = await query
-							   .Include(x => x.UserProfile)
-							   .Include(x => x.Categories)
-							   .OrderByDescending(x => x.CreatedUtc)
-							   .Take(pageSize + 1)
-							   .Select(x => x.ToPostDto())
-							   .ToListAsync(cancellationToken);
-
-			var hasMore = posts.Count > pageSize;
-			string? nextCursor = null;
-
-			if (hasMore)
-			{
-				// Remove the extra post
-				posts.RemoveAt(posts.Count - 1);
-				// Set cursor to the last post's CreatedUtc
-				nextCursor = posts[^1].CreatedUtc.ToString("O");
-			}
+			var (posts, nextCursor) = await GetPageAsync(query, pageSize, cursor, cancellationToken);
 
 			return new PostSearchResult
 			{
@@ -157,6 +125,38 @@ public class PostSearchService(
 										"Cursor: {Cursor}, PageSize: {PageSize}", cursor, pageSize);
 			return new Error<string>(ErrorMessages.Something_Went_Wrong_Try_Again);
 		}
+	}
+
+	/// <summary>
+	/// The cursor is the time of the last post, so new and deleted posts don't move the pages.
+	/// </summary>
+	private static async Task<(List<PostDto> Posts, string? NextCursor)> GetPageAsync(
+		IQueryable<Post> query,
+		int pageSize,
+		string? cursor,
+		CancellationToken cancellationToken)
+	{
+		if (!string.IsNullOrEmpty(cursor) && DateTimeOffset.TryParse(cursor, out var cursorDate))
+		{
+			query = query.Where(x => x.CreatedUtc < cursorDate);
+		}
+
+		// Fetch one extra to determine if there are more results
+		var posts = await query
+						   .Include(x => x.UserProfile)
+						   .Include(x => x.Categories)
+						   .OrderByDescending(x => x.CreatedUtc)
+						   .Take(pageSize + 1)
+						   .Select(x => x.ToPostDto())
+						   .ToListAsync(cancellationToken);
+
+		if (posts.Count <= pageSize)
+		{
+			return (posts, null);
+		}
+
+		posts.RemoveAt(posts.Count - 1);
+		return (posts, posts[^1].CreatedUtc.ToString("O"));
 	}
 
 	private static ReadOnlySpan<KeyValuePair<string, object?>> MakeTagList(PostSearchFilter filter)

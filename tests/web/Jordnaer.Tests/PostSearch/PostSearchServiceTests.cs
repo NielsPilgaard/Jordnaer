@@ -67,14 +67,30 @@ public class PostSearchServiceTests
 		await AddPostsAsync(posts);
 
 		var firstPage = await SearchAsync(new PostSearchFilter { PageSize = 2 });
-		var secondPage = await SearchAsync(new PostSearchFilter { PageSize = 2, PageNumber = 2 });
+		var secondPage = await SearchAsync(new PostSearchFilter { PageSize = 2 }, firstPage.NextCursor);
 
 		firstPage.TotalCount.Should().Be(3);
+		secondPage.TotalCount.Should().Be(3);
+		secondPage.NextCursor.Should().BeNull();
 		firstPage.Posts.Concat(secondPage.Posts).Select(post => post.Id).Should().Equal(posts.Select(post => post.Id));
 	}
 
-	private async Task<PostSearchResult> SearchAsync(PostSearchFilter filter) =>
-		(await _sut.GetPostsAsync(filter with { Contents = _word })).AsT0;
+	[Fact]
+	public async Task NextPage_IsNotMovedByANewerPost()
+	{
+		var posts = Enumerable.Range(1, 3).Select(hours => NewPost(hoursOld: hours)).ToArray();
+		await AddPostsAsync(posts);
+		var firstPage = await SearchAsync(new PostSearchFilter { PageSize = 2 });
+		_context.Posts.Add(NewPost());
+		await _context.SaveChangesAsync();
+
+		var secondPage = await SearchAsync(new PostSearchFilter { PageSize = 2 }, firstPage.NextCursor);
+
+		secondPage.Posts.Should().ContainSingle().Which.Id.Should().Be(posts[2].Id);
+	}
+
+	private async Task<PostSearchResult> SearchAsync(PostSearchFilter filter, string? cursor = null) =>
+		(await _sut.GetPostsAsync(filter with { Contents = _word }, cursor)).AsT0;
 
 	private Post NewPost(Point? location = null, int hoursOld = 0, params Shared.Category[] categories) => new()
 	{
