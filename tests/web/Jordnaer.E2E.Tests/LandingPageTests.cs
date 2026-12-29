@@ -59,6 +59,21 @@ public class LandingPageTests : PlaywrightTest
 	}
 
 	[Test]
+	public async Task Find_Groups_Button_Is_Busy_Until_The_Visitor_Comes_Back()
+	{
+		await _landingPage.NavigateAsync(SetUpFixture.BaseUrl);
+		// Playwright can't look at a page that is waiting for the next one
+		await _page.EvaluateAsync("addEventListener('submit', event => event.preventDefault())");
+
+		await _landingPage.FindGroupsButton.ClickAsync();
+		await Expect(_landingPage.FindGroupsButton).ToHaveAttributeAsync("aria-busy", "true");
+
+		// What the browser does when the back button restores the page
+		await _page.EvaluateAsync("dispatchEvent(new PageTransitionEvent('pageshow', { persisted: true }))");
+		await Expect(_landingPage.FindGroupsButton).Not.ToHaveAttributeAsync("aria-busy", "true");
+	}
+
+	[Test]
 	public async Task Groups_Are_Shown_With_Links_And_Without_Interpreting_Their_Names_As_Html()
 	{
 		await ReturnGroupsAsync(200, """
