@@ -1,0 +1,57 @@
+/* Top bar links. Shared by TopBar.razor and the static pages in site/ (Header.astro). */
+
+.topbar-nav-link,
+.topbar-register {
+    display: flex;
+    align-items: center;
+    min-height: 44px;
+    padding: 0 16px;
+    border-radius: 22px;
+    font-family: var(--font-body-medium);
+    font-weight: 500;
+    font-size: 0.9375rem;
+    letter-spacing: normal;
+    white-space: nowrap;
+    transition: background-color var(--transition-fast);
+}
+
+.topbar-nav-link,
+.topbar-nav-link:hover {
+    color: var(--color-moede);
+    text-decoration: none;
+}
+
+.topbar-nav-link:hover {
+    background-color: rgba(0, 0, 0, 0.05);
+}
+
+/* Links to a page with a colored band set --page-color to the same color */
+.topbar-nav-link[aria-current] {
+    background-color: var(--page-color, var(--color-active-bg));
+}
+
+/* Light green, because full green is for the page's main button */
+.topbar-register,
+.topbar-register:hover {
+    background-color: var(--color-ro-light);
+    color: var(--color-moede);
+    text-decoration: none;
+}
+
+.topbar-register:hover {
+    background-color: color-mix(in srgb, var(--color-ro-light) 92%, black);
+}
+
+.topbar-logo {
+    display: flex;
+    flex-shrink: 0;
+    align-items: center;
+    min-height: 44px;
+    margin-right: 16px;
+}
+
+.topbar-logo img {
+    display: block;
+    width: auto;
+    height: 38px;
+}
