@@ -50,11 +50,16 @@
     [Parameter]
     public bool RestoreScroll { get; set; }
 
+    /// <summary>
+    /// How many families come before the ad.
+    /// </summary>
+    [Parameter, EditorRequired]
+    public required int AdPosition { get; set; }
+
     private int PageCount => (int)Math.Ceiling((double)SearchResult.TotalCount / Filter.PageSize);
 
     private IDisposable? _locationChangingHandler;
     private List<AdData> _ads = [];
-    private int _adPosition;
     private int _lastUserCount;
     private int _lastPageNumber;
 
@@ -84,9 +89,6 @@
         var adCount = SearchResult?.Users?.Count > 0 ? 1 : 0;
         var result = await AdProvider.GetAdsAsync(adCount);
 
-        // Random placement, but never before the first family
-        // With an ad, we want 11 users + 1 ad = 12 total
-        _adPosition = Random.Shared.Next(1, 12);
         _ads = result.Match(
             ads => ads,
             error => new List<AdData>() // Silently use empty list on error - ads are non-critical
@@ -107,7 +109,7 @@
         var userIndex = 0;
         for (int i = 0; i <= 12; i++)
         {
-            if (i == _adPosition)
+            if (i == AdPosition)
             {
                 items.Add(new SearchResultItem { IsAd = true, Ad = _ads[0] });
             }

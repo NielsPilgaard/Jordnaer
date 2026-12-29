@@ -64,7 +64,7 @@
 		<div class="browse-results" aria-busy="@(_isSearching ? "true" : "false")">
 			@if (_searchResult?.TotalCount is 0)
 			{
-				@if (HasFilter)
+				@if (IsNarrowed(_shownFilter))
 				{
 					<EmptyResult Title="Ingen familier passer lige nu" Text="Prøv flere aldre eller en større afstand."
 								 ButtonText="Nulstil søgning" OnReset="ResetAsync" />
@@ -72,13 +72,13 @@
 				else
 				{
 					<EmptyResult Title="Ingen familier i nærheden endnu" Text="Prøv en større afstand."
-								 ButtonText="@(_filter.WithinRadiusKilometers is null ? null : "Vis hele landet")" OnReset="() => OnDistanceChanged(null)" />
+								 ButtonText="@(_shownFilter.WithinRadiusKilometers is null ? null : "Vis hele landet")" OnReset="() => OnDistanceChanged(null)" />
 				}
 			}
 			else if (_searchResult is not null)
 			{
 				<UserSearchResultComponent Filter="_shownFilter" SearchResult="_searchResult" CurrentUser="_currentUser"
-										   SelectedPageChanged="OnSelectedPageChanged" RestoreScroll="_isRestored" />
+										   SelectedPageChanged="OnSelectedPageChanged" RestoreScroll="_isRestored" AdPosition="_adPosition" />
 			}
 		</div>
 	</section>
@@ -98,11 +98,22 @@
 	private bool _isRestored;
 	private bool _showMoreFilters;
 
-	private bool HasFilter => _filter.Categories is { Length: > 0 } || _filter.MinimumChildAge is not null || HasMoreFilters;
+	// Random, but never before the first family. Kept here so the ad stays put while the page is open.
+	private readonly int _adPosition = Random.Shared.Next(1, 12);
 
-	private bool HasMoreFilters => !string.IsNullOrEmpty(_filter.Name) || _filter.ChildGender is not null;
+	private bool HasFilter => IsNarrowed(_filter);
 
-	private string AreaText => (_filter.Location, _filter.WithinRadiusKilometers) switch
+	private bool HasMoreFilters => HasNameOrGender(_filter);
+
+	private static bool IsNarrowed(UserSearchFilter filter) =>
+		filter.Categories is { Length: > 0 } || filter.MinimumChildAge is not null || HasNameOrGender(filter);
+
+	private static bool HasNameOrGender(UserSearchFilter filter) => !string.IsNullOrEmpty(filter.Name) || filter.ChildGender is not null;
+
+	// Until the first result, there's only the place being searched
+	private UserSearchFilter AreaFilter => _searchResult is null ? _filter : _shownFilter;
+
+	private string AreaText => (AreaFilter.Location, AreaFilter.WithinRadiusKilometers) switch
 	{
 		(null or "", _) => "I hele landet",
 		(var place, null) => $"Tættest på {place} først",
@@ -176,13 +187,16 @@
 
 	private async Task OnSelectedPageChanged(int selectedPage)
 	{
-		await LoadAsync(selectedPage);
-		await _title.FocusAsync();
+		if (await LoadAsync(selectedPage))
+		{
+			await _title.FocusAsync();
+		}
 	}
 
 	private Task SearchAsync() => LoadAsync(pageNumber: 1);
 
-	private async Task LoadAsync(int pageNumber)
+	/// <returns>False when the search failed or a newer one replaced it.</returns>
+	private async Task<bool> LoadAsync(int pageNumber)
 	{
 		_searchCts?.Cancel();
 		_searchCts?.Dispose();
@@ -199,7 +213,7 @@
 			var result = await UserSearchService.GetUsersAsync(searchedFilter, CurrentUser.Id, cancellationToken);
 			if (cancellationToken.IsCancellationRequested)
 			{
-				return;
+				return false;
 			}
 
 			_searchResult = result;
@@ -208,11 +222,13 @@
 			// Save to cache for restoration when navigating back
 			Cache.SearchFilter = searchedFilter;
 			Cache.SearchResult = result;
+			_isSearching = false;
+			return true;
 		}
 		catch (Exception) when (cancellationToken.IsCancellationRequested)
 		{
 			// Superseded by a newer search. SQL Server may report that as an error of its own.
-			return;
+			return false;
 		}
 		catch (Exception ex)
 		{
@@ -221,6 +237,7 @@
 		}
 
 		_isSearching = false;
+		return false;
 	}
 
 	public void Dispose()

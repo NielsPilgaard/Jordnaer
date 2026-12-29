@@ -52,7 +52,7 @@
             var parameters = new DialogParameters<SendMessageDialog>
             {
 { dialog => dialog.InitiatorId, CurrentUser.Id! },
-{ dialog => dialog.Recipients, Recipients },
+{ dialog => dialog.Recipients, Recipients.ToList() },
 { dialog => dialog.ChatName, ChatName }
             };
 

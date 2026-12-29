@@ -22,4 +22,5 @@ public static class PageObjectHelpers
 	public static ProfilePage CreateProfilePage(this IPage page) => new(page);
 	public static PublicProfilePage CreatePublicProfilePage(this IPage page) => new(page);
 	public static PostPage CreatePostPage(this IPage page) => new(page);
+	public static UserSearchPage CreateUserSearchPage(this IPage page) => new(page);
 }

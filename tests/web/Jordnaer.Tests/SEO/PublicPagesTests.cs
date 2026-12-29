@@ -228,11 +228,14 @@ public class PublicPagesTests(JordnaerWebApplicationFactory factory)
 	[Fact]
 	public async Task BlazorPage_HasFeedbackButton()
 	{
-		var client = factory.CreateClient();
+		await using var feedbackFactory = factory.WithWebHostBuilder(builder => builder
+			.ConfigureTestServices(services => services
+				.Configure<AppOptions>(options => options.FeedbackKey = "kfb_pub_test")));
+		using var client = feedbackFactory.CreateClient();
 
 		var html = await client.GetStringAsync("/contact");
 
-		html.Should().MatchRegex("app\\.kupro\\.dk/feedback/embed\\.js\" data-key=\"kfb_pub_\\w+\"");
+		html.Should().MatchRegex("app\\.kupro\\.dk/feedback/embed\\.js\" data-key=\"kfb_pub_test\"");
 	}
 
 	[Fact]

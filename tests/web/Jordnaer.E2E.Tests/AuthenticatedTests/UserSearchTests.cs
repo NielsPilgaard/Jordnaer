@@ -4,7 +4,6 @@ using Jordnaer.E2E.Tests.Infrastructure;
 using Jordnaer.Shared;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Playwright;
 using Microsoft.Playwright.NUnit;
 using NUnit.Framework;
 
@@ -14,15 +13,17 @@ namespace Jordnaer.E2E.Tests.AuthenticatedTests;
 [TestFixture]
 [Category(nameof(TestCategory.UI))]
 [Category(nameof(TestCategory.Authenticated))]
-public class UserSearchTests : PlaywrightTest
+public class UserSearchTests : BrowserTest
 {
 	[Test]
 	public async Task Families_Are_Shown_Without_Pressing_A_Search_Button()
 	{
-		var page = await OpenAsync();
+		var page = await SetUpFixture.Context.NewPageAsync();
+		var search = page.CreateUserSearchPage();
+		await search.NavigateAsync(SetUpFixture.BaseUrl);
 
-		await Expect(page.Locator(".family-card").First).ToBeVisibleAsync();
-		await Expect(page.Locator("#families-title")).ToHaveTextAsync(new Regex("^\\s*\\d+ famili"));
+		await Expect(search.FamilyCards.First).ToBeVisibleAsync();
+		await Expect(search.ResultTitle).ToHaveTextAsync(new Regex("^\\s*\\d+ famili"));
 		await page.CloseAsync();
 	}
 
@@ -30,36 +31,44 @@ public class UserSearchTests : PlaywrightTest
 	public async Task Name_And_Age_Narrow_The_Result_And_Can_Be_Reset()
 	{
 		var lastName = await AddFamilyAsync();
-		var page = await OpenAsync();
-		var card = page.Locator(".family-card").Filter(new LocatorFilterOptions { HasText = lastName });
-		var reset = page.GetByRole(AriaRole.Button, new PageGetByRoleOptions { Name = "Nulstil søgning" });
+		var page = await SetUpFixture.Context.NewPageAsync();
+		var search = page.CreateUserSearchPage();
+		await search.NavigateAsync(SetUpFixture.BaseUrl);
+		var card = search.GetFamilyCard(lastName);
 
-		await page.GetByRole(AriaRole.Button, new PageGetByRoleOptions { Name = "Flere filtre" }).ClickAsync();
-		await page.GetByLabel("Navn").FillAsync(lastName);
+		await search.SearchByNameAsync(lastName);
 
-		await Expect(page.Locator("#families-title")).ToHaveTextAsync("1 familie");
+		await Expect(search.ResultTitle).ToHaveTextAsync("1 familie");
 		await Expect(card).ToContainTextAsync("Vi hjemmeunderviser.");
-		await Expect(card.GetByRole(AriaRole.Button, new LocatorGetByRoleOptions { Name = "Skriv til Freja" })).ToBeVisibleAsync();
+		await Expect(search.GetWriteButton("Freja")).ToBeVisibleAsync();
 
 		// The children are 2 and 13, so nobody is between 6 and 9
-		var ageGroup = page.GetByRole(AriaRole.Button, new PageGetByRoleOptions { Name = "6 til 9 år" });
+		var ageGroup = search.GetAgeGroup("6 til 9 år");
 		await ageGroup.ClickAsync();
 		await Expect(ageGroup).ToHaveAttributeAsync("aria-pressed", "true");
 		await Expect(card).ToHaveCountAsync(0);
 
-		await reset.ClickAsync();
+		await search.ResetButton.ClickAsync();
 		await Expect(ageGroup).ToHaveAttributeAsync("aria-pressed", "false");
-		await Expect(page.GetByLabel("Navn")).ToHaveValueAsync("");
-		await Expect(page.Locator(".family-card").First).ToBeVisibleAsync();
+		await Expect(search.Name).ToHaveValueAsync("");
+		await Expect(search.FamilyCards.First).ToBeVisibleAsync();
 		await page.CloseAsync();
 	}
 
-	private static async Task<IPage> OpenAsync()
+	[Test]
+	public async Task Family_Without_A_Chat_Can_Be_Written_To()
 	{
+		var lastName = await AddFamilyAsync();
 		var page = await SetUpFixture.Context.NewPageAsync();
-		await page.GotoAsync($"{SetUpFixture.BaseUrl}/users");
-		await page.Locator(".family-card, .empty-result").First.WaitForAsync();
-		return page;
+		var search = page.CreateUserSearchPage();
+		await search.NavigateAsync(SetUpFixture.BaseUrl);
+		await search.SearchByNameAsync(lastName);
+		await Expect(search.ResultTitle).ToHaveTextAsync("1 familie");
+
+		await search.StartChatAsync("Freja", "Hej Freja");
+
+		await Expect(search.MessageSentButton).ToBeVisibleAsync();
+		await page.CloseAsync();
 	}
 
 	private static async Task<string> AddFamilyAsync()

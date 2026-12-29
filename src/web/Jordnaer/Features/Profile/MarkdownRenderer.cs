@@ -46,8 +46,9 @@ public static partial class MarkdownRenderer
 			return text.Length is 0 ? null : text;
 		}
 
-		var end = text.LastIndexOf(' ', maxLength);
-		return $"{text[..(end > 0 ? end : maxLength)].TrimEnd(' ', ',', '.')}…";
+		// The ellipsis counts too
+		var end = text.LastIndexOf(' ', maxLength - 1);
+		return $"{text[..(end > 0 ? end : maxLength - 1)].TrimEnd(' ', ',', '.')}…";
 	}
 
 	[GeneratedRegex("</(p|div|li|h[1-6]|blockquote)>|<br[^>]*>")]
