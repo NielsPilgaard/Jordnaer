@@ -67,6 +67,11 @@ public static class JordnaerPalette
 	public static readonly MudColor Calm = "#2F7D5B";
 
 	/// <summary>
+	/// A lighter <see cref="Calm"/>. Category labels.
+	/// </summary>
+	public static readonly MudColor CalmLight = "#E0F0E7";
+
+	/// <summary>
 	/// Navy (MØDE). Body text.
 	/// </summary>
 	public static readonly MudColor Meeting = "#22384F";
@@ -80,6 +85,11 @@ public static class JordnaerPalette
 	/// Brick red (MØDE red). Headings, quotes and payoffs.
 	/// </summary>
 	public static readonly MudColor Accent = "#A93A21";
+
+	/// <summary>
+	/// A lighter <see cref="Accent"/>. Category labels.
+	/// </summary>
+	public static readonly MudColor AccentLight = "#F9E4DD";
 
 	/// <summary>
 	/// Cream (OMSORG). Bands and highlighted boxes.

@@ -9,8 +9,6 @@ else
 }
 
 @code {
-	private const int MaxCategories = 4;
-
 	[Parameter, EditorRequired]
 	public required string Name { get; set; }
 
@@ -61,18 +59,6 @@ else
 			{
 				<p class="search-card-text">@Text</p>
 			}
-			@if (Categories.Count > 0)
-			{
-				<ul class="category-pills" aria-label="Kategorier">
-					@foreach (var category in Categories.Take(MaxCategories))
-					{
-						<li>@category</li>
-					}
-					@if (Categories.Count > MaxCategories)
-					{
-						<li>+@(Categories.Count - MaxCategories)</li>
-					}
-				</ul>
-			}
+			<CategoryTags Categories="Categories" Max="4" />
 		</text>;
 }

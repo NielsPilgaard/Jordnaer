@@ -9,7 +9,6 @@ const { path } = Astro.props
 const isLandingPage = path === '/'
 
 const links = [
-  { href: '/', text: 'Hjem', icon: 'M10 20v-6h4v6h5v-8h3L12 3 2 12h3v8z' },
   {
     href: '/groups',
     text: 'Grupper',
@@ -25,6 +24,21 @@ const links = [
 
 <header>
   <nav aria-label="Hovedmenu">
+    {
+      isLandingPage ? (
+        // The big logo is right below
+        <a href="/" aria-current="page">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true">
+            <path d="M10 20v-6h4v6h5v-8h3L12 3 2 12h3v8z" />
+          </svg>
+          Hjem
+        </a>
+      ) : (
+        <a href="/" class="logo">
+          <img src="/images/mini_logo.png" alt="Mini Møder, hjem" width="87" height="38" />
+        </a>
+      )
+    }
     {
       links.map(({ href, text, icon }) => (
         <a href={href} aria-current={href === path ? 'page' : undefined}>
@@ -49,8 +63,8 @@ const links = [
   nav {
     display: flex;
     gap: 4px;
-    padding: 8px;
-    background: #f5f5f5;
+    padding: 8px max(8px, (100vw - 1232px) / 2);
+    background: white;
   }
 
   a {
@@ -59,7 +73,7 @@ const links = [
     gap: 8px;
     min-height: 44px;
     padding: 0 12px;
-    border-radius: 8px;
+    border-radius: 22px;
     color: inherit;
     font-family: var(--font-body-medium);
     font-weight: 500;
@@ -74,6 +88,15 @@ const links = [
 
   a[aria-current] {
     background-color: var(--color-active-bg);
+  }
+
+  .logo {
+    margin-right: 8px;
+    padding: 0 8px;
+  }
+
+  .logo:hover {
+    background: none;
   }
 
   .register {
