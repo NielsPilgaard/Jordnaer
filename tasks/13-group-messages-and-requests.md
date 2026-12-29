@@ -15,8 +15,8 @@ A chat does not know which group it is about, and a request to join carries no m
 chat, and administrators approve people they know nothing about. Give each person one conversation per group, shared with all its
 administrators, and put the request there. Administrators also get a chat of their own, to talk about requests and the group.
 
-Mockups: [phone, three screens](https://claude.ai/artifact/SMRnTo99K4p2NUmACtgPZV) (private to the owner until shared): "Bliv
-medlem af en gruppe", "Skriv til en gruppe" and "Anmodning til din egen gruppe".
+Mockups: [phone, four screens](https://claude.ai/artifact/SMRnTo99K4p2NUmACtgPZV) (private to the owner until shared): "Bliv
+medlem af en gruppe", "Skriv til en gruppe", "Anmodning til din egen gruppe" and "Administratorernes chat".
 
 ## Current state
 
@@ -54,10 +54,10 @@ all members.
 - **In the conversation**, administrators see "{navn} vil gerne være med" with "Godkend" and "Afvis". The person sees "Anmodning
   sendt" and "Fortryd anmodning".
 - **"Skriv til gruppen"** is shown to everyone logged in who is not an administrator. For members it is in the "…" menu.
-- **The administrators' chat** is one per group, for the same administrators and owners. It is called "{gruppe}, administratorer"
-  and is only offered when there are at least two. Open it from the "…" menu on the group page, and from a conversation with a
-  person outside the group. The header says that new administrators can read everything, because someone who asked to join may
-  later become one.
+- **The administrators' chat** is one per group, for the same administrators and owners. It is called "Administratorer", with
+  the group's name below, and is only offered when there are at least two. Open it from the "…" menu on the group page, and with
+  "Spørg de andre administratorer" in a pending request. New administrators can read everything, also what was said about
+  themselves, so the header says "Nye administratorer kan læse alt".
 
 ## Steps
 
