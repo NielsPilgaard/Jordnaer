@@ -41,8 +41,8 @@ One PR each, in this order. Each branch builds on the one before.
 |---|---|---|
 | 1. Chat list | `feat/12-chat-list` | Built, in review |
 | 2. Conversation | `feat/12-chat-conversation` | Built, in review |
-| 3. Message field and layout | `feat/12-chat-layout` | Next |
-| 4. Clean up | `feat/12-chat-cleanup` | |
+| 3. Message field and layout | `feat/12-chat-layout` | Built, in review |
+| 4. Clean up | `feat/12-chat-cleanup` | Next |
 
 Choices made along the way:
 
@@ -54,6 +54,14 @@ Choices made along the way:
 - All messages are in the page. `MudVirtualize` adds and removes them while you scroll, which screen readers would announce as
   new messages.
 - "Sendt" now follows each message, so it's gone until the server has stored the new one.
+- `chat.js` owns the message field, so typing and Enter don't wait for the server. It also does the scrolling, and fits the chat
+  above the keyboard with `visualViewport`.
+- On phones an open chat fills the whole screen, without the top bar. The cookie banner takes its own room instead of covering
+  the message field.
+- The browser's back button also leads from a chat to the list. After a link straight to a chat, the back button in the header
+  goes to the list instead of the page before.
+- Focus is in the message field on desktop. On phones it's on the name in the header, so the keyboard stays closed.
+- The height is set at the top of `chat.css`, for `.mud-layout`. A bottom bar that is part of the layout gets room by itself.
 
 ### 1. Chat list
 
