@@ -114,6 +114,11 @@ public class ChatPage
 	public ILocator NewMessagesButton => _page.GetByRole(AriaRole.Button, new PageGetByRoleOptions { Name = "Nye beskeder" });
 
 	/// <summary>
+	/// Shown when there is no connection to the server.
+	/// </summary>
+	public ILocator NotSentWarning => _page.Locator(".chat-not-sent");
+
+	/// <summary>
 	/// Only on phones.
 	/// </summary>
 	public ILocator BackButton => _page.GetByRole(AriaRole.Button, new PageGetByRoleOptions { Name = "Tilbage til dine samtaler" });

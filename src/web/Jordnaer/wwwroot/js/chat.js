@@ -6,6 +6,7 @@ window.chat = {
         const newMessagesButton = conversation.querySelector('.chat-new-messages');
         const field = conversation.querySelector('.chat-input-field');
         const sendButton = conversation.querySelector('.chat-send');
+        const notSentWarning = conversation.querySelector('.chat-not-sent');
 
         let isAtBottom = true;
         let position = 0;
@@ -38,13 +39,21 @@ window.chat = {
             field.value = '';
             growField();
 
-            try {
-                await component.invokeMethodAsync('SendAsync', text);
-            } catch {
-                // The connection is down. Keep the text, along with anything typed since.
-                field.value = field.value ? `${text}\n${field.value}` : text;
-                growField();
+            const connection = window.blazorConnection;
+            const isSent = connection.isUp && await Promise.race([
+                component.invokeMethodAsync('SendAsync', text).then(() => true, () => false),
+                connection.lost.then(() => false)
+            ]);
+            if (isSent) {
+                return;
             }
+
+            // Keep the text, along with anything typed since
+            field.value = field.value ? `${text}\n${field.value}` : text;
+            growField();
+            notSentWarning.hidden = false;
+            await connection.restored;
+            notSentWarning.hidden = true;
         }
 
         log.addEventListener('scroll', () => {
