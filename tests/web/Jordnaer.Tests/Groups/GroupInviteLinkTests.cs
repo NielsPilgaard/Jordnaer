@@ -262,7 +262,7 @@ public class GroupInviteLinkTests(SqlServerContainer<JordnaerDbContext> sqlServe
 		var result = await service.JoinWithInviteLinkAsync(link.Token);
 
 		result.AsT1.Value.Should().Be(GroupInviteLinkStatus.Closed);
-		(await GetMembershipAsync(_visitorId))?.MembershipStatus.Should().Be(before);
+		((await GetMembershipAsync(_visitorId))?.MembershipStatus).Should().Be(before);
 		(await GetLinkAsync(link.Id)).UseCount.Should().Be(0);
 	}
 
@@ -300,7 +300,7 @@ public class GroupInviteLinkTests(SqlServerContainer<JordnaerDbContext> sqlServe
 		var result = await service.JoinWithInviteLinkAsync(link.Token);
 
 		result.IsT3.Should().BeTrue();
-		(await GetMembershipAsync(_visitorId))?.MembershipStatus.Should().Be(before);
+		((await GetMembershipAsync(_visitorId))?.MembershipStatus).Should().Be(before);
 		counter.Total.Should().Be(0);
 	}
 
