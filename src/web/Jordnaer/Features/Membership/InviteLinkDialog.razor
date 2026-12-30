@@ -9,45 +9,61 @@
 @inject IOptions<AppOptions> AppOptions
 
 <MudDialog>
+	<TitleContent>
+		<DialogHeader Title="Del invitation" Subtitle="@GroupName" PictureName="@GroupName" PictureUrl="@GroupPictureUrl" SquarePicture />
+	</TitleContent>
 	<DialogContent>
-		<div class="invite-link">
-			@if (_isLoading)
-			{
-				<MudProgressCircular Indeterminate Class="mx-auto" />
-			}
-			else if (_link is null)
-			{
-				<p>
-					Lav et link, som du kan dele i jeres Facebook-gruppe, eller en QR-kode, du kan hænge op.
-					Alle med linket kan blive medlem uden at vente på godkendelse.
-				</p>
-				<MudButton OnClick="CreateAsync" Disabled="_isSaving" Variant="Variant.Filled" Color="Color.Primary">
-					Lav invitation
-				</MudButton>
-			}
-			else
-			{
-				<p>Alle med linket kan blive medlem uden at vente på godkendelse.</p>
-				<MudTextField Value="@Url" T="string" ReadOnly Label="Link til invitation" Variant="Variant.Outlined" />
-				<MudButton OnClick="@(() => ShareService.CopyLinkWithMessageAsync(Url))" Variant="Variant.Filled" Color="Color.Primary"
-						   StartIcon="@Icons.Material.Filled.ContentCopy">
-					Kopiér link
-				</MudButton>
+		@if (_isLoading)
+		{
+			<MudProgressCircular Indeterminate Class="mx-auto" />
+		}
+		else if (_link is null)
+		{
+			<p>Lav et link, som du kan dele i jeres Facebook-gruppe, eller en QR-kode, du kan hænge op.</p>
+			<p>Alle med linket kan blive medlem uden at vente på godkendelse.</p>
+		}
+		else
+		{
+			<p>Alle med linket kan blive medlem uden at vente på godkendelse.</p>
+			<div class="invite-link">
 				<img src="@_qrCode" alt="QR-kode med link til invitationen" class="invite-link-qr" />
-				<MudButton Href="@_qrCode" download="@QrCodeFileName" Variant="Variant.Outlined" Color="Color.Info"
-						   StartIcon="@Icons.Material.Filled.Download">
-					Hent QR-kode
-				</MudButton>
-				<p class="page-hint">
-					Virker til og med @_link.ExpiresAtUtc.ToLocalTime().ToString("d. MMMM yyyy", _danish).
-					@(_link.UseCount is 1 ? "1 person" : $"{_link.UseCount} personer") er blevet medlem med linket.
-				</p>
-				<MudButton OnClick="RevokeAsync" Disabled="_isSaving" Variant="Variant.Text" Color="Color.Error">
-					Luk invitationen
-				</MudButton>
-			}
-		</div>
+				<div class="invite-link-buttons">
+					<label class="dialog-field">
+						<span>Link til invitation</span>
+						<input type="text" value="@Url" readonly />
+					</label>
+					<MudButton OnClick="@(() => ShareService.CopyLinkWithMessageAsync(Url))" Variant="Variant.Filled" Color="Color.Primary"
+							   StartIcon="@Icons.Material.Filled.ContentCopy">
+						Kopiér link
+					</MudButton>
+					<MudButton Href="@_qrCode" download="@QrCodeFileName" Variant="Variant.Outlined" Color="Color.Info"
+							   StartIcon="@Icons.Material.Filled.Download">
+						Hent QR-kode
+					</MudButton>
+				</div>
+			</div>
+			<p class="dialog-hint">
+				Virker til og med @_link.ExpiresAtUtc.ToLocalTime().ToString("d. MMMM yyyy", _danish).
+				@(_link.UseCount is 1 ? "1 person" : $"{_link.UseCount} personer") er blevet medlem med linket.
+			</p>
+		}
 	</DialogContent>
+	<DialogActions>
+		@if (_link is not null)
+		{
+			<MudButton OnClick="RevokeAsync" Disabled="_isSaving" Variant="Variant.Text" Color="Color.Error"
+					   StartIcon="@Icons.Material.Filled.LinkOff">
+				Luk invitationen
+			</MudButton>
+		}
+		else if (!_isLoading)
+		{
+			<MudButton OnClick="CreateAsync" Disabled="_isSaving" Variant="Variant.Filled" Color="Color.Primary"
+					   StartIcon="@Icons.Material.Filled.QrCode2">
+				Lav invitation
+			</MudButton>
+		}
+	</DialogActions>
 </MudDialog>
 
 @code {
@@ -61,6 +77,9 @@
 
 	[Parameter, EditorRequired]
 	public required string GroupName { get; set; }
+
+	[Parameter]
+	public string? GroupPictureUrl { get; set; }
 
 	private GroupInviteLink? _link;
 	private string _qrCode = "";
@@ -87,12 +106,11 @@
 
 	private async Task RevokeAsync()
 	{
-		var confirmed = await DialogService.ShowMessageBox(
+		var confirmed = await DialogService.ConfirmAsync(
 			"Luk invitationen?",
 			"Linket og QR-koden holder op med at virke, også dem du allerede har delt. Du kan altid lave en ny.",
-			yesText: "Luk invitationen",
-			cancelText: "Annuller");
-		if (confirmed is not true)
+			"Luk invitationen");
+		if (!confirmed)
 		{
 			return;
 		}
@@ -102,8 +120,8 @@
 		result.Switch(
 			_ =>
 			{
-				_link = null;
 				Snackbar.Add("Invitationen er lukket.", Severity.Success);
+				MudDialog.Close();
 			},
 			error => Snackbar.Add(error.Value, Severity.Error));
 		_isSaving = false;

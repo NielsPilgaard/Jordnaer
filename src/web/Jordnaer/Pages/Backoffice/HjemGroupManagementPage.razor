@@ -97,67 +97,43 @@ else
 @* Edit / Add dialog *@
 <MudDialog @bind-Visible="_dialogVisible" Options="_dialogOptions">
     <TitleContent>
-        <MudText Typo="Typo.h6">@(_editingNew ? "Tilføj HJEM gruppe" : "Rediger HJEM gruppe")</MudText>
+        <DialogHeader Title="@(_editingNew ? "Tilføj HJEM-gruppe" : "Redigér HJEM-gruppe")" />
     </TitleContent>
     <DialogContent>
-        <MudStack Spacing="3">
-            <MudSelect @bind-Value="_form.Type" Label="Type" Variant="Variant.Outlined">
-                <MudSelectItem Value="HjemGroupType.Lokalafdeling">Lokalafdeling</MudSelectItem>
-                <MudSelectItem Value="HjemGroupType.Lokalrepresentant">Lokalrepræsentant</MudSelectItem>
-            </MudSelect>
-
-            <MudTextField @bind-Value="_form.Name" Label="Navn" Variant="Variant.Outlined"
-                          Placeholder="f.eks. Randers" />
-
-            <MudTextField @bind-Value="_form.WebsiteUrl"
-                          Label="@(_form.Type == HjemGroupType.Lokalrepresentant ? "URL (valgfri)" : "URL")"
-                          Variant="Variant.Outlined"
-                          Placeholder="https://www.hjemlo.dk/randers" />
-
-            <MudStack Row AlignItems="AlignItems.Center" Spacing="2">
-                <MudTextField @bind-Value="_form.IconUrl" Label="Ikon URL (valgfri)"
-                              Variant="Variant.Outlined"
-                              Placeholder="https://... (tom = HJEM-logo)"
-                              Class="flex-grow-1" />
-                <MudAvatar Size="Size.Medium">
-                    <MudImage Src="@(_form.IconUrl is { Length: > 0 } ? _form.IconUrl : "/images/partners/logo-hjem.avif")"
-                              Alt="Ikon preview" />
-                </MudAvatar>
-            </MudStack>
-
-            <MudStack Row AlignItems="AlignItems.End" Spacing="2">
-                <MudTextField @bind-Value="_form.GeocodeName" Label="Slå koordinater op (bynavn)"
-                              Variant="Variant.Outlined"
-                              Placeholder="f.eks. Randers"
-                              Class="flex-grow-1" />
-                <MudButton Variant="Variant.Outlined" Color="Color.Primary"
-                           StartIcon="@Icons.Material.Filled.Search"
-                           OnClick="LookupCoordinates">
-                    Slå op
-                </MudButton>
-            </MudStack>
-
-            <MudGrid Spacing="2">
-                <MudItem xs="6">
-                    <MudTextField @bind-Value="_form.City" Label="By" Variant="Variant.Outlined" />
-                </MudItem>
-                <MudItem xs="6">
-                    <MudNumericField @bind-Value="_form.ZipCode" Label="Postnummer" Variant="Variant.Outlined" />
-                </MudItem>
-                <MudItem xs="6">
-                    <MudNumericField @bind-Value="_form.Latitude" Label="Breddegrad" Variant="Variant.Outlined"
-                                     Format="F6" Step="0.0001" />
-                </MudItem>
-                <MudItem xs="6">
-                    <MudNumericField @bind-Value="_form.Longitude" Label="Længdegrad" Variant="Variant.Outlined"
-                                     Format="F6" Step="0.0001" />
-                </MudItem>
-            </MudGrid>
-        </MudStack>
+        <label class="dialog-field">
+            <span>Type</span>
+            <select @bind="_form.Type">
+                <option value="@HjemGroupType.Lokalafdeling">Lokalafdeling</option>
+                <option value="@HjemGroupType.Lokalrepresentant">Lokalrepræsentant</option>
+            </select>
+        </label>
+        <label class="dialog-field"><span>Navn</span><input type="text" placeholder="f.eks. Randers" @bind="_form.Name" /></label>
+        <label class="dialog-field">
+            <span>@(_form.Type == HjemGroupType.Lokalrepresentant ? "Hjemmeside (valgfri)" : "Hjemmeside")</span>
+            <input type="url" placeholder="https://www.hjemlo.dk/randers" @bind="_form.WebsiteUrl" />
+        </label>
+        <div class="dialog-field-with-button">
+            <label class="dialog-field"><span>Ikon (valgfrit)</span><input type="url" placeholder="Tomt felt giver HJEM-logoet" @bind="_form.IconUrl" /></label>
+            <MudAvatar Size="Size.Medium">
+                <MudImage Src="@(_form.IconUrl is { Length: > 0 } ? _form.IconUrl : "/images/partners/logo-hjem.avif")" Alt="Ikonet" />
+            </MudAvatar>
+        </div>
+        <div class="dialog-field-with-button">
+            <label class="dialog-field"><span>Find koordinater ud fra by</span><input type="text" placeholder="f.eks. Randers" @bind="_form.GeocodeName" /></label>
+            <MudButton Variant="Variant.Outlined" Color="Color.Info" StartIcon="@Icons.Material.Filled.Search" OnClick="LookupCoordinates">
+                Slå op
+            </MudButton>
+        </div>
+        <div class="dialog-fields">
+            <label class="dialog-field"><span>By</span><input type="text" @bind="_form.City" /></label>
+            <label class="dialog-field"><span>Postnummer</span><input type="number" @bind="_form.ZipCode" /></label>
+            <label class="dialog-field"><span>Breddegrad</span><input type="number" step="any" @bind="_form.Latitude" /></label>
+            <label class="dialog-field"><span>Længdegrad</span><input type="number" step="any" @bind="_form.Longitude" /></label>
+        </div>
     </DialogContent>
     <DialogActions>
-        <MudButton OnClick="CloseDialog">Annuller</MudButton>
-        <MudButton Color="Color.Primary" Variant="Variant.Filled" OnClick="CommitEdit">Gem</MudButton>
+        <MudButton OnClick="CloseDialog" Variant="Variant.Outlined" Color="Color.Info">Annuller</MudButton>
+        <MudButton OnClick="CommitEdit" Variant="Variant.Filled" Color="Color.Primary">Gem</MudButton>
     </DialogActions>
 </MudDialog>
 
@@ -304,12 +280,14 @@ else
 
     private async Task DeleteEntryAsync(HjemGroupEntry entry)
     {
-        bool? confirmed = await DialogService.ShowMessageBox(
-            "Bekræft sletning",
-            $"Er du sikker på, at du vil slette \"{entry.Name}\"?",
-            yesText: "Slet", cancelText: "Annuller");
-        if (confirmed == true)
+        var confirmed = await DialogService.ConfirmAsync(
+            "Slet gruppen?",
+            $"{entry.Name} fjernes fra listen, og fra siden når du gemmer listen.",
+            "Slet gruppe");
+        if (confirmed)
+        {
             _entries.Remove(entry);
+        }
     }
 
     private async Task SaveAsync()

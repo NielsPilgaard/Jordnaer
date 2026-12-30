@@ -333,13 +333,12 @@
 	private async Task LeaveGroup()
 	{
 		var groupName = GroupName;
-		var confirmed = await DialogService.ShowMessageBox(
+		var confirmed = await DialogService.ConfirmAsync(
 			"Forlad gruppen?",
-			$"Du kan ikke længere se opslag i {groupName}. Du kan altid anmode om at blive medlem igen.",
-			yesText: "Forlad gruppen",
-			cancelText: "Annuller");
+			$"Du kan ikke længere se opslag i {groupName}. Du kan altid bede om at blive medlem igen.",
+			"Forlad gruppen");
 
-		if (confirmed is not true || groupName != GroupName)
+		if (!confirmed || groupName != GroupName)
 		{
 			return;
 		}
@@ -406,6 +405,8 @@
 		var parameters = new DialogParameters<InviteUserDialog>
 		{
 			{ x => x.GroupId, _group.Id },
+			{ x => x.GroupName, _group.Name },
+			{ x => x.GroupPictureUrl, _group.ProfilePictureUrl },
 			{ x => x.CurrentUserId, _currentUser.Id }
 		};
 
@@ -435,7 +436,8 @@
 		var parameters = new DialogParameters<InviteLinkDialog>
 		{
 			{ x => x.GroupId, _group.Id },
-			{ x => x.GroupName, _group.Name }
+			{ x => x.GroupName, _group.Name },
+			{ x => x.GroupPictureUrl, _group.ProfilePictureUrl }
 		};
 
 		await DialogService.ShowAsync<InviteLinkDialog>("Del invitation", parameters,

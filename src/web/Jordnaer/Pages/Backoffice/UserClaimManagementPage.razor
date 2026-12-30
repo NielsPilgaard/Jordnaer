@@ -89,48 +89,27 @@
 @* Edit Roles Dialog *@
 <MudDialog @bind-Visible="_editDialogVisible" Options="_dialogOptions">
     <TitleContent>
-        <MudText Typo="Typo.h6">
-            <MudIcon Icon="@Icons.Material.Filled.Edit" Class="mr-2" />
-            Rediger Roller for @_editingUser?.UserName
-        </MudText>
+        <DialogHeader Title="@($"Roller for {_editingUser?.UserName}")" />
     </TitleContent>
     <DialogContent>
-        <MudStack Spacing="3">
-            @if (_editingUser != null)
-            {
-                <MudText Typo="Typo.body2" Color="Color.Default">
-                    Vælg hvilke roller brugeren skal have:
-                </MudText>
-
-                <MudCheckBox @bind-Value="_hasPartnerRole"
-                             Label="Partner"
-                             Color="Color.Primary">
-                    <MudText Typo="Typo.caption">
-                        Giver adgang til partner dashboard og annoncefunktioner
-                    </MudText>
-                </MudCheckBox>
-
-                <MudCheckBox @bind-Value="_hasAdminRole"
-                             Label="Administrator"
-                             Color="Color.Error">
-                    <MudText Typo="Typo.caption">
-                        Giver fuld administratoradgang til systemet
-                    </MudText>
-                </MudCheckBox>
-
-                <MudAlert Severity="Severity.Info" Dense="true">
-                    Ændringer kræver, at brugeren logger ud og ind igen for at træde i kraft.
-                </MudAlert>
-            }
-        </MudStack>
+        @if (_editingUser != null)
+        {
+            <label class="dialog-choice">
+                <input type="checkbox" @bind="_hasPartnerRole" />
+                <span><strong>Partner</strong>Adgang til partnerside og annoncer</span>
+            </label>
+            <label class="dialog-choice">
+                <input type="checkbox" @bind="_hasAdminRole" />
+                <span><strong>Administrator</strong>Fuld adgang til hele systemet</span>
+            </label>
+            <MudAlert Severity="Severity.Info" Dense="true">
+                Ændringen virker, når brugeren har logget ud og ind igen.
+            </MudAlert>
+        }
     </DialogContent>
     <DialogActions>
-        <MudButton OnClick="CancelEdit">Annuller</MudButton>
-        <MudButton Color="Color.Info"
-                   Variant="Variant.Filled"
-                   OnClick="SaveEdit">
-            Gem Ændringer
-        </MudButton>
+        <MudButton OnClick="CancelEdit" Variant="Variant.Outlined" Color="Color.Info">Annuller</MudButton>
+        <MudButton OnClick="SaveEdit" Variant="Variant.Filled" Color="Color.Primary">Gem</MudButton>
     </DialogActions>
 </MudDialog>
 
@@ -151,7 +130,7 @@
     private DialogOptions _dialogOptions = new()
     {
         CloseOnEscapeKey = true,
-        MaxWidth = MaxWidth.Small,
+        MaxWidth = MaxWidth.ExtraSmall,
         FullWidth = true
     };
 

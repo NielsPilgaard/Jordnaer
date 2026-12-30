@@ -56,6 +56,19 @@ public class GroupDetailsPage(IPage page)
 	public Task<IDownload> DownloadQrCodeAsync() => page.RunAndWaitForDownloadAsync(
 		() => page.GetByText("Hent QR-kode").ClickAsync());
 
+	/// <summary>
+	/// Invites someone who already has a user.
+	/// </summary>
+	public async Task InviteAsync(string displayName)
+	{
+		await Button("Invitér").ClickAsync();
+		var dialog = page.GetByRole(AriaRole.Dialog);
+		await dialog.GetByLabel("Søg efter navn").FillAsync(displayName);
+		await dialog.GetByRole(AriaRole.Button, new LocatorGetByRoleOptions { Name = displayName }).First.ClickAsync();
+		await dialog.GetByRole(AriaRole.Button, new LocatorGetByRoleOptions { Name = "Invitér", Exact = true }).ClickAsync();
+		await dialog.WaitForAsync(new LocatorWaitForOptions { State = WaitForSelectorState.Detached });
+	}
+
 	public Task LeaveAsync() => OpenLeaveDialogAndAnswerAsync("Forlad gruppen");
 
 	public Task CancelLeaveAsync() => OpenLeaveDialogAndAnswerAsync("Annuller");

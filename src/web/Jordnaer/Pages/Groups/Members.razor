@@ -131,46 +131,37 @@ else
 @* Edit Permissions Dialog *@
 <MudDialog @bind-Visible="_editDialogVisible" Options="_dialogOptions">
     <TitleContent>
-        <MudText Typo="Typo.h6">
-            <MudIcon Icon="@Icons.Material.Filled.Edit" Class="mr-2" />
-            Rediger Rettigheder for @_editingMember?.UserDisplayName
-        </MudText>
+        <DialogHeader Title="@($"Rettigheder for {_editingMember?.UserDisplayName}")" />
     </TitleContent>
     <DialogContent>
-        <MudStack Spacing="3">
-            @if (_editingMember != null)
-            {
-                <MudSelect @bind-Value="_editingMember.OwnershipLevel"
-                           Label="Ejerskabs Niveau"
-                           HelperText="Bestemmer ejerskabsrettigheder i gruppen">
-                    @foreach (var level in Enum.GetValues<OwnershipLevel>())
-                    {
-                        <MudSelectItem Value="level">
-                            @level.ToDisplayName()
-                        </MudSelectItem>
-                    }
-                </MudSelect>
-
-                <MudSelect @bind-Value="_editingMember.PermissionLevel"
-                           Label="Adgangs Niveau"
-                           HelperText="Kontrollerer hvilke handlinger medlemmet kan udføre">
+        @if (_editingMember != null)
+        {
+            <label class="dialog-field">
+                <span>Adgang</span>
+                <select @bind="_editingMember.PermissionLevel">
                     @foreach (var level in Enum.GetValues<PermissionLevel>())
                     {
-                        <MudSelectItem Value="level">
-                            @level.ToDisplayName()
-                        </MudSelectItem>
+                        <option value="@level">@level.ToDisplayName()</option>
                     }
-                </MudSelect>
-            }
-        </MudStack>
+                </select>
+            </label>
+            <p class="dialog-hint">Hvad medlemmet kan gøre i gruppen.</p>
+
+            <label class="dialog-field">
+                <span>Ejerskab</span>
+                <select @bind="_editingMember.OwnershipLevel">
+                    @foreach (var level in Enum.GetValues<OwnershipLevel>())
+                    {
+                        <option value="@level">@level.ToDisplayName()</option>
+                    }
+                </select>
+            </label>
+            <p class="dialog-hint">Hvem der ejer gruppen eller overtager den.</p>
+        }
     </DialogContent>
     <DialogActions>
-        <MudButton OnClick="CancelEdit">Annuller</MudButton>
-        <MudButton Color="Color.Info"
-                   Variant="Variant.Filled"
-                   OnClick="SaveEdit">
-            Gem Ændringer
-        </MudButton>
+        <MudButton OnClick="CancelEdit" Variant="Variant.Outlined" Color="Color.Info">Annuller</MudButton>
+        <MudButton OnClick="SaveEdit" Variant="Variant.Filled" Color="Color.Primary">Gem</MudButton>
     </DialogActions>
 </MudDialog>
 
@@ -252,7 +243,7 @@ else
     private DialogOptions _dialogOptions = new()
     {
         CloseOnEscapeKey = true,
-        MaxWidth = MaxWidth.Small,
+        MaxWidth = MaxWidth.ExtraSmall,
         FullWidth = true
     };
 
@@ -377,13 +368,12 @@ else
 
     private async Task RejectMember(GroupMembershipDto member)
     {
-        bool? result = await DialogService.ShowMessageBox(
-            "Afvis Medlem",
-            $"Er du sikker på, at du vil afvise {member.UserDisplayName}?",
-            yesText: "Afvis",
-            cancelText: "Annuller");
+        var confirmed = await DialogService.ConfirmAsync(
+            "Afvis anmodningen?",
+            $"{member.UserDisplayName} får besked om, at anmodningen er afvist.",
+            "Afvis");
 
-        if (result == true)
+        if (confirmed)
         {
             await ChangeMembershipStatusAsync(member, MembershipStatus.Rejected);
         }
@@ -391,13 +381,12 @@ else
 
     private async Task RemoveMember(GroupMembershipDto member)
     {
-        bool? result = await DialogService.ShowMessageBox(
-            "Fjern Medlem",
-            $"Er du sikker på, at du vil fjerne {member.UserDisplayName} fra gruppen?",
-            yesText: "Fjern",
-            cancelText: "Annuller");
+        var confirmed = await DialogService.ConfirmAsync(
+            "Fjern medlemmet?",
+            $"{member.UserDisplayName} kan ikke længere se jeres opslag og kan ikke komme tilbage med invitationen.",
+            "Fjern medlem");
 
-        if (result == true)
+        if (confirmed)
         {
             await ChangeMembershipStatusAsync(member, MembershipStatus.Rejected);
         }

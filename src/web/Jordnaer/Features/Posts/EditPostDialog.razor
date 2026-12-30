@@ -3,28 +3,20 @@
 @inject ICategoryCache CategoryCache
 
 <MudDialog>
+    <TitleContent>
+        <DialogHeader Title="Redigér opslag" />
+    </TitleContent>
     <DialogContent>
-        <MudStack Spacing="3">
-            <TextEditorComponent @ref="_textEditor" Label="Tekst" Placeholder="Hvad har du på tankerne?"
-                Text="@InitialText" />
+        <TextEditorComponent @ref="_textEditor" Label="Tekst" Placeholder="Hvad har du på tankerne?"
+            Text="@InitialText" />
 
-            <MudText Typo="Typo.body2">Kategorier</MudText>
-            <CategorySelector Categories="_selectedCategoryNames.ToArray()" CategoriesChanged="OnCategoriesChanged" />
-        </MudStack>
+        <h3 class="dialog-section-title">Kategorier</h3>
+        <CategorySelector Categories="_selectedCategoryNames.ToArray()" CategoriesChanged="OnCategoriesChanged" />
     </DialogContent>
     <DialogActions>
-        <MudButton OnClick="Cancel" Variant="Variant.Text">Annuller</MudButton>
-        <MudButton OnClick="SaveChanges" Variant="Variant.Filled"
-            Color="Color.Primary" Disabled="@_isSaving">
-            @if (_isSaving)
-            {
-                <MudProgressCircular Class="ms-n1" Size="Size.Small" Indeterminate="true" />
-                <MudText Class="ms-2">Gemmer...</MudText>
-            }
-            else
-            {
-                <MudText>Gem</MudText>
-            }
+        <MudButton OnClick="Cancel" Variant="Variant.Outlined" Color="Color.Info">Annuller</MudButton>
+        <MudButton OnClick="SaveChanges" Variant="Variant.Filled" Color="Color.Primary" Disabled="@_isSaving">
+            @(_isSaving ? "Gemmer..." : "Gem")
         </MudButton>
     </DialogActions>
 </MudDialog>

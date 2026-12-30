@@ -220,6 +220,35 @@ If you want to add visual interest (especially on public pages), you can vary co
 
 Use whichever fits your needs. MiniDivider adds brand personality, MudDivider is cleaner.
 
+## Dialogs
+
+Dialogs have a colored top with the title in the heading font. On phones they come up from the bottom.
+The styles are in `css/dialogs.css` and apply to every `MudDialog`.
+
+```razor
+<MudDialog Class="dialog-people">
+    <TitleContent>
+        <DialogHeader Title="Skriv til Ida" PictureName="@user.DisplayName" PictureUrl="@user.ProfilePictureUrl" />
+    </TitleContent>
+    <DialogContent>
+        <label class="dialog-field">
+            <span>Besked</span>
+            <textarea @bind="_message"></textarea>
+        </label>
+    </DialogContent>
+    <DialogActions>
+        <MudButton Variant="Variant.Outlined" Color="Color.Info">Annuller</MudButton>
+        <MudButton Variant="Variant.Filled" Color="Color.Primary">Send</MudButton>
+    </DialogActions>
+</MudDialog>
+```
+
+- The class sets the color: none (cream) for groups and everything else, `dialog-people` (light blue) for people and
+  `dialog-danger` (light red) for what is hard to undo.
+- One filled button, last in the markup. It says what it does: "Slet opslag", not "Ja".
+- Ask before something that is hard to undo with `DialogService.ConfirmAsync`, not `ShowMessageBox`.
+- `MaxWidth.ExtraSmall` for questions and a few fields, `Small` for the rest and `Medium` for writing. Always `FullWidth`.
+
 ## Warmth & Interactions (Optional)
 
 We have some nice-to-have interactive effects already set up:
