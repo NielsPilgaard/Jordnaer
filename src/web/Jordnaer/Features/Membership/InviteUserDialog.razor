@@ -3,6 +3,7 @@
 @inject IMembershipService MembershipService
 @inject IUserSearchService UserSearchService
 @inject ISnackbar Snackbar
+@inject ILogger<InviteUserDialog> Logger
 
 <MudDialog>
 	<TitleContent>
@@ -10,8 +11,8 @@
 	</TitleContent>
 	<DialogContent>
 		<div class="dialog-tabs" role="group" aria-label="Hvordan vil du invitere?">
-			<button type="button" aria-pressed="@(_byEmail ? "false" : "true")" @onclick="@(() => _byEmail = false)">Find en bruger</button>
-			<button type="button" aria-pressed="@(_byEmail ? "true" : "false")" @onclick="@(() => _byEmail = true)">Send en e-mail</button>
+			<button type="button" aria-pressed="@(_byEmail ? "false" : "true")" disabled="@_isInviting" @onclick="@(() => _byEmail = false)">Find en bruger</button>
+			<button type="button" aria-pressed="@(_byEmail ? "true" : "false")" disabled="@_isInviting" @onclick="@(() => _byEmail = true)">Send en e-mail</button>
 		</div>
 
 		@if (_byEmail)
@@ -124,12 +125,26 @@
 			if (searchText == _searchText)
 			{
 				_users = users;
+				_selectedUser = null;
 				_hasSearched = true;
 			}
 		}
 		catch (OperationCanceledException)
 		{
 			// The dialog was closed
+		}
+		catch (Exception exception)
+		{
+			Logger.LogError(exception, "User search failed while inviting to group {GroupId}", GroupId);
+
+			// A late failure must not remove newer results
+			if (searchText == _searchText)
+			{
+				_users = [];
+				_selectedUser = null;
+				_hasSearched = false;
+				Snackbar.Add("Søgningen mislykkedes. Prøv igen.", Severity.Error);
+			}
 		}
 	}
 
@@ -141,15 +156,17 @@
 		}
 
 		_isInviting = true;
+		var byEmail = _byEmail;
 		var email = _inviteEmail.Trim();
-		var result = _byEmail
+		var user = _selectedUser;
+		var result = byEmail
 			? await MembershipService.InviteByEmailAsync(GroupId, email, CancellationToken)
-			: await MembershipService.InviteUserToGroupAsync(GroupId, _selectedUser!.Id, CancellationToken);
+			: await MembershipService.InviteUserToGroupAsync(GroupId, user!.Id, CancellationToken);
 
 		result.Switch(
 			_ =>
 			{
-				Snackbar.Add(_byEmail ? $"Invitation sendt til {email}." : $"{_selectedUser!.DisplayName} er blevet inviteret til gruppen.", Severity.Success);
+				Snackbar.Add(byEmail ? $"Invitation sendt til {email}." : $"{user!.DisplayName} er blevet inviteret til gruppen.", Severity.Success);
 				MudDialog.Close(DialogResult.Ok(true));
 			},
 			error => Snackbar.Add(error.Value, Severity.Error));

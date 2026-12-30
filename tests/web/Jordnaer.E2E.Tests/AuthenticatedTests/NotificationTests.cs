@@ -1,4 +1,7 @@
+using Jordnaer.Database;
 using Jordnaer.E2E.Tests.Infrastructure;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Playwright;
 using Microsoft.Playwright.NUnit;
 using NUnit.Framework;
@@ -72,18 +75,19 @@ public class NotificationTests : PlaywrightTest
 	[Test]
 	public async Task Notifications_Page_Shows_Empty_State_When_No_Notifications()
 	{
-		// Assert a clean state: navigate to the notifications page and clear any existing
-		// notifications defensively before checking the empty state.
+		// Other tests send notifications to user A, and read notifications stay on the page
+		await using (var context = await SetUpFixture.Services.GetRequiredService<IDbContextFactory<JordnaerDbContext>>().CreateDbContextAsync())
+		{
+			await context.Notifications
+				.Where(notification => context.UserProfiles.Any(user =>
+					user.Id == notification.RecipientId && user.UserName == E2eWebApplicationFactory.UserAEmail))
+				.ExecuteDeleteAsync();
+		}
+
 		var page = await SetUpFixture.Context.NewPageAsync();
 		var notificationsPage = page.CreateNotificationsPage();
 
 		await notificationsPage.NavigateAsync(SetUpFixture.BaseUrl);
-
-		var markAllButton = notificationsPage.GetMarkAllAsReadButton();
-		if (await markAllButton.IsVisibleAsync())
-		{
-			await notificationsPage.MarkAllAsReadAsync();
-		}
 
 		await Expect(notificationsPage.GetEmptyStateMessage()).ToBeVisibleAsync();
 
