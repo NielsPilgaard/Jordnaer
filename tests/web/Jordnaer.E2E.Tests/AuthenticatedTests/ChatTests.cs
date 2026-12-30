@@ -102,6 +102,8 @@ public class ChatTests : PlaywrightTest
 		var newerChatId = await AddChatAsync(newer, DateTime.UtcNow.AddMinutes(-1));
 
 		var page = await SetUpFixture.Context.NewPageAsync();
+		// Phones hide the list while a chat is open
+		await page.SetViewportSizeAsync(1280, 800);
 		var chatPage = page.CreateChatPage();
 		await chatPage.NavigateAsync(SetUpFixture.BaseUrl, $"/chat/{olderChatId}");
 		await ExpectAboveAsync(chatPage.GetThread(newer), chatPage.GetThread(older));
@@ -111,6 +113,7 @@ public class ChatTests : PlaywrightTest
 		await ExpectAboveAsync(chatPage.GetThread(sent), chatPage.GetThread(newer));
 
 		var otherPage = await SetUpFixture.ContextB.NewPageAsync();
+		await otherPage.SetViewportSizeAsync(1280, 800);
 		var otherChatPage = otherPage.CreateChatPage();
 		await otherChatPage.NavigateAsync(SetUpFixture.BaseUrl, $"/chat/{newerChatId}");
 		await otherChatPage.SendMessageAsync(received);

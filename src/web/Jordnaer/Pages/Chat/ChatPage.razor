@@ -226,9 +226,10 @@
 
     private void ShowAsLastMessage(ChatMessageDto message)
     {
-        if (_activeChat is not null)
+        var chat = _chats.FirstOrDefault(chat => chat.Id == message.ChatId);
+        if (chat is not null)
         {
-            ShowAsLastMessage(_activeChat, message);
+            ShowAsLastMessage(chat, message);
         }
     }
 
