@@ -82,6 +82,7 @@ public class PublicPagesTests(JordnaerWebApplicationFactory factory)
 	[InlineData("/groups/findes-ikke")]
 	[InlineData("/posts/00000000-0000-0000-0000-000000000001")]
 	[InlineData("/findes-ikke")]
+	[InlineData("/invite/findes-ikke")]
 	public async Task MissingContent_Returns404_WithNotFoundPage(string path)
 	{
 		using var client = factory.CreateClient();
@@ -91,6 +92,42 @@ public class PublicPagesTests(JordnaerWebApplicationFactory factory)
 
 		response.StatusCode.Should().Be(HttpStatusCode.NotFound);
 		html.Should().Contain("Siden blev ikke fundet</h4>");
+	}
+
+	[Theory]
+	[InlineData(false)]
+	[InlineData(true)]
+	public async Task InvitePage_IsNotIndexed_AndLinksToSignup_OrToTheGroupWhenClosed(bool isRevoked)
+	{
+		var group = await AddGroupAsync();
+		var link = new GroupInviteLink
+		{
+			GroupId = group.Id,
+			Token = Guid.NewGuid().ToString("N"),
+			ExpiresAtUtc = DateTime.UtcNow.AddDays(1),
+			RevokedUtc = isRevoked ? DateTime.UtcNow : null
+		};
+		await using (var context = await factory.Services.GetRequiredService<IDbContextFactory<JordnaerDbContext>>().CreateDbContextAsync())
+		{
+			context.GroupInviteLinks.Add(link);
+			await context.SaveChangesAsync();
+		}
+
+		using var client = factory.CreateClient();
+		var response = await client.GetAsync($"/invite/{link.Token}");
+		var html = await response.Content.ReadAsStringAsync();
+
+		response.StatusCode.Should().Be(HttpStatusCode.OK);
+		html.Should().Contain("<meta name=\"robots\" content=\"noindex\"");
+		var signupLink = $"/Account/Register?returnUrl={Uri.EscapeDataString($"/invite/{link.Token}")}";
+		if (isRevoked)
+		{
+			html.Should().NotContain(signupLink).And.Contain($"href=\"{GroupPath(group)}\"").And.Contain("Invitationen virker ikke længere");
+		}
+		else
+		{
+			html.Should().Contain(signupLink);
+		}
 	}
 
 	[Fact]

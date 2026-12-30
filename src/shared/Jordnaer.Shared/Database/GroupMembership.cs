@@ -22,6 +22,12 @@ public class GroupMembership
 	public OwnershipLevel OwnershipLevel { get; set; } = OwnershipLevel.None;
 
 	/// <summary>
+	/// Whether an admin has removed or rejected the user, and not let them in or invited them since.
+	/// Kept when they ask to join again, so an invite link can't replace the approval.
+	/// </summary>
+	public bool RejectedByGroup { get; set; }
+
+	/// <summary>
 	/// Whether the user wants email notifications for new posts in this group.
 	/// Default is true.
 	/// </summary>

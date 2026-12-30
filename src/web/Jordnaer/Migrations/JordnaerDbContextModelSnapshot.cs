@@ -17,7 +17,7 @@ partial class JordnaerDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261227080247_RenameHjemmeskoleAndAddHjemmepasning";
+    public override string LastMigrationId => "20261229220227_AddGroupInviteLink";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -297,6 +297,48 @@ partial class JordnaerDbContextModelSnapshot : ModelSnapshot
                 b.ToTable("GroupCategories");
             });
 
+        modelBuilder.Entity("Jordnaer.Shared.GroupInviteLink", b =>
+            {
+                b.Property<Guid>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("uniqueidentifier");
+
+                b.Property<string>("CreatedByUserId")
+                    .HasMaxLength(450)
+                    .HasColumnType("nvarchar(450)");
+
+                b.Property<DateTime>("CreatedUtc")
+                    .HasColumnType("datetime2");
+
+                b.Property<DateTime>("ExpiresAtUtc")
+                    .HasColumnType("datetime2");
+
+                b.Property<Guid>("GroupId")
+                    .HasColumnType("uniqueidentifier");
+
+                b.Property<DateTime?>("RevokedUtc")
+                    .HasColumnType("datetime2");
+
+                b.Property<string>("Token")
+                    .IsRequired()
+                    .HasMaxLength(64)
+                    .HasColumnType("nvarchar(64)");
+
+                b.Property<int>("UseCount")
+                    .HasColumnType("int");
+
+                b.HasKey("Id");
+
+                b.HasIndex("CreatedByUserId");
+
+                b.HasIndex("GroupId");
+
+                b.HasIndex("Token")
+                    .IsUnique();
+
+                b.ToTable("GroupInviteLinks");
+            });
+
         modelBuilder.Entity("Jordnaer.Shared.GroupMembership", b =>
             {
                 b.Property<Guid>("GroupId")
@@ -326,6 +368,9 @@ partial class JordnaerDbContextModelSnapshot : ModelSnapshot
 
                 b.Property<int>("PermissionLevel")
                     .HasColumnType("int");
+
+                b.Property<bool>("RejectedByGroup")
+                    .HasColumnType("bit");
 
                 b.Property<bool>("UserInitiatedMembership")
                     .HasColumnType("bit");
@@ -966,6 +1011,24 @@ partial class JordnaerDbContextModelSnapshot : ModelSnapshot
                     .HasForeignKey("GroupId")
                     .OnDelete(DeleteBehavior.Cascade)
                     .IsRequired();
+            });
+
+        modelBuilder.Entity("Jordnaer.Shared.GroupInviteLink", b =>
+            {
+                b.HasOne("Jordnaer.Shared.UserProfile", "CreatedByUser")
+                    .WithMany()
+                    .HasForeignKey("CreatedByUserId")
+                    .OnDelete(DeleteBehavior.SetNull);
+
+                b.HasOne("Jordnaer.Shared.Group", "Group")
+                    .WithMany()
+                    .HasForeignKey("GroupId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
+
+                b.Navigation("CreatedByUser");
+
+                b.Navigation("Group");
             });
 
         modelBuilder.Entity("Jordnaer.Shared.GroupMembership", b =>

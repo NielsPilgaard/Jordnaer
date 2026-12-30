@@ -97,6 +97,7 @@
 				{
 					<MudMenuItem Icon="@Icons.Material.Filled.Edit" Href="@($"/groups/{_group.Id}/edit")">Redigér gruppen</MudMenuItem>
 					<MudMenuItem Icon="@Icons.Material.Filled.ManageAccounts" Href="@MembersUrl">Administrér medlemmer</MudMenuItem>
+					<MudMenuItem Icon="@Icons.Material.Filled.QrCode2" OnClick="OpenInviteLinkDialog">Del invitation</MudMenuItem>
 				}
 				<ShareMenuItems Title="@_group.Name" Text="@_group.ShortDescription" Path="@GroupUrl" />
 				@if (IsMember && !_isOwner)
@@ -422,6 +423,23 @@
 		{
 			_pendingRequestCount = await GroupService.GetPendingMembershipCountAsync(_group.Id);
 		}
+	}
+
+	private async Task OpenInviteLinkDialog()
+	{
+		if (_group is null)
+		{
+			return;
+		}
+
+		var parameters = new DialogParameters<InviteLinkDialog>
+		{
+			{ x => x.GroupId, _group.Id },
+			{ x => x.GroupName, _group.Name }
+		};
+
+		await DialogService.ShowAsync<InviteLinkDialog>("Del invitation", parameters,
+			new DialogOptions { MaxWidth = MaxWidth.Small, FullWidth = true, CloseButton = true });
 	}
 
 	private Task FocusPostForm() => _groupPostForm?.FocusAsync() ?? Task.CompletedTask;

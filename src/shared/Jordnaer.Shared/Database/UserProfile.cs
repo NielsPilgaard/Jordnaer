@@ -18,6 +18,7 @@ public class UserProfile
 	[MinLength(3, ErrorMessage = "Brugernavn skal være mindst 3 karakterer langt.")]
 	[RegularExpression("^[\\w@-_\\.^][^\\\\]+$",
 		ErrorMessage = "Brugernavn må kun bestå af bogstaver, tal, og udvalgte tegn.")]
+	[NotReservedUserName(ErrorMessage = "Det brugernavn kan ikke bruges. Vælg et andet.")]
 	public string? UserName { get; set; }
 
 	[MaxLength(100, ErrorMessage = "Fornavn må højest være 100 karakterer langt.")]

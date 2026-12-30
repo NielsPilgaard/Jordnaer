@@ -1,4 +1,5 @@
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Diagnostics;
 using Testcontainers.MsSql;
 using Xunit;
 
@@ -10,10 +11,11 @@ public class SqlServerContainer<TDbContext> : IAsyncLifetime where TDbContext : 
 		.WithName($"SqlServerTestcontainer-{Guid.NewGuid()}")
 		.Build();
 
-	public TDbContext CreateContext() => (TDbContext)Activator
+	public TDbContext CreateContext(params IInterceptor[] interceptors) => (TDbContext)Activator
 		.CreateInstance(typeof(TDbContext),
 						new DbContextOptionsBuilder<TDbContext>()
 							.UseSqlServer(_connectionString, options => options.UseNetTopologySuite())
+							.AddInterceptors(interceptors)
 							.Options)!;
 
 	private string _connectionString = null!;

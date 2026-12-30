@@ -20,7 +20,7 @@ Events (02) are deferred.
 | 09 | [Static pages in Astro](09-astro-static-pages.md) | Makes the first visit on a phone faster | 01 for the landing page design | Built, measure after deploy |
 | 01 | [Landing page and navigation](01-landing-page-and-navigation.md) | Show nearby groups right away | 09, steps 1-2 | Done |
 | 11 | [Søg, Grupper and Opslag](11-search-groups-and-posts.md) | The pages look dull and hide their results | 07, 08 | Built, in review |
-| 03 | [Group invite link and QR code](03-group-invite-link.md) | Lets organisers bring their own members | - | Planned |
+| 03 | [Group invite link and QR code](03-group-invite-link.md) | Lets organisers bring their own members | - | Built, in review |
 | 12 | [Chat](12-chat.md) | It only got the new colors, and hides the message field when you scroll | 07, 11 | Planned |
 | 13 | [Write to a group and ask to join](13-group-messages-and-requests.md) | Questions can land in a private chat, and requests carry no message | 12 | Planned |
 | 10 | [Bottom bar on phones](10-mobile-bottom-bar.md) | The main pages are hidden behind a menu on phones | 01, 09, 12 | Planned |

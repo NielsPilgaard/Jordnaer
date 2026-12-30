@@ -359,6 +359,7 @@ public class GroupService(
 		membership.OwnershipLevel = membershipDto.OwnershipLevel;
 		membership.PermissionLevel = membershipDto.PermissionLevel;
 		membership.MembershipStatus = membershipDto.MembershipStatus;
+		membership.RejectedByGroup = newStatus is MembershipStatus.Rejected;
 		membership.LastUpdatedUtc = DateTime.UtcNow;
 
 		context.GroupMemberships.Update(membership);
