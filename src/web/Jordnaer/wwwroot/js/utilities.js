@@ -1,19 +1,4 @@
 window.utilities = {
-    hideElement: function (selector) {
-        const element = document.querySelector(selector);
-
-        if (!element) return;
-
-        element.style.setProperty("display", "none", "important");
-    },
-    showElement: function (selector) {
-        const element = document.querySelector(selector);
-
-        if (!element) return;
-
-        element.style.removeProperty("display");
-    },
-
     focusElement: function (selector) {
         const element = document.querySelector(selector);
 

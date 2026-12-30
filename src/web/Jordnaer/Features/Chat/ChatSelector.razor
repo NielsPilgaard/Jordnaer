@@ -7,8 +7,13 @@
 	return;
 }
 
-<MudItem Class="chat-selector-window" xs="12" sm="12" md="3" lg="3" xl="3" xxl="3">
-	<UserAutoComplete SelectedUserChanged="StartNewChatCallback" />
+<section class="chat-list" aria-labelledby="chat-list-title">
+	@* FocusOnNavigate moves focus to an h1 when the address changes, and opening a chat changes it *@
+	<div id="chat-list-title" class="chat-list-title" role="heading" aria-level="1">Beskeder</div>
+
+	<div class="chat-search">
+		<UserAutoComplete @key="_searches" SelectedUserChanged="StartNewChatAsync" />
+	</div>
 
 	@if (Chats.Count is 0)
 	{
@@ -43,7 +48,7 @@
 			}
 		</ul>
 	}
-</MudItem>
+</section>
 
 @code {
 	[Parameter]
@@ -57,4 +62,13 @@
 
 	[Parameter]
 	public required EventCallback<IEnumerable<UserSlim>> StartNewChatCallback { get; set; }
+
+	// A new search box after each choice, so the name isn't still there when you come back to the list
+	private int _searches;
+
+	private async Task StartNewChatAsync(IEnumerable<UserSlim> users)
+	{
+		_searches++;
+		await StartNewChatCallback.InvokeAsync(users);
+	}
 }

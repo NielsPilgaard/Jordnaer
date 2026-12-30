@@ -1,0 +1,129 @@
+@* The open chat: who it's with, the messages and the message field. Give it a @key, so each chat gets its own. *@
+@implements IDisposable
+
+@inject CurrentUser CurrentUser
+@inject IChatService ChatService
+@inject IJSRuntime JsRuntime
+@inject ISnackbar Snackbar
+@inject ILogger<ChatConversation> Logger
+
+@{
+	var name = Chat.GetDisplayName(CurrentUser.Id!);
+	var profileUrl = Chat.GetProfileUrl(CurrentUser.Id!);
+}
+
+<section @ref="_element" class="chat-conversation" aria-label="@($"Samtale med {name}")">
+	<header class="chat-header">
+		<MudIconButton Icon="@Icons.Material.Filled.ArrowBack" Color="Color.Info" Class="chat-back"
+					   aria-label="Tilbage til dine samtaler" OnClick="OnBack" />
+		<InitialAvatar Name="@name" PictureUrl="@Chat.GetChatImage(CurrentUser.Id!)" Size="46" />
+		<h2 tabindex="-1">
+			@if (profileUrl is null)
+			{
+				@name
+			}
+			else
+			{
+				<a href="@profileUrl">@name</a>
+			}
+		</h2>
+	</header>
+
+	<div class="chat-log-area">
+		<div class="chat-log" role="log" aria-label="Beskeder" tabindex="0">
+			<ChatMessages Chat="Chat" IsLastMessageSent="IsLastMessageSent" />
+		</div>
+		@* chat.js shows and hides it *@
+		<button type="button" class="chat-new-messages" hidden>
+			Nye beskeder
+			<MudIcon Icon="@Icons.Material.Filled.ArrowDownward" Size="Size.Small" />
+		</button>
+	</div>
+
+	@* The field belongs to chat.js, so nothing typed is lost on a slow connection. The feedback button is hidden while
+	   .chat-input-field is on the page, see chat.css. *@
+	<div class="chat-write">
+		<label for="chat-message-input" class="visually-hidden">Skriv en besked</label>
+		<textarea id="chat-message-input" class="chat-input-field" rows="1" placeholder="Skriv en besked"></textarea>
+		<button type="button" class="chat-send" aria-label="Send besked">
+			<MudIcon Icon="@Icons.Material.Filled.Send" />
+		</button>
+	</div>
+</section>
+
+@code {
+	[Parameter, EditorRequired]
+	public required ChatDto Chat { get; set; }
+
+	/// <inheritdoc cref="ChatMessages.IsLastMessageSent"/>
+	[Parameter, EditorRequired]
+	public bool IsLastMessageSent { get; set; }
+
+	[Parameter]
+	public EventCallback<ChatMessageDto> OnMessageSending { get; set; }
+
+	[Parameter]
+	public EventCallback<ChatMessageDto> OnMessageSent { get; set; }
+
+	/// <summary>
+	/// Only on phones, where the chat covers the list.
+	/// </summary>
+	[Parameter]
+	public EventCallback OnBack { get; set; }
+
+	private ElementReference _element;
+	private DotNetObjectReference<ChatConversation>? _reference;
+
+	protected override async Task OnAfterRenderAsync(bool firstRender)
+	{
+		if (firstRender)
+		{
+			_reference = DotNetObjectReference.Create(this);
+			await JsRuntime.InvokeVoidAsyncWithErrorHandling("chat.open", _element, _reference);
+		}
+	}
+
+	[JSInvokable]
+	public async Task SendAsync(string text)
+	{
+		if (string.IsNullOrWhiteSpace(text))
+		{
+			return;
+		}
+
+		var message = new ChatMessageDto
+		{
+			ChatId = Chat.Id,
+			Id = NewId.NextGuid(),
+			SentUtc = DateTime.UtcNow,
+			SenderId = CurrentUser.Id!,
+			Text = text
+		};
+
+		Chat.Messages.Add(message);
+		await OnMessageSending.InvokeAsync(message);
+
+		var isSent = false;
+		try
+		{
+			isSent = Chat.Messages.Count is 1 // If we have 1 message, we just started the chat
+				? (await ChatService.StartChatAsync(Chat.ToStartChatCommand(CurrentUser.Id!))).IsT0
+				: (await ChatService.SendMessageAsync(message)).IsT0;
+		}
+		catch (Exception exception)
+		{
+			Logger.LogError(exception, "Failed to send a message in chat {ChatId}", Chat.Id);
+		}
+
+		if (isSent)
+		{
+			await OnMessageSent.InvokeAsync(message);
+		}
+		else
+		{
+			Snackbar.Add("Beskeden blev ikke sendt. Prøv igen om lidt.", Severity.Error);
+		}
+	}
+
+	public void Dispose() => _reference?.Dispose();
+}

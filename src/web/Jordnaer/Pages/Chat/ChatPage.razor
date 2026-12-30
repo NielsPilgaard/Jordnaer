@@ -5,8 +5,6 @@
 
 @inject IChatService ChatService
 @inject IChatMessageCache ChatMessageCache
-@inject IProfileCache ProfileCache
-@inject IBrowserViewportService BrowserViewportService
 @inject ChatSignalRClient ChatSignalRClient
 @inject CurrentUser CurrentUser
 @inject NavigationManager Navigation
@@ -20,73 +18,26 @@
 
 <MetadataComponent Title="Chat" Description="Her kan du skrive med andre" />
 
-<MudLoading Loading="@(_isLoading || _isLayoutKnown is false)" Darken Overlap>
-    <MudContainer MaxWidth="MaxWidth.Large" Class="my-6">
+<MudLoading Loading="@_isLoading" Darken Overlap>
+    <div class="@($"chat-page {(_activeChat is null ? "" : "is-open")}")">
+        <ChatSelector ActiveChat="_activeChat" Chats="_chats" SelectChatCallback="SelectChat"
+            StartNewChatCallback="StartNewChat" />
 
-        @if (_isMobile)
+        @if (_activeChat is null)
         {
-            <MudGrid Style="height: 90svh" Spacing="0">
-
-                @if ((_activeChat is null && _isMobile) || _isMobile is false)
-                {
-                    <ChatSelector ActiveChat="_activeChat" Chats="_chats" SelectChatCallback="SelectChat"
-                        StartNewChatCallback="StartNewChat" />
-                }
-
-                @if (_isMobile is false)
-                {
-                    <MudItem md="1" lg="1" xl="1" xxl="1" Class="py-0 pl-3">
-                        <MudDivider Vertical Style="height: 95%; width: 1.5px" Class="mt-3" FlexItem />
-                    </MudItem>
-                }
-
-                <ChatMessageList @bind-ActiveChat="_activeChat" IsMobile="_isMobile" OnMessageSending="OnMessageSending" OnMessageSent="OnMessageSent"
-                    IsLastMessageSent="IsLastMessageSent" />
-            </MudGrid>
+            <div class="chat-conversation chat-none-open">
+                <img src="/images/bier.png" alt="" width="110" />
+                <h2>Vælg en samtale</h2>
+                <p>Eller søg efter en, du vil skrive til.</p>
+            </div>
         }
         else
         {
-            <MudText Typo="Typo.h3" Class="mb-6 text-center font-cherry-bomb-one"
-                Style="@($"color: {JordnaerPalette.Accent};")">
-                Beskeder
-            </MudText>
-            <MudPaper Elevation="3" Style="border-radius: 16px; overflow: hidden;">
-                <MudGrid Style="height: 70svh" Spacing="0">
-
-                    @if ((_activeChat is null && _isMobile) || _isMobile is false)
-                    {
-                        <ChatSelector ActiveChat="_activeChat" Chats="_chats" SelectChatCallback="SelectChat"
-                            StartNewChatCallback="StartNewChat" />
-                    }
-
-                    @if (_isMobile is false)
-                    {
-                        <MudItem md="1" lg="1" xl="1" xxl="1" Class="py-0 pl-3">
-                            <MudDivider Vertical Style="height: 95%; width: 1.5px" Class="mt-3" FlexItem />
-                        </MudItem>
-                    }
-
-                    <ChatMessageList @bind-ActiveChat="_activeChat" IsMobile="_isMobile" OnMessageSending="OnMessageSending" OnMessageSent="OnMessageSent"
-                        IsLastMessageSent="IsLastMessageSent" />
-                </MudGrid>
-            </MudPaper>
+            <ChatConversation @key="_activeChat.Id" Chat="_activeChat" IsLastMessageSent="IsLastMessageSent"
+                OnMessageSending="OnMessageSending" OnMessageSent="OnMessageSent" OnBack="BackToList" />
         }
-    </MudContainer>
+    </div>
 </MudLoading>
-
-<style>
-    /* Remove container constraints for full-width landing page */
-    #main-content {
-        padding: 0 !important;
-        margin: 0 !important;
-    }
-
-    #main-container {
-        padding: 0 !important;
-        margin: 0 !important;
-        max-width: none !important;
-    }
-</style>
 
 @code {
     [Parameter]
@@ -97,10 +48,11 @@
     private string _currentUserId = string.Empty;
 
     private bool _isLoading = true;
-    private bool _isMobile = true;
-    // Switching layout recreates the search box, so the page stays covered until we know which layout to show
-    private bool _isLayoutKnown;
-    private readonly Guid _breakpointObserverId = Guid.NewGuid();
+
+    private Guid? _previousChatId;
+    // The last chat someone asked for. Loading another one may take longer, and it must not replace this one.
+    private Guid? _requestedChatId;
+    private bool _wasOpenedFromList;
 
     // Your own messages that the server hasn't stored yet
     private readonly HashSet<Guid> _unsentMessageIds = [];
@@ -108,30 +60,6 @@
     private bool IsLastMessageSent => _activeChat?.Messages.LastOrDefault() is { } lastMessage
         && lastMessage.SenderId == _currentUserId
         && _unsentMessageIds.Contains(lastMessage.Id) is false;
-
-    protected override async Task OnAfterRenderAsync(bool firstRender)
-    {
-        if (firstRender is false)
-        {
-            return;
-        }
-
-        await JsRuntime.HideElement(".footer");
-
-        await BrowserViewportService.SubscribeAsync(
-        observerId: _breakpointObserverId,
-        lambda: async args =>
-        {
-            var isMobile = args.Breakpoint <= Breakpoint.Sm;
-            if (isMobile != _isMobile || _isLayoutKnown is false)
-            {
-                _isMobile = isMobile;
-                _isLayoutKnown = true;
-                await InvokeAsync(StateHasChanged);
-            }
-        },
-        fireImmediately: true);
-    }
 
     protected override async Task OnInitializedAsync()
     {
@@ -162,6 +90,27 @@
         }
 
         _isLoading = false;
+    }
+
+    // The browser's back and forward buttons only change the address
+    protected override async Task OnParametersSetAsync()
+    {
+        var isNewAddress = ChatId != _previousChatId;
+        _previousChatId = ChatId;
+
+        if (_isLoading || isNewAddress is false || ChatId == _activeChat?.Id)
+        {
+            return;
+        }
+
+        if (_chats.FirstOrDefault(chat => chat.Id == ChatId) is { } chat)
+        {
+            await SelectChat(chat);
+        }
+        else
+        {
+            CloseChat();
+        }
     }
 
     private async Task StartSignalR()
@@ -251,36 +200,59 @@
 
     private void SortChats() => _chats = _chats.OrderByDescending(chat => chat.LastActivityUtc).ToList();
 
-    public async Task LoadMessages()
-    {
-        if (_activeChat is null)
-        {
-            return;
-        }
-
-        _activeChat.Messages = await ChatMessageCache.GetChatMessagesAsync(_currentUserId, _activeChat.Id);
-
-        // Loaded messages are stored, even if the server's confirmation never arrived
-        _unsentMessageIds.ExceptWith(_activeChat.Messages.Select(message => message.Id));
-    }
-
     private async Task SelectChat(ChatDto chat)
     {
         Debug.Assert(chat is not null);
 
-        _activeChat = chat;
+        _requestedChatId = chat.Id;
 
-        await LoadMessages();
+        // Loaded before the chat is shown, or screen readers would announce every message as new
+        var messages = await ChatMessageCache.GetChatMessagesAsync(_currentUserId, chat.Id);
+
+        // Loaded messages are stored, even if the server's confirmation never arrived
+        _unsentMessageIds.ExceptWith(messages.Select(message => message.Id));
+
+        // The database may not have the very latest messages yet
+        chat.Messages = [.. messages.UnionBy(chat.Messages, message => message.Id).OrderBy(message => message.SentUtc)];
+
+        if (_requestedChatId != chat.Id)
+        {
+            return;
+        }
+
+        _activeChat = chat;
 
         if (chat.HasUnreadMessages)
         {
-            await ChatService.MarkMessagesAsReadAsync(_currentUserId, _activeChat.Id);
             chat.UnreadMessageCount = 0;
+            await ChatService.MarkMessagesAsReadAsync(_currentUserId, chat.Id);
         }
 
-        if (_activeChat is not null && Navigation.Uri.EndsWith($"/chat/{_activeChat.Id}") is false)
+        if (_activeChat == chat && Navigation.Uri.EndsWith($"/chat/{chat.Id}") is false)
         {
-            Navigation.NavigateTo($"/chat/{_activeChat.Id}");
+            _wasOpenedFromList = ChatId is null;
+            Navigation.NavigateTo($"/chat/{chat.Id}");
+        }
+    }
+
+    private void CloseChat()
+    {
+        _requestedChatId = null;
+        _activeChat = null;
+    }
+
+    private async Task BackToList()
+    {
+        CloseChat();
+
+        if (_wasOpenedFromList)
+        {
+            await JsRuntime.GoBackAsync();
+        }
+        else
+        {
+            // Opened by a link, so going back would leave the chat
+            Navigation.NavigateTo("/chat", replace: true);
         }
     }
 
@@ -322,10 +294,5 @@
         await SelectChat(newChat);
     }
 
-    public async ValueTask DisposeAsync()
-    {
-        await BrowserViewportService.UnsubscribeAsync(_breakpointObserverId);
-        await ChatSignalRClient.StopAsync();
-        await JsRuntime.ShowElement(".footer");
-    }
+    public async ValueTask DisposeAsync() => await ChatSignalRClient.StopAsync();
 }

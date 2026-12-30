@@ -19,9 +19,8 @@ public class ChatPage
 
 	// Locators
 	private ILocator SearchTextbox => _page.GetByRole(AriaRole.Textbox, new PageGetByRoleOptions { Name = "Start samtale med..." });
-	private ILocator MessageInput => _page.Locator("#chat-message-input");
-	// The send button is an adornment icon button on the text field - we target it by the parent container
-	private ILocator SendButton => _page.Locator("#chat-message-input").Locator("..").GetByRole(AriaRole.Button).Last;
+	private ILocator MessageInput => _page.GetByRole(AriaRole.Textbox, new PageGetByRoleOptions { Name = "Skriv en besked" });
+	private ILocator SendButton => _page.GetByRole(AriaRole.Button, new PageGetByRoleOptions { Name = "Send besked", Exact = true });
 
 	// Actions
 	public async Task NavigateAsync(string baseUrl, string path = PageUrl)
@@ -57,6 +56,15 @@ public class ChatPage
 			State = WaitForSelectorState.Visible,
 			Timeout = 15_000
 		});
+	}
+
+	/// <summary>
+	/// Goes straight to a chat, which covers the search box on phones.
+	/// </summary>
+	public async Task OpenChatAsync(string baseUrl, Guid chatId)
+	{
+		await _page.GotoAsync($"{baseUrl}{PageUrl}/{chatId}");
+		await MessageInput.WaitForAsync();
 	}
 
 	public async Task SearchForUserAsync(string userName)
@@ -99,11 +107,23 @@ public class ChatPage
 			 .Filter(new LocatorFilterOptions { HasText = lastMessage });
 
 	/// <summary>
+	/// The part that scrolls.
+	/// </summary>
+	public ILocator Messages => _page.GetByRole(AriaRole.Log);
+
+	public ILocator NewMessagesButton => _page.GetByRole(AriaRole.Button, new PageGetByRoleOptions { Name = "Nye beskeder" });
+
+	/// <summary>
+	/// Only on phones.
+	/// </summary>
+	public ILocator BackButton => _page.GetByRole(AriaRole.Button, new PageGetByRoleOptions { Name = "Tilbage til dine samtaler" });
+
+	/// <summary>
 	/// The name of the person you're writing with, above the messages.
 	/// </summary>
-	public ILocator GetHeaderLink(string name) =>
-		_page.GetByRole(AriaRole.Heading, new PageGetByRoleOptions { Name = name })
-			 .GetByRole(AriaRole.Link);
+	public ILocator GetHeader(string name) => _page.GetByRole(AriaRole.Heading, new PageGetByRoleOptions { Name = name });
+
+	public ILocator GetHeaderLink(string name) => GetHeader(name).GetByRole(AriaRole.Link);
 
 	/// <summary>
 	/// Shown when the server has stored the last message.

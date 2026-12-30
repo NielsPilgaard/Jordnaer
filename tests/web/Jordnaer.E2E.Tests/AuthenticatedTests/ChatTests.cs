@@ -6,6 +6,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Playwright;
 using Microsoft.Playwright.NUnit;
 using NUnit.Framework;
+using System.Text.RegularExpressions;
 
 namespace Jordnaer.E2E.Tests.AuthenticatedTests;
 
@@ -128,6 +129,149 @@ public class ChatTests : PlaywrightTest
 		await otherPage.CloseAsync();
 	}
 
+	[TestCase(320, 568)]
+	[TestCase(390, 844)]
+	[TestCase(1280, 800)]
+	public async Task Reading_Older_Messages_Is_Not_Interrupted_By_New_Ones(int width, int height)
+	{
+		var first = $"Først {Guid.NewGuid():N}";
+		var chatId = await AddChatAsync($"Sidst {Guid.NewGuid():N}", DateTime.UtcNow.AddMinutes(-1), first, olderMessages: 30);
+
+		var page = await SetUpFixture.Context.NewPageAsync();
+		await page.SetViewportSizeAsync(width, height);
+		var chatPage = page.CreateChatPage();
+		await chatPage.OpenChatAsync(SetUpFixture.BaseUrl, chatId);
+		await Expect(chatPage.GetMessage(first)).Not.ToBeInViewportAsync();
+
+		await chatPage.GetMessage(first).ScrollIntoViewIfNeededAsync();
+		await Expect(chatPage.GetMessage(first)).ToBeInViewportAsync();
+		await Expect(chatPage.GetHeader("Person")).ToBeInViewportAsync(new() { Ratio = 1 });
+		await Expect(chatPage.GetMessageInput()).ToBeInViewportAsync(new() { Ratio = 1 });
+		await Expect(chatPage.NewMessagesButton).ToBeHiddenAsync();
+		var position = await chatPage.Messages.EvaluateAsync<double>("log => log.scrollTop");
+
+		var otherPage = await SetUpFixture.ContextB.NewPageAsync();
+		var otherChatPage = otherPage.CreateChatPage();
+		await otherChatPage.OpenChatAsync(SetUpFixture.BaseUrl, chatId);
+		var received = $"Modtaget {Guid.NewGuid():N}";
+		await otherChatPage.SendMessageAsync(received);
+
+		await Expect(chatPage.NewMessagesButton).ToBeVisibleAsync(new() { Timeout = 15_000 });
+		await Expect(chatPage.GetMessage(received)).Not.ToBeInViewportAsync();
+		Assert.That(await chatPage.Messages.EvaluateAsync<double>("log => log.scrollTop"), Is.EqualTo(position));
+
+		await chatPage.NewMessagesButton.ClickAsync();
+		await Expect(chatPage.GetMessage(received)).ToBeInViewportAsync(new() { Ratio = 1 });
+		await Expect(chatPage.NewMessagesButton).ToBeHiddenAsync();
+
+		// At the bottom, the next one is followed
+		var followed = $"Fulgt {Guid.NewGuid():N}";
+		await otherChatPage.SendMessageAsync(followed);
+		await Expect(chatPage.GetMessage(followed)).ToBeInViewportAsync(new() { Ratio = 1, Timeout = 15_000 });
+
+		// Sending also goes to the bottom
+		await chatPage.GetMessage(first).ScrollIntoViewIfNeededAsync();
+		var sent = $"Sendt {Guid.NewGuid():N}";
+		await chatPage.SendMessageAsync(sent);
+		await Expect(chatPage.GetMessage(sent)).ToBeInViewportAsync(new() { Ratio = 1 });
+
+		await page.CloseAsync();
+		await otherPage.CloseAsync();
+	}
+
+	[Test]
+	public async Task Message_Field_Works_With_The_Keyboard()
+	{
+		var message = $"Hej {Guid.NewGuid():N}";
+		var chatId = await AddChatAsync(message, DateTime.UtcNow);
+		var page = await SetUpFixture.Context.NewPageAsync();
+		var chatPage = page.CreateChatPage();
+		await chatPage.NavigateAsync(SetUpFixture.BaseUrl);
+
+		await chatPage.GetThread(message).PressAsync("Enter");
+		await Expect(page).ToHaveURLAsync(new Regex($"/chat/{chatId}$"));
+		await Expect(chatPage.GetMessageInput()).ToBeFocusedAsync();
+
+		var oneLine = (await chatPage.GetMessageInput().BoundingBoxAsync())!.Height;
+		await page.Keyboard.TypeAsync("Første linje");
+		await page.Keyboard.PressAsync("Shift+Enter");
+		await page.Keyboard.TypeAsync("Anden linje");
+		await Expect(chatPage.GetMessageInput()).ToHaveValueAsync("Første linje\nAnden linje");
+		var twoLines = (await chatPage.GetMessageInput().BoundingBoxAsync())!.Height;
+		Assert.That(twoLines, Is.GreaterThan(oneLine));
+
+		await page.Keyboard.PressAsync("Enter");
+		await Expect(chatPage.GetMessage("Første linje")).ToHaveTextAsync("Første linje\nAnden linje");
+		await Expect(chatPage.GetMessageInput()).ToBeEmptyAsync();
+		await Expect(chatPage.GetMessageInput()).ToBeFocusedAsync();
+		Assert.That((await chatPage.GetMessageInput().BoundingBoxAsync())!.Height, Is.EqualTo(oneLine));
+
+		await page.CloseAsync();
+	}
+
+	[Test]
+	public async Task Phones_Show_Either_The_List_Or_A_Chat()
+	{
+		var message = $"Hej {Guid.NewGuid():N}";
+		var chatId = await AddChatAsync(message, DateTime.UtcNow);
+		var page = await SetUpFixture.Context.NewPageAsync();
+		await page.SetViewportSizeAsync(390, 844);
+		var chatPage = page.CreateChatPage();
+
+		// Opened by a link: back leads to the list
+		await chatPage.OpenChatAsync(SetUpFixture.BaseUrl, chatId);
+		await Expect(chatPage.GetThread(message)).ToBeHiddenAsync();
+		await chatPage.BackButton.ClickAsync();
+		await Expect(chatPage.GetThread(message)).ToBeVisibleAsync();
+		await Expect(chatPage.GetMessageInput()).ToBeHiddenAsync();
+		await Expect(page).ToHaveURLAsync(new Regex("/chat$"));
+
+		// The phone's own back button does the same
+		await chatPage.GetThread(message).ClickAsync();
+		await Expect(chatPage.GetMessageInput()).ToBeVisibleAsync();
+		await Expect(page).ToHaveURLAsync(new Regex($"/chat/{chatId}$"));
+		await page.GoBackAsync();
+		await Expect(chatPage.GetThread(message)).ToBeVisibleAsync();
+		await page.GoForwardAsync();
+		await Expect(chatPage.GetMessage(message)).ToBeVisibleAsync();
+
+		await page.CloseAsync();
+	}
+
+	[Test]
+	public async Task Keyboard_On_A_Phone_Does_Not_Cover_The_Message_Field()
+	{
+		var message = $"Hej {Guid.NewGuid():N}";
+		var chatId = await AddChatAsync(message, DateTime.UtcNow, olderMessages: 30);
+		var page = await SetUpFixture.Context.NewPageAsync();
+		await page.SetViewportSizeAsync(390, 844);
+		var chatPage = page.CreateChatPage();
+		await chatPage.OpenChatAsync(SetUpFixture.BaseUrl, chatId);
+		await Expect(chatPage.GetMessage(message)).ToBeInViewportAsync(new() { Ratio = 1 });
+
+		// Playwright has no keyboard on the screen, so report what an iPhone does: the page is moved up and less is visible
+		await page.EvaluateAsync("""
+			() => {
+				Object.defineProperty(visualViewport, 'offsetTop', { value: 60 });
+				Object.defineProperty(visualViewport, 'height', { value: 440 });
+				visualViewport.dispatchEvent(new Event('resize'));
+			}
+			""");
+
+		await Expect(chatPage.GetHeader("Person")).ToBeInViewportAsync(new() { Ratio = 1 });
+		var header = (await chatPage.GetHeader("Person").BoundingBoxAsync())!;
+		var field = (await chatPage.GetMessageInput().BoundingBoxAsync())!;
+		var newest = (await chatPage.GetMessage(message).BoundingBoxAsync())!;
+		Assert.Multiple(() =>
+		{
+			Assert.That(header.Y, Is.GreaterThanOrEqualTo(60));
+			Assert.That(field.Y + field.Height, Is.LessThanOrEqualTo(500));
+			Assert.That(newest.Y + newest.Height, Is.LessThanOrEqualTo(field.Y));
+		});
+
+		await page.CloseAsync();
+	}
+
 	[Test]
 	public async Task Chat_Should_Hide_Footers()
 	{
@@ -150,10 +294,10 @@ public class ChatTests : PlaywrightTest
 	}
 
 	/// <summary>
-	/// Adds a chat between user A, user B and a third person, where user B has written one message.
+	/// Adds a chat between user A, user B and a third person, where user B has written the last message.
 	/// Other tests write in the chats that only have user A and user B, so they never touch this one.
 	/// </summary>
-	private static async Task<Guid> AddChatAsync(string message, DateTime sentUtc)
+	private static async Task<Guid> AddChatAsync(string message, DateTime sentUtc, string firstMessage = "Første besked", int olderMessages = 0)
 	{
 		await using var context = await SetUpFixture.Services
 			.GetRequiredService<IDbContextFactory<JordnaerDbContext>>().CreateDbContextAsync();
@@ -169,7 +313,17 @@ public class ChatTests : PlaywrightTest
 			Id = chatId,
 			StartedUtc = sentUtc,
 			LastMessageSentUtc = sentUtc,
-			Messages = [new ChatMessage { Id = Guid.NewGuid(), SenderId = userB.Id, Text = message, SentUtc = sentUtc }]
+			Messages =
+			[
+				.. Enumerable.Range(0, olderMessages).Select(number => new ChatMessage
+				{
+					Id = Guid.NewGuid(),
+					SenderId = number % 2 is 0 ? userA.Id : userB.Id,
+					Text = number is 0 ? firstMessage : $"Besked {number}",
+					SentUtc = sentUtc.AddHours(number - olderMessages)
+				}),
+				new ChatMessage { Id = Guid.NewGuid(), SenderId = userB.Id, Text = message, SentUtc = sentUtc }
+			]
 		});
 		context.UserChats.AddRange(
 			new UserChat { ChatId = chatId, UserProfileId = userA.Id },

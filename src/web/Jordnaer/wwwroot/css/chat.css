@@ -1,3 +1,71 @@
+/* The chat fills the window, so only the list and the messages scroll. Its height is only set here and, for an open chat on
+   a phone, at the end of this file. Anything else in the layout, such as the cookie banner, takes its own room. */
+.mud-layout:has(.chat-page) {
+    height: 100vh;
+    height: 100dvh;
+    min-height: 0;
+}
+
+.mud-layout:has(.chat-page) > .mud-main-content {
+    min-height: 0;
+    margin-bottom: 0 !important;
+    padding-top: 0;
+}
+
+.mud-layout:has(.chat-page) #main-container {
+    height: 100%;
+}
+
+/* The chat takes the room that is left */
+.mud-layout:has(.chat-page) > .footer,
+.mud-layout:has(.chat-page) > .flex-grow-1 {
+    display: none !important;
+}
+
+.chat-page {
+    display: flex;
+    height: 100%;
+}
+
+.chat-list,
+.chat-conversation {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    min-width: 0;
+    min-height: 0;
+}
+
+.chat-list-title {
+    color: var(--color-moede-red);
+    font-family: var(--font-heading);
+    font-size: 2.125rem;
+    line-height: 1.2;
+    letter-spacing: 0.03em;
+}
+
+.chat-list .empty-result {
+    margin-top: 12px;
+}
+
+.chat-none-open {
+    align-items: center;
+    justify-content: center;
+    gap: 12px;
+    padding: 24px;
+    text-align: center;
+}
+
+.chat-none-open h2 {
+    margin: 0;
+    font-family: var(--font-body-bold);
+    font-size: 1.25rem;
+}
+
+.chat-none-open p {
+    margin: 0;
+}
+
 .mud-list-item .mud-list-item-text {
     width: 100%;
 }
@@ -15,22 +83,13 @@
     margin-left: -16px;
 }
 
-.chat-message-window,
-.chat-selector-window {
-    overflow: auto;
-    height: 100%;
-}
-
 .chat-header {
-    position: sticky;
-    top: 0;
-    z-index: 1;
     display: flex;
+    flex: none;
     align-items: center;
     gap: 12px;
     padding: 10px 16px;
     border-bottom: 1px solid var(--mud-palette-divider);
-    background-color: white;
 }
 
 .chat-header h2 {
@@ -45,6 +104,10 @@
     white-space: nowrap;
 }
 
+.chat-header h2:focus {
+    outline: none;
+}
+
 .chat-header a,
 a.chat-sender {
     color: inherit;
@@ -56,8 +119,97 @@ a.chat-sender:hover {
     text-decoration: underline;
 }
 
+.chat-log-area {
+    position: relative;
+    display: flex;
+    flex: 1;
+    min-height: 0;
+}
+
 .chat-log {
+    flex: 1;
+    min-width: 0;
     padding: 16px;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+}
+
+.chat-log:focus-visible {
+    outline: 2px solid var(--color-moede);
+    outline-offset: -2px;
+}
+
+.chat-new-messages {
+    position: absolute;
+    bottom: 12px;
+    left: 50%;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    min-height: 44px;
+    padding: 0 18px;
+    border: 0;
+    border-radius: 22px;
+    background-color: var(--color-moede);
+    box-shadow: 0 6px 18px rgb(34 56 79 / 0.28);
+    color: white;
+    font-family: var(--font-body-bold);
+    transform: translateX(-50%);
+}
+
+.chat-write {
+    display: flex;
+    flex: none;
+    align-items: flex-end;
+    gap: 10px;
+    padding: 10px 16px 14px;
+    border-top: 1px solid var(--mud-palette-divider);
+}
+
+/* chat.js makes it as high as the text, up to max-height: five lines */
+.chat-input-field {
+    flex: 1;
+    min-width: 0;
+    min-height: 48px;
+    max-height: 148px;
+    padding: 11px 18px;
+    border: 1px solid #7B8A99;
+    border-radius: 24px;
+    background-color: white;
+    color: var(--color-moede);
+    font-family: var(--font-body-medium);
+    font-size: 1.0625rem;
+    line-height: 1.45;
+    resize: none;
+}
+
+.chat-input-field:focus-visible {
+    outline: 2px solid var(--color-moede);
+    outline-offset: -1px;
+}
+
+.chat-input-field::placeholder {
+    color: var(--mud-palette-text-secondary);
+    opacity: 1;
+}
+
+.chat-send {
+    display: grid;
+    flex: none;
+    place-items: center;
+    width: 48px;
+    height: 48px;
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+    background-color: var(--color-ro);
+    color: white;
+}
+
+.chat-send:focus-visible,
+.chat-new-messages:focus-visible {
+    outline: 2px solid var(--color-moede);
+    outline-offset: 2px;
 }
 
 .chat-day {
@@ -116,44 +268,17 @@ a.chat-sender:hover {
     font-size: 0.8125rem;
 }
 
-.chat-message-list .mud-input-control {
-    flex: none;
-    /* or flex: none; depending on what you want */
-}
-
-.chat-message-list {
-    display: flex;
-    flex-direction: column;
-    min-height: 100%;
-}
-
-#chat-message-input {
-    max-height: 300px;
-    padding: 8px;
-    font-size: 1.25rem;
-}
-
-/* Green-ish tint for focus instead of purple */
-.chat-input-field .mud-input-control-input-container:after {
-    border-color: var(--color-ro) !important;
-}
-
-.chat-input-field .mud-input:focus {
-    border-color: var(--color-ro) !important;
-}
-
-.chat-input-field.mud-input-focused .mud-input-control-input-container:after {
-    border-color: var(--color-ro) !important;
-}
-
 .mud-icon-button-edge-end {
     margin-right: 0;
     margin-inline-end: 0;
 }
 
 .chat-threads {
-    margin: 0;
-    padding: 4px;
+    flex: 1;
+    min-height: 0;
+    margin: 8px -12px 0;
+    padding: 4px 4px 16px;
+    overflow-y: auto;
     list-style: none;
 }
 
@@ -230,8 +355,9 @@ a.chat-sender:hover {
 }
 
 /* User search input improvements */
-.chat-user-search {
-    margin: 8px;
+.chat-search {
+    flex: none;
+    margin-top: 10px;
 }
 
 .chat-user-search .mud-input-control-input-container:after {
@@ -249,4 +375,64 @@ a.chat-sender:hover {
 /* Hide the Kupro feedback button in open chats: it covers the send button, and its screenshots would show private messages */
 body:has(.chat-input-field) [data-kupro-feedback] {
     display: none;
+}
+
+/* Phones show either the list or a chat, which fills the whole screen */
+@media (max-width: 959.98px) {
+    .chat-none-open,
+    .chat-page.is-open .chat-list,
+    .mud-layout:has(.chat-page.is-open) > .topbar {
+        display: none;
+    }
+
+    /* chat.js sets the variables to what the keyboard leaves visible */
+    .mud-layout:has(.chat-page.is-open) {
+        position: fixed;
+        top: var(--chat-visible-top, 0);
+        height: var(--chat-visible-height, 100dvh);
+    }
+
+    .mud-layout:has(.chat-page.is-open) #main-container {
+        padding: 0;
+    }
+
+    .chat-header {
+        padding-left: 4px;
+    }
+}
+
+@media (min-width: 960px) {
+    .chat-page {
+        display: grid;
+        grid-template-columns: minmax(260px, 340px) minmax(0, 1fr);
+        grid-template-rows: minmax(0, 1fr);
+        gap: 28px;
+        padding: 12px 0 24px;
+    }
+
+    .chat-list-title {
+        font-size: 2.5rem;
+    }
+
+    .chat-conversation {
+        overflow: hidden;
+        border: 1px solid var(--mud-palette-divider);
+        border-radius: 26px;
+    }
+
+    .chat-back.mud-button-root {
+        display: none;
+    }
+
+    .chat-header {
+        padding: 14px 24px;
+    }
+
+    .chat-log {
+        padding: 20px 24px;
+    }
+
+    .chat-write {
+        padding: 14px 24px 18px;
+    }
 }
