@@ -1,0 +1,53 @@
+@* The messages in a chat, grouped by day and person *@
+@inject CurrentUser CurrentUser
+
+@foreach (var run in ChatMessageRun.Create(Chat.Messages))
+{
+	var isOwn = run.SenderId == CurrentUser.Id;
+	var sender = Chat.Recipients.FirstOrDefault(recipient => recipient.Id == run.SenderId);
+	var lastMessage = run.Messages[^1];
+
+	@if (run.StartsDay)
+	{
+		<p @key="@($"day-{run.Messages[0].Id}")" class="chat-day">@run.StartedUtc.DisplayDay(DateTime.UtcNow)</p>
+	}
+
+	<div @key="run.Messages[0].Id" class="@($"chat-run {(isOwn ? "is-own" : "")}")">
+		@if (!isOwn)
+		{
+			<InitialAvatar Name="@sender?.DisplayName" PictureUrl="@sender?.ProfilePictureUrl" Size="38" />
+		}
+		<div class="chat-run-messages">
+			@if (isOwn)
+			{
+				<span class="visually-hidden">Dig</span>
+			}
+			else
+			{
+				<span class="@(Chat.HasSeveralPeople() ? "chat-sender" : "visually-hidden")">@(sender?.DisplayName ?? "Tidligere bruger")</span>
+			}
+			@foreach (var message in run.Messages)
+			{
+				<p @key="message.Id" class="bubble bubble-text" data-message-id="@message.Id">@message.Text</p>
+			}
+			<span class="chat-time">
+				<time datetime="@lastMessage.SentUtc.ToString("s")Z">@lastMessage.SentUtc.DisplayTime()</time>
+				@if (IsLastMessageSent && lastMessage == Chat.Messages[^1])
+				{
+					<span title="Din besked er blevet sendt">@(" · Sendt")</span>
+				}
+			</span>
+		</div>
+	</div>
+}
+
+@code {
+	[Parameter, EditorRequired]
+	public required ChatDto Chat { get; set; }
+
+	/// <summary>
+	/// Whether the last message is your own, and the server has stored it.
+	/// </summary>
+	[Parameter, EditorRequired]
+	public bool IsLastMessageSent { get; set; }
+}

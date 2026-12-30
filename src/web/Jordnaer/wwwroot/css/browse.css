@@ -696,8 +696,6 @@ a.browse-card:focus-visible {
     position: relative;
     grid-column: 1 / -1;
     padding: 18px 20px 8px;
-    border-radius: 26px;
-    background-color: var(--tint);
 }
 
 .post-bubble::before {
@@ -713,8 +711,6 @@ a.browse-card:focus-visible {
 .post-text {
     font-size: 1.125rem;
     line-height: 1.55;
-    white-space: pre-line;
-    overflow-wrap: anywhere;
 }
 
 .post-bubble .category-tags {

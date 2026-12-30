@@ -1,5 +1,5 @@
 /* Open Sans Light is too thin to read at chip size */
-.mud-chip:not(.chat-chip) {
+.mud-chip {
     font-family: var(--font-body-medium);
     font-weight: 500;
 }
@@ -226,6 +226,17 @@ body, p {
     height: 100%;
     object-fit: cover;
     background-color: white;
+}
+
+/* Speech bubble, for posts and chat messages. Set --tint to the color. */
+.bubble {
+    border-radius: 26px;
+    background-color: var(--tint);
+}
+
+.bubble-text {
+    white-space: pre-line;
+    overflow-wrap: anywhere;
 }
 
 /* ========================================

@@ -87,7 +87,7 @@ public class ChatPage
 
 	public ILocator GetMessage(string messageText)
 	{
-		return _page.GetByRole(AriaRole.Heading, new PageGetByRoleOptions { Name = messageText }).First;
+		return _page.GetByRole(AriaRole.Log).GetByText(messageText);
 	}
 
 	/// <summary>
@@ -97,6 +97,13 @@ public class ChatPage
 		_page.GetByRole(AriaRole.List, new PageGetByRoleOptions { Name = "Dine samtaler" })
 			 .GetByRole(AriaRole.Button)
 			 .Filter(new LocatorFilterOptions { HasText = lastMessage });
+
+	/// <summary>
+	/// The name of the person you're writing with, above the messages.
+	/// </summary>
+	public ILocator GetHeaderLink(string name) =>
+		_page.GetByRole(AriaRole.Heading, new PageGetByRoleOptions { Name = name })
+			 .GetByRole(AriaRole.Link);
 
 	/// <summary>
 	/// Shown when the server has stored the last message.

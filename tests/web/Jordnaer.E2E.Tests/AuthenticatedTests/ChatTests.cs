@@ -42,7 +42,8 @@ public class ChatTests : PlaywrightTest
 
 		await chatPage.SendMessageAsync("Dette er en test meddelelse.");
 
-		await Expect(chatPage.GetMessage("Dette er en test meddelelse.")).ToBeVisibleAsync();
+		await Expect(chatPage.GetMessage("Dette er en test meddelelse.").First).ToBeVisibleAsync();
+		await Expect(chatPage.GetHeaderLink("User B")).ToHaveAttributeAsync("href", $"/{Uri.EscapeDataString(E2eWebApplicationFactory.UserBEmail)}");
 
 		await page.CloseAsync();
 	}

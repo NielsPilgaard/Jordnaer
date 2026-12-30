@@ -1,12 +1,7 @@
-@using MudExtensions.Services
 @inject CurrentUser CurrentUser
 
 @inject IChatService ChatService
-@inject IChatMessageCache ChatMessageCache
-@inject IProfileCache ProfileCache
 @inject IJSRuntime JsRuntime
-@inject ChatSignalRClient ChatSignalRClient
-@inject NavigationManager Navigation
 @inject IScrollManager ScrollManager
 
 @attribute [Authorize]
@@ -18,80 +13,45 @@
 
 <MudItem Class="@MudItemClass" Style="@MudItemStyle" xs="12" sm="12" md="8" lg="8" xl="8" xxl="8">
 
-    @switch (ActiveChat)
+    @if (ActiveChat is null)
     {
-        case null when IsMobile is false:
-            <MudStack Row Style="margin-left: -24px;">
-                <MudIcon Icon="@Icons.Material.Filled.ArrowCircleLeft" Size="Size.Large" Color="Color.Info" />
-                <MudText Typo="Typo.h5">Vælg én at skrive med</MudText>
-            </MudStack>
-            return;
-        case not null when IsMobile:
-            <MudAppBar Dense ToolBarClass="justify-space-between h-100"
-                Style="@($"background-color: {JordnaerPalette.Care}; padding: 10px;")" Elevation="5">
-
-                <BackButton OnClick="BackToList" />
-                <MudText Typo="Typo.h5">@ActiveChat.GetDisplayName(CurrentUser.Id!)</MudText>
-            </MudAppBar>
-            break;
+        <MudStack Row Style="margin-left: -24px;">
+            <MudIcon Icon="@Icons.Material.Filled.ArrowCircleLeft" Size="Size.Large" Color="Color.Info" />
+            <MudText Typo="Typo.h5">Vælg én at skrive med</MudText>
+        </MudStack>
+        return;
     }
+
+    @{
+        var name = ActiveChat.GetDisplayName(CurrentUser.Id!);
+        var profileUrl = ActiveChat.GetProfileUrl(CurrentUser.Id!);
+    }
+
+    <header class="chat-header">
+        @if (IsMobile)
+        {
+            <MudIconButton Icon="@Icons.Material.Filled.ArrowBack" Color="Color.Info" aria-label="Tilbage til dine samtaler"
+                OnClick="BackToList" />
+        }
+        <InitialAvatar Name="@name" PictureUrl="@ActiveChat.GetChatImage(CurrentUser.Id!)" Size="46" />
+        <h2>
+            @if (profileUrl is null)
+            {
+                @name
+            }
+            else
+            {
+                <a href="@profileUrl">@name</a>
+            }
+        </h2>
+    </header>
 
     @*The elements below cannot be readonly/disabled, as it disables the tooltips *@
     <MudList Class="chat-message-list" Padding="false" Dense T="RenderFragment">
         <MudSpacer />
-        <MudVirtualize Items="ActiveChat?.Messages" Context="message" OverscanCount="8" ItemSize="80">
-            <MudListItem T="RenderFragment" Class="@(MudListItemClass(message))">
-
-                @if (IsMessageFromSelf(message))
-                {
-                    <div style="display: flex; flex-direction: column; align-items: flex-end; width: 100%;">
-                        <MudChip Class="chat-chip" Size="Size.Large" T="MudText"
-                            Style="@($"background-color: {JordnaerPalette.PlayLight};")">
-                            <MudText Typo="Typo.h6">@message.Text</MudText>
-                        </MudChip>
-                        @if (!IsLastMessage(message) || !LastMessageWasSentSuccessfullyByCurrentUser)
-                        {
-                            <MudText Typo="Typo.caption" Class="mt-1" Style="font-size: 0.75rem; opacity: 0.7;">
-                                @message.SentUtc.DisplayTimePassed()
-                            </MudText>
-                        }
-                    </div>
-                }
-                else
-                {
-                    <div style="display: flex; flex-direction: column; align-items: flex-start; width: 100%;">
-                        <MudChip Class="chat-chip" Size="Size.Large">
-                            <AvatarContent>
-                                @if (!NextMessageIsFromSameSender(message))
-                                {
-                                    <MudLink Href="@GetRecipientsUserName(message)">
-                                        <MudAvatar>
-                                            <MudImage Src="@GetRecipientsProfilePictureUrl(message)" loading="lazy"
-                                                Alt="Avatar" />
-                                        </MudAvatar>
-                                    </MudLink>
-                                }
-                            </AvatarContent>
-                            <ChildContent>
-                                <MudText Typo="Typo.h6">@message.Text</MudText>
-                            </ChildContent>
-                        </MudChip>
-                        <MudText Typo="Typo.caption" Class="mt-1 ml-12" Style="font-size: 0.75rem; opacity: 0.7;">
-                            @message.SentUtc.DisplayTimePassed()
-                        </MudText>
-                    </div>
-                }
-
-            </MudListItem>
-
-        </MudVirtualize>
-
-        @if (LastMessageWasSentSuccessfullyByCurrentUser)
-        {
-            <div title="Din besked er blevet sendt" class="message-sent-successfully-container">
-                <MudIcon Icon="@Icons.Material.Outlined.CheckCircleOutline" Class="message-sent-successfully" />
-            </div>
-        }
+        <div class="chat-log" role="log" aria-label="Beskeder">
+            <ChatMessages Chat="ActiveChat" IsLastMessageSent="IsLastMessageSent" />
+        </div>
 
         <MudTextField id="chat-message-input" @ref="_messageInput" T="string" FullWidth Immediate Clearable AutoFocus
             Adornment="Adornment.End" OnKeyDown="SendMessageOnEnter" AdornmentIcon="@Icons.Material.Filled.Send"
@@ -124,11 +84,9 @@
     public bool IsMobile { get; set; }
 
     [Parameter, EditorRequired]
-    public bool LastMessageWasSentSuccessfullyByCurrentUser { get; set; }
+    public bool IsLastMessageSent { get; set; }
 
     private MudTextField<string> _messageInput = new();
-
-    private bool IsMessageFromSelf(ChatMessageDto message) => message.SenderId == CurrentUser.Id;
 
     private string MudItemClass => ActiveChat is null
     ? "chat-message-window d-flex align-center justify-center"
@@ -138,70 +96,12 @@
     ? "padding: 0"
     : "";
 
-    private string MudListItemClass(ChatMessageDto message) => IsMessageFromSelf(message)
-    ? "message-from-self"
-    : "";
-
-    private string GetRecipientsProfilePictureUrl(ChatMessageDto message)
-    => ActiveChat?.Recipients
-    .FirstOrDefault(recipient => recipient.Id == message.SenderId)?.ProfilePictureUrl
-    ?? ProfileConstants.Default_Profile_Picture;
-
-    private string? GetRecipientsUserName(ChatMessageDto message)
-    => ActiveChat?.Recipients
-    .FirstOrDefault(recipient => recipient.Id == message.SenderId)?.UserName;
-
-    private bool NextMessageIsFromSameSender(ChatMessageDto message)
-    {
-        if (ActiveChat is null)
-        {
-            return false;
-        }
-        var messageIndex = ActiveChat.Messages.IndexOf(message);
-        if (messageIndex is -1)
-        {
-            return false;
-        }
-        if (ActiveChat.Messages.Count <= messageIndex + 1)
-        {
-            return false;
-        }
-
-        return ActiveChat.Messages[messageIndex + 1].SenderId == message.SenderId;
-    }
-
-    private bool IsLastMessage(ChatMessageDto message)
-    {
-        if (ActiveChat is null)
-        {
-            return false;
-        }
-        return ActiveChat.Messages.LastOrDefault() == message;
-    }
-
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
         if (ActiveChat is not null)
         {
             await ScrollManager.ScrollToBottomAsync(ChatMessageWindowClass);
         }
-    }
-
-    private void MarkMessageIfSuccessfullySentByCurrentUser()
-    {
-        if (ActiveChat is null)
-        {
-            return;
-        }
-
-        var lastMessage = ActiveChat.Messages.LastOrDefault();
-        if (lastMessage is null)
-        {
-            LastMessageWasSentSuccessfullyByCurrentUser = false;
-            return;
-        }
-
-        LastMessageWasSentSuccessfullyByCurrentUser = lastMessage.SenderId == CurrentUser.Id;
     }
 
     private async Task BackToList()
@@ -253,7 +153,4 @@
             await SendMessage();
         }
     }
-
-    private string CreateTooltip(ChatMessageDto message)
-    => $"{message.SentUtc.DisplayTimePassed()} ({message.SentUtc.DisplayExactTime()})";
 }

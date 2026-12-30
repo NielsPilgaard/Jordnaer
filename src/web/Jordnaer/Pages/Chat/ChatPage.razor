@@ -40,8 +40,8 @@
                     </MudItem>
                 }
 
-                <ChatMessageList @bind-ActiveChat="_activeChat" IsMobile="_isMobile" OnMessageSent="ShowAsLastMessage"
-                    LastMessageWasSentSuccessfullyByCurrentUser="LastMessageWasSentSuccessfullyByCurrentUser" />
+                <ChatMessageList @bind-ActiveChat="_activeChat" IsMobile="_isMobile" OnMessageSent="OnMessageSent"
+                    IsLastMessageSent="IsLastMessageSent" />
             </MudGrid>
         }
         else
@@ -66,8 +66,8 @@
                         </MudItem>
                     }
 
-                    <ChatMessageList @bind-ActiveChat="_activeChat" IsMobile="_isMobile" OnMessageSent="ShowAsLastMessage"
-                        LastMessageWasSentSuccessfullyByCurrentUser="LastMessageWasSentSuccessfullyByCurrentUser" />
+                    <ChatMessageList @bind-ActiveChat="_activeChat" IsMobile="_isMobile" OnMessageSent="OnMessageSent"
+                        IsLastMessageSent="IsLastMessageSent" />
                 </MudGrid>
             </MudPaper>
         }
@@ -102,7 +102,12 @@
     private bool _isLayoutKnown;
     private readonly Guid _breakpointObserverId = Guid.NewGuid();
 
-    private bool LastMessageWasSentSuccessfullyByCurrentUser;
+    // Your own messages that the server hasn't stored yet
+    private readonly HashSet<Guid> _unsentMessageIds = [];
+
+    private bool IsLastMessageSent => _activeChat?.Messages.LastOrDefault() is { } lastMessage
+        && lastMessage.SenderId == _currentUserId
+        && _unsentMessageIds.Contains(lastMessage.Id) is false;
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
@@ -166,7 +171,7 @@
             var lastChatMessage = chat.Messages.LastOrDefault();
             if (lastChatMessage is not null && lastChatMessage.SenderId == _currentUserId)
             {
-                LastMessageWasSentSuccessfullyByCurrentUser = true;
+                _unsentMessageIds.Remove(lastChatMessage.Id);
                 await InvokeAsync(StateHasChanged);
                 return;
             }
@@ -177,7 +182,6 @@
             chatDto.UnreadMessageCount++;
             _chats.Insert(0, chatDto);
             SortChats();
-            LastMessageWasSentSuccessfullyByCurrentUser = false;
 
             await InvokeAsync(StateHasChanged);
         });
@@ -201,7 +205,7 @@
 
             if (message.SenderId == _currentUserId)
             {
-                LastMessageWasSentSuccessfullyByCurrentUser = true;
+                _unsentMessageIds.Remove(message.Id);
                 await InvokeAsync(StateHasChanged);
                 return;
             }
@@ -210,7 +214,6 @@
 
             if (_activeChat?.Id == chat.Id)
             {
-                LastMessageWasSentSuccessfullyByCurrentUser = false;
                 await ChatService.MarkMessagesAsReadAsync(_currentUserId, message.ChatId);
                 await InvokeAsync(StateHasChanged);
             }
@@ -224,8 +227,10 @@
         await ChatSignalRClient.StartAsync();
     }
 
-    private void ShowAsLastMessage(ChatMessageDto message)
+    private void OnMessageSent(ChatMessageDto message)
     {
+        _unsentMessageIds.Add(message.Id);
+
         if (_activeChat is not null)
         {
             ShowAsLastMessage(_activeChat, message);
@@ -269,29 +274,10 @@
             chat.UnreadMessageCount = 0;
         }
 
-        MarkMessageIfSuccessfullySentByCurrentUser();
-
         if (_activeChat is not null && Navigation.Uri.EndsWith($"/chat/{_activeChat.Id}") is false)
         {
             Navigation.NavigateTo($"/chat/{_activeChat.Id}");
         }
-    }
-
-    private void MarkMessageIfSuccessfullySentByCurrentUser()
-    {
-        if (_activeChat is null)
-        {
-            return;
-        }
-
-        var lastMessage = _activeChat.Messages.LastOrDefault();
-        if (lastMessage is null)
-        {
-            LastMessageWasSentSuccessfullyByCurrentUser = false;
-            return;
-        }
-
-        LastMessageWasSentSuccessfullyByCurrentUser = lastMessage.SenderId == _currentUserId;
     }
 
     private async Task StartNewChat(IEnumerable<UserSlim> users)
