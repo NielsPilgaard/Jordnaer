@@ -166,6 +166,19 @@ a.chat-sender:hover {
     border-top: 1px solid var(--mud-palette-divider);
 }
 
+.chat-not-sent {
+    flex: none;
+    margin: 0;
+    padding: 10px 16px 0;
+    border-top: 1px solid var(--mud-palette-divider);
+    color: var(--color-moede-red);
+    font-family: var(--font-body-medium);
+}
+
+.chat-not-sent:not([hidden]) + .chat-write {
+    border-top: 0;
+}
+
 /* chat.js makes it as high as the text, up to max-height: five lines */
 .chat-input-field {
     flex: 1;
@@ -398,6 +411,27 @@ body:has(.chat-input-field) [data-kupro-feedback] {
 
     .chat-header {
         padding-left: 4px;
+    }
+
+    .chat-conversation {
+        container-type: size;
+    }
+}
+
+/* A phone held sideways with the keyboard open has only room for the message field */
+@container (max-height: 180px) {
+    .chat-header,
+    .chat-not-sent {
+        display: none;
+    }
+
+    .chat-conversation .chat-write {
+        padding-block: 4px;
+        border-top: 0;
+    }
+
+    .chat-conversation .chat-input-field {
+        max-height: min(148px, calc(100cqh - 8px));
     }
 }
 

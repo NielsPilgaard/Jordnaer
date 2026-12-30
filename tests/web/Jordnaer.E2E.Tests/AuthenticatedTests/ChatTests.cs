@@ -273,6 +273,98 @@ public class ChatTests : PlaywrightTest
 	}
 
 	[Test]
+	public async Task Keyboard_On_A_Phone_Held_Sideways_Leaves_Room_For_The_Message_Field()
+	{
+		var chatId = await AddChatAsync($"Hej {Guid.NewGuid():N}", DateTime.UtcNow, olderMessages: 30);
+		var page = await SetUpFixture.Context.NewPageAsync();
+		await page.SetViewportSizeAsync(914, 300);
+		var chatPage = page.CreateChatPage();
+		await chatPage.OpenChatAsync(SetUpFixture.BaseUrl, chatId);
+		await Expect(chatPage.GetHeader("Person")).ToBeInViewportAsync(new() { Ratio = 1 });
+
+		// What Chrome on a Pixel 6 leaves above the keyboard
+		await page.EvaluateAsync("""
+			() => {
+				Object.defineProperty(visualViewport, 'height', { value: 68 });
+				visualViewport.dispatchEvent(new Event('resize'));
+			}
+			""");
+		await chatPage.GetMessageInput().FillAsync("Første linje\nAnden linje\nTredje linje");
+
+		await Expect(chatPage.GetHeader("Person")).ToBeHiddenAsync();
+		var field = (await chatPage.GetMessageInput().BoundingBoxAsync())!;
+		Assert.Multiple(() =>
+		{
+			Assert.That(field.Y, Is.GreaterThanOrEqualTo(0));
+			Assert.That(field.Y + field.Height, Is.LessThanOrEqualTo(68));
+			Assert.That(field.Height, Is.GreaterThanOrEqualTo(48));
+		});
+
+		await page.CloseAsync();
+	}
+
+	/// <summary>
+	/// Playwright's offline mode leaves an open WebSocket alone, so this lets a test cut Blazor's connection.
+	/// </summary>
+	private const string ControlConnection = """
+		window.WebSocket = class extends WebSocket {
+			constructor(...args) {
+				super(...args);
+				window.connection = this;
+			}
+		};
+		""";
+
+	[Test]
+	public async Task Text_Is_Kept_When_The_Connection_Is_Down()
+	{
+		var chatId = await AddChatAsync($"Hej {Guid.NewGuid():N}", DateTime.UtcNow);
+		var page = await SetUpFixture.Context.NewPageAsync();
+		await page.AddInitScriptAsync(ControlConnection);
+		var chatPage = page.CreateChatPage();
+		await chatPage.OpenChatAsync(SetUpFixture.BaseUrl, chatId);
+
+		await page.RouteAsync(new Regex("/_blazor/negotiate"), route => route.AbortAsync());
+		await page.EvaluateAsync("connection.close()");
+		var text = $"Uden forbindelse {Guid.NewGuid():N}";
+		await chatPage.SendMessageAsync(text);
+		await Expect(chatPage.NotSentWarning).ToBeVisibleAsync();
+		await Expect(chatPage.GetMessageInput()).ToHaveValueAsync(text);
+
+		await page.UnrouteAsync(new Regex("/_blazor/negotiate"));
+		await Expect(chatPage.NotSentWarning).ToBeHiddenAsync(new() { Timeout = 20_000 });
+		await Expect(chatPage.GetMessageInput()).ToHaveValueAsync(text);
+		await chatPage.GetMessageInput().PressAsync("Enter");
+		await Expect(chatPage.GetMessage(text)).ToHaveCountAsync(1);
+		await Expect(chatPage.GetMessageInput()).ToBeEmptyAsync();
+
+		await page.CloseAsync();
+	}
+
+	[Test]
+	public async Task Text_Comes_Back_When_The_Connection_Is_Lost_While_Sending()
+	{
+		var chatId = await AddChatAsync($"Hej {Guid.NewGuid():N}", DateTime.UtcNow);
+		var page = await SetUpFixture.Context.NewPageAsync();
+		await page.AddInitScriptAsync(ControlConnection);
+		var chatPage = page.CreateChatPage();
+		await chatPage.OpenChatAsync(SetUpFixture.BaseUrl, chatId);
+
+		// The phone is out of range, but doesn't know yet
+		await page.EvaluateAsync("connection.send = () => { }");
+		var text = $"Uden forbindelse {Guid.NewGuid():N}";
+		await chatPage.SendMessageAsync(text);
+		await Expect(chatPage.GetMessageInput()).ToBeEmptyAsync();
+
+		await page.RouteAsync(new Regex("/_blazor/negotiate"), route => route.AbortAsync());
+		await page.EvaluateAsync("connection.close()");
+		await Expect(chatPage.GetMessageInput()).ToHaveValueAsync(text);
+		await Expect(chatPage.NotSentWarning).ToBeVisibleAsync();
+
+		await page.CloseAsync();
+	}
+
+	[Test]
 	public async Task Chat_Should_Hide_Footers()
 	{
 		var page = await SetUpFixture.Context.NewPageAsync();
