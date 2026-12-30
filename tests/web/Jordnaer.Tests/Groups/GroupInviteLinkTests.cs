@@ -245,6 +245,27 @@ public class GroupInviteLinkTests(SqlServerContainer<JordnaerDbContext> sqlServe
 		(await GetLinkAsync(link.Id)).UseCount.Should().Be(0);
 	}
 
+	[Theory]
+	[InlineData(null)]
+	[InlineData(MembershipStatus.Left)]
+	public async Task LinkRevokedWhileJoining_CanNotBeUsed(MembershipStatus? before)
+	{
+		var link = await CreateLinkAsync();
+		if (before is not null)
+		{
+			await AddMembershipAsync(_visitorId, before.Value);
+		}
+
+		var service = MembershipServiceFor(_visitorId,
+			interceptor: new BeforeUpdate("GroupInviteLinks", () => MembershipServiceFor(_ownerId).RevokeInviteLinkAsync(_group.Id)));
+
+		var result = await service.JoinWithInviteLinkAsync(link.Token);
+
+		result.AsT1.Value.Should().Be(GroupInviteLinkStatus.Closed);
+		(await GetMembershipAsync(_visitorId))?.MembershipStatus.Should().Be(before);
+		(await GetLinkAsync(link.Id)).UseCount.Should().Be(0);
+	}
+
 	[Fact]
 	public async Task PersonJoiningTwiceAtOnce_IsCountedOnce()
 	{

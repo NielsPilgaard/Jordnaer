@@ -837,9 +837,16 @@ public class MembershipService(CurrentUser currentUser,
 				}
 			}
 
-			await context.GroupInviteLinks
-				.Where(x => x.Id == link.Id)
+			var countedLinks = await context.GroupInviteLinks
+				.Where(x => x.Id == link.Id && x.RevokedUtc == null && x.ExpiresAtUtc > utcNow)
 				.ExecuteUpdateAsync(x => x.SetProperty(y => y.UseCount, y => y.UseCount + 1), cancellationToken);
+
+			if (countedLinks == 0)
+			{
+				// Closed since it was read, so undo the join and check it again
+				await transaction.RollbackAsync(cancellationToken);
+				return await JoinWithInviteLinkAsync(token, cancellationToken);
+			}
 
 			await transaction.CommitAsync(cancellationToken);
 			JordnaerMetrics.GroupJoinsCounter.Add(1, JordnaerMetrics.JoinedWithLink);
