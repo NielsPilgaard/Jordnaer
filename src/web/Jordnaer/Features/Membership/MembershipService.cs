@@ -321,19 +321,7 @@ public class MembershipService(CurrentUser currentUser,
 			await context.SaveChangesAsync(cancellationToken);
 			JordnaerMetrics.GroupJoinsCounter.Add(1);
 
-			// Clear the invitation notification
-			if (currentUser.Id is not null)
-			{
-				try
-				{
-					await inAppNotificationService.MarkSourceAsReadAsync(
-						currentUser.Id, NotificationSourceType.GroupInvitation, groupId.ToString(), cancellationToken);
-				}
-				catch (Exception notificationException)
-				{
-					logger.LogError(notificationException, "Failed to clear invitation notification for group {GroupId}", groupId);
-				}
-			}
+			await ClearInvitationNotificationAsync(groupId, cancellationToken);
 
 			return new Success();
 		}
@@ -369,19 +357,7 @@ public class MembershipService(CurrentUser currentUser,
 			context.GroupMemberships.Remove(membership);
 			await context.SaveChangesAsync(cancellationToken);
 
-			// Clear the invitation notification
-			if (currentUser.Id is not null)
-			{
-				try
-				{
-					await inAppNotificationService.MarkSourceAsReadAsync(
-						currentUser.Id, NotificationSourceType.GroupInvitation, groupId.ToString(), cancellationToken);
-				}
-				catch (Exception notificationException)
-				{
-					logger.LogError(notificationException, "Failed to clear invitation notification for group {GroupId}", groupId);
-				}
-			}
+			await ClearInvitationNotificationAsync(groupId, cancellationToken);
 
 			return new Success();
 		}
@@ -617,6 +593,7 @@ public class MembershipService(CurrentUser currentUser,
 
 				// Update existing membership to active
 				existingMembership.MembershipStatus = MembershipStatus.Active;
+				existingMembership.RejectedByGroup = false;
 				existingMembership.LastUpdatedUtc = DateTime.UtcNow;
 				existingMembership.UserInitiatedMembership = false;
 			}
@@ -810,6 +787,7 @@ public class MembershipService(CurrentUser currentUser,
 			}
 
 			var membership = await context.GroupMemberships
+				.AsNoTracking()
 				.FirstOrDefaultAsync(x => x.GroupId == link.GroupId && x.UserProfileId == currentUser.Id, cancellationToken);
 
 			var utcNow = DateTime.UtcNow;
@@ -819,30 +797,54 @@ public class MembershipService(CurrentUser currentUser,
 				return new Error<GroupInviteLinkStatus>(status);
 			}
 
+			await using var transaction = await context.Database.BeginTransactionAsync(cancellationToken);
+
 			if (membership is null)
 			{
-				membership = new GroupMembership
+				context.GroupMemberships.Add(new GroupMembership
 				{
 					GroupId = link.GroupId,
 					UserProfileId = currentUser.Id,
-					CreatedUtc = utcNow
-				};
-				context.GroupMemberships.Add(membership);
+					MembershipStatus = MembershipStatus.Active,
+					PermissionLevel = PermissionLevel.Write,
+					OwnershipLevel = OwnershipLevel.Member,
+					UserInitiatedMembership = true,
+					CreatedUtc = utcNow,
+					LastUpdatedUtc = utcNow
+				});
+				await context.SaveChangesAsync(cancellationToken);
 			}
+			else
+			{
+				var updatedRows = await context.GroupMemberships
+					.Where(x => x.GroupId == link.GroupId &&
+								x.UserProfileId == currentUser.Id &&
+								x.MembershipStatus == membership.MembershipStatus &&
+								x.RejectedByGroup == membership.RejectedByGroup)
+					.ExecuteUpdateAsync(x => x
+						.SetProperty(y => y.MembershipStatus, MembershipStatus.Active)
+						// Former admins keep their levels when they leave, but the link only makes ordinary members
+						.SetProperty(y => y.PermissionLevel, PermissionLevel.Write)
+						.SetProperty(y => y.OwnershipLevel, OwnershipLevel.Member)
+						.SetProperty(y => y.UserInitiatedMembership, true)
+						.SetProperty(y => y.LastUpdatedUtc, utcNow), cancellationToken);
 
-			membership.MembershipStatus = MembershipStatus.Active;
-			// Former admins keep their levels when they leave, but the link only makes ordinary members
-			membership.PermissionLevel = PermissionLevel.Write;
-			membership.OwnershipLevel = OwnershipLevel.Member;
-			membership.UserInitiatedMembership = true;
-			membership.LastUpdatedUtc = utcNow;
-
-			await context.SaveChangesAsync(cancellationToken);
-			JordnaerMetrics.GroupJoinsCounter.Add(1, JordnaerMetrics.JoinedWithLink);
+				if (updatedRows == 0)
+				{
+					// Changed since it was read, for example rejected by an admin, so check it again
+					await transaction.RollbackAsync(cancellationToken);
+					return await JoinWithInviteLinkAsync(token, cancellationToken);
+				}
+			}
 
 			await context.GroupInviteLinks
 				.Where(x => x.Id == link.Id)
 				.ExecuteUpdateAsync(x => x.SetProperty(y => y.UseCount, y => y.UseCount + 1), cancellationToken);
+
+			await transaction.CommitAsync(cancellationToken);
+			JordnaerMetrics.GroupJoinsCounter.Add(1, JordnaerMetrics.JoinedWithLink);
+
+			await ClearInvitationNotificationAsync(link.GroupId, cancellationToken);
 
 			return new Success();
 		}
@@ -850,6 +852,24 @@ public class MembershipService(CurrentUser currentUser,
 		{
 			logger.LogException(exception);
 			return new Error<string>("Der skete en fejl. Prøv igen senere.");
+		}
+	}
+
+	private async Task ClearInvitationNotificationAsync(Guid groupId, CancellationToken cancellationToken)
+	{
+		if (currentUser.Id is null)
+		{
+			return;
+		}
+
+		try
+		{
+			await inAppNotificationService.MarkSourceAsReadAsync(
+				currentUser.Id, NotificationSourceType.GroupInvitation, groupId.ToString(), cancellationToken);
+		}
+		catch (Exception exception)
+		{
+			logger.LogError(exception, "Failed to clear invitation notification for group {GroupId}", groupId);
 		}
 	}
 

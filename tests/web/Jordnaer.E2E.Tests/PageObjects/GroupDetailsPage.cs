@@ -21,6 +21,10 @@ public class GroupDetailsPage(IPage page)
 
 	public ILocator InviteQrCode => page.GetByAltText("QR-kode med link til invitationen");
 
+	public ILocator InviteClosedConfirmation => page.GetByText("Invitationen er lukket.");
+	public ILocator InviteClosedNotice => page.GetByText("Invitationen virker ikke længere");
+	public ILocator SeeGroupLink => page.GetByRole(AriaRole.Link, new PageGetByRoleOptions { Name = "Se gruppen" });
+
 	private ILocator MenuButton => Button("Flere valg");
 	private ILocator LeaveMenuItem => page.Locator(".mud-menu-item", new PageLocatorOptions { HasText = "Forlad gruppen" });
 	private ILocator LeaveDialog => page.GetByRole(AriaRole.Dialog);
@@ -30,6 +34,9 @@ public class GroupDetailsPage(IPage page)
 		await page.GotoAsync($"{baseUrl}/groups/{Uri.EscapeDataString(groupName)}");
 		await page.WaitForBlazorAsync();
 	}
+
+	public ILocator Heading(string groupName) =>
+		page.GetByRole(AriaRole.Heading, new PageGetByRoleOptions { Name = groupName, Exact = true });
 
 	/// <summary>
 	/// Creates an invite link as an admin and returns its path, such as "/invite/abc".

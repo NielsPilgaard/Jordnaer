@@ -85,6 +85,7 @@
 	private Task<AuthenticationState> AuthenticationState { get; set; } = null!;
 
 	private GroupInviteLinkDto? _invite;
+	private string? _loadedToken;
 	private bool _isLoading = true;
 	private bool _isLoggedIn;
 	private bool _isSaving;
@@ -92,16 +93,37 @@
 	private string GroupUrl => $"/groups/{Uri.EscapeDataString(_invite!.GroupName)}";
 	private string RegisterUrl => $"/Account/Register?returnUrl={Uri.EscapeDataString($"/invite/{Token}")}";
 
-	protected override async Task OnInitializedAsync()
+	protected override async Task OnParametersSetAsync()
 	{
+		if (_loadedToken == Token)
+		{
+			return;
+		}
+
+		var token = Token;
+		_loadedToken = token;
+		_isLoading = true;
+		_invite = null;
+
 		_isLoggedIn = (await AuthenticationState).User.Identity?.IsAuthenticated is true;
-		await LoadAsync();
-		_isLoading = false;
+		await LoadAsync(token);
+		if (token == Token)
+		{
+			_isLoading = false;
+		}
 	}
 
-	private async Task LoadAsync()
+	/// <summary>
+	/// Changes nothing if the visitor has moved on from <paramref name="token"/>.
+	/// </summary>
+	private async Task LoadAsync(string token)
 	{
-		var result = await MembershipService.OpenInviteLinkAsync(Token, CancellationToken);
+		var result = await MembershipService.OpenInviteLinkAsync(token, CancellationToken);
+		if (token != Token)
+		{
+			return;
+		}
+
 		_invite = result.Match<GroupInviteLinkDto?>(invite => invite, _ => null);
 
 		if (_invite?.Status is GroupInviteLinkStatus.AlreadyMember)
@@ -118,10 +140,12 @@
 		}
 
 		_isSaving = true;
-		var result = await MembershipService.JoinWithInviteLinkAsync(Token, CancellationToken);
+		var token = Token;
+		var groupName = _invite!.GroupName;
+		var result = await MembershipService.JoinWithInviteLinkAsync(token, CancellationToken);
 		if (result.IsT0)
 		{
-			Snackbar.Add($"Du er nu medlem af {_invite!.GroupName}!", Severity.Success);
+			Snackbar.Add($"Du er nu medlem af {groupName}!", Severity.Success);
 		}
 		else if (result.IsT3)
 		{
@@ -129,7 +153,7 @@
 		}
 
 		// Goes to the group if they're now a member, and shows why if the link closed in the meantime
-		await LoadAsync();
+		await LoadAsync(token);
 		_isSaving = false;
 	}
 }

@@ -94,6 +94,7 @@ public class SignUpTests : PlaywrightTest
 		var groupPage = page.CreateGroupDetailsPage();
 		var signUpPage = page.CreateSignUpPage();
 		await page.GotoAsync($"{SetUpFixture.BaseUrl}{invitePath}");
+		await page.WaitForBlazorAsync();
 		await groupPage.SignUpLink.ClickAsync();
 		await signUpPage.RegisterAsync(email, Password);
 		await page.GotoAsync(await SetUpFixture.Emails.GetLinkAsync(email, "Bekræft din konto", "/Account/ConfirmEmail"));
@@ -113,14 +114,43 @@ public class SignUpTests : PlaywrightTest
 
 		// The link stops working when the owner closes it
 		await ownerGroupPage.RevokeInviteLinkAsync();
-		await Expect(ownerPage.GetByText("Invitationen er lukket.")).ToBeVisibleAsync();
+		await Expect(ownerGroupPage.InviteClosedConfirmation).ToBeVisibleAsync();
 		await ownerPage.CloseAsync();
 		var lateVisitorPage = await NewPhonePageAsync();
+		var lateVisitorGroupPage = lateVisitorPage.CreateGroupDetailsPage();
 		await lateVisitorPage.GotoAsync($"{SetUpFixture.BaseUrl}{invitePath}");
-		await Expect(lateVisitorPage.GetByText("Invitationen virker ikke længere")).ToBeVisibleAsync();
-		await lateVisitorPage.GetByRole(AriaRole.Link, new PageGetByRoleOptions { Name = "Se gruppen" }).ClickAsync();
+		await lateVisitorPage.WaitForBlazorAsync();
+		await Expect(lateVisitorGroupPage.InviteClosedNotice).ToBeVisibleAsync();
+		await lateVisitorGroupPage.SeeGroupLink.ClickAsync();
 		await Expect(lateVisitorPage).ToHaveURLAsync(groupUrl);
 		await lateVisitorPage.CloseAsync();
+	}
+
+	[Test]
+	public async Task Visitor_Who_Goes_From_One_Invitation_To_Another_Sees_The_New_Group()
+	{
+		var ownerPage = await SetUpFixture.ContextB.NewPageAsync();
+		var ownerGroupPage = ownerPage.CreateGroupDetailsPage();
+		var firstGroup = await AddGroupOwnedByUserBAsync();
+		await ownerGroupPage.NavigateToAsync(SetUpFixture.BaseUrl, firstGroup);
+		var firstPath = await ownerGroupPage.CreateInviteLinkAsync();
+		var secondGroup = await AddGroupOwnedByUserBAsync();
+		await ownerGroupPage.NavigateToAsync(SetUpFixture.BaseUrl, secondGroup);
+		var secondPath = await ownerGroupPage.CreateInviteLinkAsync();
+		await ownerPage.CloseAsync();
+
+		var page = await NewPhonePageAsync();
+		var groupPage = page.CreateGroupDetailsPage();
+		await page.GotoAsync($"{SetUpFixture.BaseUrl}{firstPath}");
+		await page.WaitForBlazorAsync();
+		await Expect(groupPage.Heading(firstGroup)).ToBeVisibleAsync();
+
+		// Same as clicking a link to the other invitation in the group's description
+		await page.EvaluateAsync("path => Blazor.navigateTo(path)", secondPath);
+
+		await Expect(groupPage.Heading(secondGroup)).ToBeVisibleAsync();
+		await Expect(groupPage.Heading(firstGroup)).ToHaveCountAsync(0);
+		await page.CloseAsync();
 	}
 
 	private static async Task<string> AddGroupOwnedByUserBAsync()
