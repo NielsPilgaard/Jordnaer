@@ -20,7 +20,7 @@ public class GroupDetailsTests : BrowserTest
 	[Test]
 	public async Task Invited_User_Can_Accept_Write_And_Leave()
 	{
-		var groupName = await AddGroupWithInviteForUserAAsync();
+		var groupName = await AddGroupAsync(MembershipStatus.PendingApprovalFromUser);
 		var page = await SetUpFixture.Context.NewPageAsync();
 		var groupPage = page.CreateGroupDetailsPage();
 		await groupPage.NavigateToAsync(SetUpFixture.BaseUrl, groupName);
@@ -39,7 +39,49 @@ public class GroupDetailsTests : BrowserTest
 		await page.CloseAsync();
 	}
 
-	private static async Task<string> AddGroupWithInviteForUserAAsync()
+	[Test]
+	public async Task Admin_Can_Find_And_Invite_A_User()
+	{
+		var groupName = await AddGroupAsync(statusOfUserA: null);
+		var page = await SetUpFixture.ContextB.NewPageAsync();
+		var groupPage = page.CreateGroupDetailsPage();
+		await groupPage.NavigateToAsync(SetUpFixture.BaseUrl, groupName);
+
+		await groupPage.InviteAsync("User A");
+
+		Assert.That((await GetMembershipOfUserAAsync(groupName))?.MembershipStatus, Is.EqualTo(MembershipStatus.PendingApprovalFromUser));
+		await page.CloseAsync();
+	}
+
+	[Test]
+	public async Task Admin_Can_Change_The_Rights_Of_A_Member_And_Remove_Them()
+	{
+		var groupName = await AddGroupAsync(MembershipStatus.Active);
+		var page = await SetUpFixture.ContextB.NewPageAsync();
+		var membersPage = page.CreateGroupMembersPage();
+		await membersPage.NavigateToAsync(SetUpFixture.BaseUrl, groupName);
+
+		await membersPage.MakeAdministratorAsync("User A");
+		Assert.That((await GetMembershipOfUserAAsync(groupName))?.PermissionLevel, Is.EqualTo(PermissionLevel.Admin));
+
+		await membersPage.RemoveAsync("User A");
+		await Expect(membersPage.GetMember("User A").GetByText("Ikke medlem")).ToBeVisibleAsync();
+		Assert.That((await GetMembershipOfUserAAsync(groupName))?.MembershipStatus, Is.EqualTo(MembershipStatus.Rejected));
+
+		await page.CloseAsync();
+	}
+
+	private static async Task<GroupMembership?> GetMembershipOfUserAAsync(string groupName)
+	{
+		await using var context = await ContextFactory.CreateDbContextAsync();
+		return await context.GroupMemberships.AsNoTracking().SingleOrDefaultAsync(membership =>
+			membership.Group.Name == groupName && membership.UserProfile.UserName == E2eWebApplicationFactory.UserAEmail);
+	}
+
+	/// <summary>
+	/// Adds a group owned by user B.
+	/// </summary>
+	private static async Task<string> AddGroupAsync(MembershipStatus? statusOfUserA)
 	{
 		await using var context = await ContextFactory.CreateDbContextAsync();
 		var userA = await context.UserProfiles.SingleAsync(user => user.UserName == E2eWebApplicationFactory.UserAEmail);
@@ -61,16 +103,20 @@ public class GroupDetailsTests : BrowserTest
 					MembershipStatus = MembershipStatus.Active,
 					OwnershipLevel = OwnershipLevel.Owner,
 					PermissionLevel = PermissionLevel.Admin
-				},
-				new GroupMembership
-				{
-					GroupId = groupId,
-					UserProfileId = userA.Id,
-					MembershipStatus = MembershipStatus.PendingApprovalFromUser,
-					PermissionLevel = PermissionLevel.Write
 				}
 			]
 		};
+		if (statusOfUserA is not null)
+		{
+			group.Memberships.Add(new GroupMembership
+			{
+				GroupId = groupId,
+				UserProfileId = userA.Id,
+				MembershipStatus = statusOfUserA.Value,
+				PermissionLevel = PermissionLevel.Write
+			});
+		}
+
 		context.Groups.Add(group);
 		await context.SaveChangesAsync();
 

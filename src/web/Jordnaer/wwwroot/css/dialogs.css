@@ -1,0 +1,500 @@
+/* ========================================
+   DIALOGS
+   The colored top is DialogHeader.razor. Its color comes from the class on MudDialog:
+   none for groups, dialog-people for people and dialog-danger for what is hard to undo.
+   ======================================== */
+
+.mud-dialog {
+    --dialog-color: var(--color-omsorg);
+    --dialog-padding: 28px;
+    overflow: hidden;
+    border-radius: 28px;
+    box-shadow: 0 24px 60px color-mix(in srgb, var(--color-moede) 30%, transparent);
+}
+
+.mud-dialog.dialog-people {
+    --dialog-color: var(--color-leg-light);
+}
+
+.mud-dialog.dialog-danger {
+    --dialog-color: var(--color-moede-red-light);
+}
+
+.mud-dialog-width-xs {
+    max-width: 500px;
+}
+
+.mud-dialog-width-md {
+    max-width: 720px;
+}
+
+.mud-overlay-dialog .mud-overlay-scrim.mud-overlay-dark {
+    background-color: color-mix(in srgb, var(--color-moede) 60%, transparent);
+}
+
+/* A question asked from a dialog replaces it until it's answered */
+.mud-dialog-container:has(~ .mud-dialog-container) {
+    visibility: hidden;
+}
+
+.mud-dialog .mud-dialog-title {
+    position: relative;
+    padding: 20px 76px 20px var(--dialog-padding);
+    border-radius: 0;
+    background-color: var(--dialog-color);
+}
+
+.mud-dialog .mud-dialog-title .mud-button-close {
+    top: 50%;
+    right: 16px;
+    color: var(--color-moede);
+    transform: translateY(-50%);
+}
+
+.dialog-header {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+}
+
+.dialog-header-text {
+    min-width: 0;
+}
+
+.dialog-header p {
+    margin: 2px 0 0;
+    font-family: var(--font-body-medium);
+    font-size: 0.9375rem;
+    line-height: 1.4;
+}
+
+.dialog-title {
+    margin: 0;
+    color: var(--color-moede);
+    font-family: var(--font-heading);
+    font-size: 1.6875rem;
+    font-weight: 400;
+    line-height: 1.2;
+    letter-spacing: 0.03em;
+    text-wrap: balance;
+}
+
+.mud-dialog .mud-dialog-content {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    padding: 24px var(--dialog-padding);
+    border-radius: 0;
+    color: var(--color-moede);
+    overflow-wrap: anywhere;
+}
+
+/* The content scrolls, so it must not squeeze what is in it */
+.mud-dialog .mud-dialog-content > * {
+    flex: none;
+}
+
+.mud-dialog-content p {
+    margin: 0;
+    font-family: var(--font-body-medium);
+    font-size: 1.0625rem;
+    line-height: 1.55;
+}
+
+.mud-dialog-content p.dialog-hint {
+    color: var(--mud-palette-text-secondary);
+    font-size: 0.9375rem;
+}
+
+.dialog-section-title {
+    margin: 4px 0 -4px;
+    font-family: var(--font-body-bold);
+    font-size: 1rem;
+    line-height: 1.4;
+}
+
+.mud-dialog .mud-alert {
+    border-radius: 16px;
+}
+
+.mud-dialog .mud-dialog-actions {
+    flex-wrap: wrap;
+    gap: 10px;
+    padding: 4px var(--dialog-padding) 28px;
+}
+
+.mud-dialog-content .mud-button-root:not(.mud-icon-button),
+.mud-dialog-actions .mud-button-root:not(.mud-icon-button) {
+    min-height: 48px;
+    margin: 0;
+    padding: 0 24px;
+    border-radius: 24px;
+    box-shadow: none;
+    font-family: var(--font-body-bold);
+    font-size: 1rem;
+    text-transform: none;
+}
+
+/* A field with its label inside the box, like the fields in search-bar */
+.dialog-field {
+    display: block;
+    min-width: 0;
+    padding: 9px 16px;
+    border: 1.5px solid color-mix(in srgb, var(--color-moede) 55%, white);
+    border-radius: 16px;
+    background-color: white;
+}
+
+.dialog-field:focus-within {
+    border-color: var(--color-moede);
+    box-shadow: 0 0 0 1px var(--color-moede);
+}
+
+.dialog-field > span {
+    display: block;
+    font-family: var(--font-body-bold);
+    font-size: 0.8125rem;
+    line-height: 18px;
+}
+
+.dialog-field input,
+.dialog-field select,
+.dialog-field textarea {
+    display: block;
+    width: 100%;
+    margin: 2px 0 0;
+    padding: 0;
+    border: 0;
+    outline: 0;
+    background-color: transparent;
+    color: var(--color-moede);
+    font-family: var(--font-body-medium);
+    font-size: 1.0625rem;
+    line-height: 1.5;
+}
+
+.dialog-field input,
+.dialog-field select {
+    height: 28px;
+    text-overflow: ellipsis;
+}
+
+/* Lines the chosen value up with the label */
+.dialog-field select {
+    margin-left: -4px;
+}
+
+.dialog-field textarea {
+    min-height: 6em;
+    max-height: 40dvh;
+    resize: none;
+    field-sizing: content;
+}
+
+.dialog-field ::placeholder {
+    color: var(--mud-palette-text-secondary);
+    opacity: 1;
+}
+
+.dialog-fields {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+}
+
+.dialog-field-with-button {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+
+.dialog-field-with-button .dialog-field {
+    flex: 1 1 0;
+}
+
+/* Two choices side by side */
+.dialog-tabs {
+    display: flex;
+    gap: 4px;
+    padding: 4px;
+    border-radius: 26px;
+    background-color: var(--color-leg-light);
+}
+
+.dialog-tabs button {
+    flex: 1 1 0;
+    min-width: 0;
+    min-height: 44px;
+    padding: 0 10px;
+    border: 0;
+    border-radius: 22px;
+    background-color: transparent;
+    color: var(--color-moede);
+    font-family: var(--font-body-bold);
+    font-size: 0.9375rem;
+}
+
+.dialog-tabs button[aria-pressed="true"] {
+    background-color: white;
+}
+
+.dialog-tabs button:focus-visible,
+.dialog-person:focus-visible {
+    outline: 3px solid var(--color-moede);
+    outline-offset: 2px;
+}
+
+/* A person to choose from a list */
+.dialog-people-list {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+
+.dialog-person {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-height: 64px;
+    padding: 8px 12px;
+    border: 0;
+    border-radius: 16px;
+    background-color: transparent;
+    color: var(--color-moede);
+    text-align: left;
+}
+
+.dialog-person:hover {
+    background-color: color-mix(in srgb, var(--color-moede) 5%, white);
+}
+
+.dialog-person[aria-pressed="true"] {
+    background-color: var(--color-ro-light);
+}
+
+.dialog-person > span:not(.initial-avatar) {
+    flex: 1 1 0;
+    min-width: 0;
+    color: var(--mud-palette-text-secondary);
+    font-family: var(--font-body-medium);
+    font-size: 0.9375rem;
+}
+
+.dialog-person strong {
+    display: block;
+    color: var(--color-moede);
+    font-family: var(--font-body-bold);
+    font-size: 1rem;
+}
+
+.dialog-choice {
+    display: flex;
+    gap: 14px;
+    padding: 14px 16px;
+    border: 1.5px solid color-mix(in srgb, var(--color-moede) 55%, white);
+    border-radius: 16px;
+    cursor: pointer;
+}
+
+.dialog-choice input {
+    flex: none;
+    width: 24px;
+    height: 24px;
+    accent-color: var(--color-ro);
+}
+
+.dialog-choice strong {
+    display: block;
+    font-family: var(--font-body-bold);
+}
+
+/* InviteLinkDialog.razor */
+.invite-link {
+    display: grid;
+    grid-template-columns: 200px minmax(0, 1fr);
+    align-items: center;
+    gap: 24px;
+}
+
+.invite-link-qr {
+    width: 100%;
+    max-width: 200px;
+    border: 1.5px solid color-mix(in srgb, var(--color-moede) 20%, white);
+    border-radius: 20px;
+}
+
+.invite-link-buttons {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    min-width: 0;
+}
+
+/* EditPostDialog.razor */
+.mud-dialog .ql-toolbar.ql-snow {
+    border: 1.5px solid color-mix(in srgb, var(--color-moede) 55%, white);
+    border-bottom: 0;
+    border-radius: 20px 20px 0 0;
+    background-color: color-mix(in srgb, var(--color-omsorg) 60%, white);
+}
+
+.mud-dialog .ql-container.ql-snow {
+    border: 1.5px solid color-mix(in srgb, var(--color-moede) 55%, white);
+    border-top: 0;
+    border-radius: 0 0 20px 20px;
+}
+
+.mud-dialog #wysiwyg-editor-wrapper .mud-typography-h6 {
+    margin: 0 0 8px !important;
+    font-family: var(--font-body-bold);
+    font-size: 1rem;
+    line-height: 1.4;
+}
+
+.mud-dialog .mud-input.mud-input-outlined .mud-input-outlined-border {
+    border-radius: 20px;
+}
+
+/* ImageCropperDialog.razor */
+.crop-area {
+    height: min(320px, 40dvh);
+    overflow: hidden;
+    border-radius: 20px;
+    background-color: var(--color-moede);
+}
+
+.crop-area > img {
+    display: block;
+    max-width: 100%;
+}
+
+.crop-area .cropper-bg {
+    background-image: none;
+}
+
+.crop-area .cropper-modal {
+    background-color: var(--color-moede);
+}
+
+.crop-area .cropper-line,
+.crop-area .cropper-dashed,
+.crop-area .cropper-center {
+    display: none;
+}
+
+.crop-area .cropper-view-box {
+    outline: 3px solid white;
+}
+
+.crop-area .cropper-point {
+    background-color: white;
+    opacity: 1;
+}
+
+.crop-area.round .cropper-view-box,
+.crop-area.round .cropper-face {
+    border-radius: 50%;
+}
+
+.crop-previews {
+    display: flex;
+    gap: 28px;
+}
+
+.crop-previews figure {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 8px;
+    margin: 0;
+}
+
+.crop-previews img {
+    width: var(--preview-size);
+    height: var(--preview-size);
+    border-radius: 24%;
+    object-fit: cover;
+}
+
+.crop-previews.round img {
+    border-radius: 50%;
+}
+
+.crop-previews figcaption {
+    color: var(--mud-palette-text-secondary);
+    font-family: var(--font-body-medium);
+    font-size: 0.875rem;
+}
+
+/* On phones, dialogs come up from the bottom, close to the thumb */
+@media (max-width: 599.98px) {
+    .mud-dialog-container.mud-dialog-center {
+        align-items: flex-end;
+    }
+
+    .mud-dialog {
+        --dialog-padding: 20px;
+        width: 100%;
+        max-width: 100%;
+        max-height: 92dvh;
+        margin: 0;
+        border-radius: 28px 28px 0 0;
+        animation: dialog-from-bottom 200ms ease-out both;
+    }
+
+    .mud-dialog .mud-dialog-title {
+        padding-block: 18px;
+        padding-right: 68px;
+    }
+
+    .mud-dialog .mud-dialog-title .mud-button-close {
+        right: 12px;
+    }
+
+    .dialog-title {
+        font-size: 1.5rem;
+    }
+
+    .mud-dialog .mud-dialog-content {
+        padding-block: 18px;
+    }
+
+    /* The main button is last in the markup, and on top here */
+    .mud-dialog .mud-dialog-actions {
+        flex-direction: column-reverse;
+        flex-wrap: nowrap;
+        align-items: stretch;
+        padding-bottom: max(24px, env(safe-area-inset-bottom));
+    }
+
+    .invite-link {
+        display: contents;
+    }
+
+    .invite-link-qr {
+        order: 1;
+        align-self: center;
+        max-width: 180px;
+    }
+
+    .invite-link ~ .dialog-hint {
+        order: 2;
+    }
+
+    .crop-previews {
+        gap: 20px;
+    }
+}
+
+@keyframes dialog-from-bottom {
+    from {
+        transform: translateY(40%);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .mud-dialog {
+        animation: none;
+    }
+}

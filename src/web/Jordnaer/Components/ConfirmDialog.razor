@@ -1,0 +1,27 @@
+@* Open it with DialogService.ConfirmAsync *@
+<MudDialog Class="dialog-danger">
+	<TitleContent>
+		<DialogHeader Title="@Title" />
+	</TitleContent>
+	<DialogContent>
+		<p>@Text</p>
+	</DialogContent>
+	<DialogActions>
+		<MudButton OnClick="@(() => MudDialog.Cancel())" Variant="Variant.Outlined" Color="Color.Info">Annuller</MudButton>
+		<MudButton OnClick="@(() => MudDialog.Close(DialogResult.Ok(true)))" Variant="Variant.Filled" Color="Color.Error">@YesText</MudButton>
+	</DialogActions>
+</MudDialog>
+
+@code {
+	[CascadingParameter]
+	private IMudDialogInstance MudDialog { get; set; } = null!;
+
+	[Parameter, EditorRequired]
+	public required string Title { get; set; }
+
+	[Parameter, EditorRequired]
+	public required string Text { get; set; }
+
+	[Parameter, EditorRequired]
+	public required string YesText { get; set; }
+}

@@ -1,188 +1,175 @@
-@using Jordnaer.Features.UserSearch
-@using Jordnaer.Shared
-@using MudBlazor
-@using OneOf.Types
-@using System.ComponentModel.DataAnnotations
-
 @inherits CancellableComponent
 
 @inject IMembershipService MembershipService
+@inject IUserSearchService UserSearchService
 @inject ISnackbar Snackbar
+@inject ILogger<InviteUserDialog> Logger
 
 <MudDialog>
-    <DialogContent>
-        <MudText Typo="Typo.h6" Class="mb-4">Inviter medlem til gruppen</MudText>
+	<TitleContent>
+		<DialogHeader Title="Invitér medlem" Subtitle="@GroupName" PictureName="@GroupName" PictureUrl="@GroupPictureUrl" SquarePicture />
+	</TitleContent>
+	<DialogContent>
+		<div class="dialog-tabs" role="group" aria-label="Hvordan vil du invitere?">
+			<button type="button" aria-pressed="@(_byEmail ? "false" : "true")" disabled="@_isInviting" @onclick="@(() => _byEmail = false)">Find en bruger</button>
+			<button type="button" aria-pressed="@(_byEmail ? "true" : "false")" disabled="@_isInviting" @onclick="@(() => _byEmail = true)">Send en e-mail</button>
+		</div>
 
-        <MudTabs @bind-ActivePanelIndex="_activeTab" Elevation="0" Rounded ApplyEffectsToContainer Class="mb-4">
-            <MudTabPanel Text="Søg efter bruger" Icon="@Icons.Material.Filled.PersonSearch">
-                <MudStack Class="pt-4">
-                    <UserSearchAutocomplete CurrentUserId="@CurrentUserId"
-                                            UserSelected="@UserSelected"
-                                            Disabled="@_isInviting"
-                                            ShowUsername="true"
-                                            AvatarSize="Size.Medium" />
-
-                    @if (_selectedUser is not null)
-                    {
-                        <MudPaper Class="mt-4 pa-4" Elevation="0" Outlined>
-                            <MudStack Row AlignItems="AlignItems.Center" Spacing="3">
-                                <MudAvatar Size="Size.Large">
-                                    <MudImage Src="@_selectedUser.ProfilePictureUrl" loading="lazy" Alt="Avatar" />
-                                </MudAvatar>
-                                <div>
-                                    <MudText Typo="Typo.subtitle1">@_selectedUser.DisplayName</MudText>
-                                    @if (!string.IsNullOrEmpty(_selectedUser.UserName))
-                                    {
-                                        <MudText Typo="Typo.caption" Color="Color.Secondary">@@@_selectedUser.UserName</MudText>
-                                    }
-                                </div>
-                                <MudSpacer />
-                                <MudIconButton Icon="@Icons.Material.Filled.Close" Size="Size.Small" OnClick="ClearSelection" />
-                            </MudStack>
-                        </MudPaper>
-                    }
-                </MudStack>
-            </MudTabPanel>
-            <MudTabPanel Text="Inviter via email" Icon="@Icons.Material.Filled.Email">
-                <MudStack Class="pt-4">
-                    <MudText Typo="Typo.body2" Color="Color.Secondary" Class="mb-2">
-                        Send en invitation til en person der endnu ikke er registreret på Mini Møder.
-                    </MudText>
-                    <MudTextField @bind-Value="_inviteEmail"
-                                  Label="Email-adresse"
-                                  Variant="Variant.Outlined"
-                                  InputType="InputType.Email"
-                                  Disabled="@_isInviting"
-                                  Validation="@(new EmailAddressAttribute { ErrorMessage = "Indtast venligst en gyldig email-adresse." })"
-                                  Immediate
-                                  HelperText="Personen modtager en email med invitation til at oprette en konto og deltage i gruppen." />
-                </MudStack>
-            </MudTabPanel>
-        </MudTabs>
-    </DialogContent>
-    <DialogActions>
-        <MudButton OnClick="Cancel" Disabled="_isInviting">Annuller</MudButton>
-        <MudButton Color="Color.Primary"
-                   Variant="Variant.Filled"
-                   OnClick="InviteUser"
-                   Disabled="@(IsInviteButtonDisabled)">
-            @if (_isInviting)
-            {
-                <MudProgressCircular Size="Size.Small" Indeterminate />
-                <MudText Class="ml-2">Inviterer...</MudText>
-            }
-            else
-            {
-                <text>Inviter</text>
-            }
-        </MudButton>
-    </DialogActions>
+		@if (_byEmail)
+		{
+			<label class="dialog-field">
+				<span>E-mail</span>
+				<input type="email" placeholder="navn@eksempel.dk" disabled="@_isInviting" @bind="_inviteEmail" @bind:event="oninput" />
+			</label>
+			<p class="dialog-hint">Personen får en e-mail med et link til at oprette en konto og blive medlem af gruppen.</p>
+		}
+		else
+		{
+			<label class="dialog-field">
+				<span>Søg efter navn</span>
+				<input type="search" placeholder="Skriv mindst to bogstaver" autocomplete="off" disabled="@_isInviting" value="@_searchText" @oninput="SearchAsync" />
+			</label>
+			<div class="dialog-people-list" aria-live="polite">
+				@foreach (var user in _users.Take(MaxUsers))
+				{
+					var isSelected = user.Id == _selectedUser?.Id;
+					<button type="button" class="dialog-person" aria-pressed="@(isSelected ? "true" : "false")"
+							disabled="@_isInviting" @onclick="() => _selectedUser = user" @key="user.Id">
+						<InitialAvatar Name="@user.DisplayName" PictureUrl="@user.ProfilePictureUrl" Size="44" />
+						<span>
+							<strong>@user.DisplayName</strong>
+							@if (!string.IsNullOrEmpty(user.UserName))
+							{
+								@($"@{user.UserName}")
+							}
+						</span>
+						@if (isSelected)
+						{
+							<MudIcon Icon="@Icons.Material.Filled.Check" Color="Color.Primary" aria-hidden="true" />
+						}
+					</button>
+				}
+				@if (_users.Count > MaxUsers)
+				{
+					<p class="dialog-hint">Kun de første @MaxUsers vises. Skriv mere af navnet for at finde flere.</p>
+				}
+				else if (_hasSearched && _users.Count is 0)
+				{
+					<p class="dialog-hint">Ingen brugere fundet. Du kan sende en invitation på e-mail i stedet.</p>
+				}
+			</div>
+		}
+	</DialogContent>
+	<DialogActions>
+		<MudButton OnClick="@(() => MudDialog.Cancel())" Disabled="_isInviting" Variant="Variant.Outlined" Color="Color.Info">Annuller</MudButton>
+		<MudButton OnClick="InviteAsync" Disabled="@(_isInviting || !CanInvite)" Variant="Variant.Filled" Color="Color.Primary">
+			@(_isInviting ? "Inviterer..." : "Invitér")
+		</MudButton>
+	</DialogActions>
 </MudDialog>
 
 @code {
-    private const int SearchUserTab = 0;
-    private const int InviteByEmailTab = 1;
+	private const int MaxUsers = 10;
+	private static readonly TimeSpan _searchDelay = TimeSpan.FromMilliseconds(300);
+	private static readonly EmailAddressAttribute _emailRule = new();
 
-    [CascadingParameter] IMudDialogInstance MudDialog { get; set; } = null!;
-    [Parameter] public required Guid GroupId { get; set; }
-    [Parameter] public required string CurrentUserId { get; set; }
+	[CascadingParameter]
+	private IMudDialogInstance MudDialog { get; set; } = null!;
 
-    private UserSlim? _selectedUser;
-    private string _inviteEmail = string.Empty;
-    private bool _isInviting;
-    private int _activeTab;
+	[Parameter, EditorRequired]
+	public required Guid GroupId { get; set; }
 
-    private bool IsInviteButtonDisabled
-    {
-        get
-        {
-            if (_isInviting) return true;
+	[Parameter, EditorRequired]
+	public required string GroupName { get; set; }
 
-            if (_activeTab == SearchUserTab)
-            {
-                return _selectedUser is null;
-            }
+	[Parameter]
+	public string? GroupPictureUrl { get; set; }
 
-            // InviteByEmailTab
-            var trimmedEmail = _inviteEmail?.Trim();
-            return string.IsNullOrWhiteSpace(trimmedEmail) || !IsValidEmail(trimmedEmail);
-        }
-    }
+	[Parameter, EditorRequired]
+	public required string CurrentUserId { get; set; }
 
-    private static bool IsValidEmail(string email)
-    {
-        return new EmailAddressAttribute().IsValid(email);
-    }
+	private bool _byEmail;
+	private bool _isInviting;
+	private string _inviteEmail = "";
+	private string _searchText = "";
+	private bool _hasSearched;
+	private List<UserSlim> _users = [];
+	private UserSlim? _selectedUser;
 
-    private Task UserSelected(UserSlim? user)
-    {
-        _selectedUser = user;
-        StateHasChanged();
-        return Task.CompletedTask;
-    }
+	private bool CanInvite => _byEmail ? _emailRule.IsValid(_inviteEmail.Trim()) : _selectedUser is not null;
 
-    private void ClearSelection()
-    {
-        _selectedUser = null;
-    }
+	private async Task SearchAsync(ChangeEventArgs args)
+	{
+		var searchText = args.Value?.ToString() ?? "";
+		_searchText = searchText;
+		_selectedUser = null;
 
-    private void Cancel()
-    {
-        MudDialog.Cancel();
-    }
+		if (searchText.Trim().Length < 2)
+		{
+			_users = [];
+			_hasSearched = false;
+			return;
+		}
 
-    private async Task InviteUser()
-    {
-        _isInviting = true;
+		try
+		{
+			await Task.Delay(_searchDelay, CancellationToken);
+			if (searchText != _searchText)
+			{
+				return;
+			}
 
-        if (_activeTab == SearchUserTab)
-        {
-            if (_selectedUser is null)
-            {
-                _isInviting = false;
-                return;
-            }
+			var users = await UserSearchService.GetUsersByNameAsync(CurrentUserId, searchText.Trim(), CancellationToken);
 
-            var result = await MembershipService.InviteUserToGroupAsync(GroupId, _selectedUser.Id, CancellationToken);
+			// They may have typed more while we searched
+			if (searchText == _searchText)
+			{
+				_users = users;
+				_selectedUser = null;
+				_hasSearched = true;
+			}
+		}
+		catch (OperationCanceledException)
+		{
+			// The dialog was closed
+		}
+		catch (Exception exception)
+		{
+			Logger.LogError(exception, "User search failed while inviting to group {GroupId}", GroupId);
 
-            result.Switch(
-                success =>
-                {
-                    Snackbar.Add($"{_selectedUser.DisplayName} er blevet inviteret til gruppen.", Severity.Success);
-                    MudDialog.Close(DialogResult.Ok(true));
-                },
-                error =>
-                {
-                    Snackbar.Add(error.Value, Severity.Error);
-                    _isInviting = false;
-                    StateHasChanged();
-                }
-            );
-        }
-        else // InviteByEmailTab
-        {
-            var email = _inviteEmail?.Trim();
-            if (string.IsNullOrWhiteSpace(email) || !IsValidEmail(email))
-            {
-                _isInviting = false;
-                return;
-            }
+			// A late failure must not remove newer results
+			if (searchText == _searchText)
+			{
+				_users = [];
+				_selectedUser = null;
+				_hasSearched = false;
+				Snackbar.Add("Søgningen mislykkedes. Prøv igen.", Severity.Error);
+			}
+		}
+	}
 
-            var result = await MembershipService.InviteByEmailAsync(GroupId, email, CancellationToken);
+	private async Task InviteAsync()
+	{
+		if (_isInviting || !CanInvite)
+		{
+			return;
+		}
 
-            result.Switch(
-                success =>
-                {
-                    Snackbar.Add($"Invitation sendt til {email}.", Severity.Success);
-                    MudDialog.Close(DialogResult.Ok(true));
-                },
-                error =>
-                {
-                    Snackbar.Add(error.Value, Severity.Error);
-                    _isInviting = false;
-                    StateHasChanged();
-                }
-            );
-        }
-    }
+		_isInviting = true;
+		var byEmail = _byEmail;
+		var email = _inviteEmail.Trim();
+		var user = _selectedUser;
+		var result = byEmail
+			? await MembershipService.InviteByEmailAsync(GroupId, email, CancellationToken)
+			: await MembershipService.InviteUserToGroupAsync(GroupId, user!.Id, CancellationToken);
+
+		result.Switch(
+			_ =>
+			{
+				Snackbar.Add(byEmail ? $"Invitation sendt til {email}." : $"{user!.DisplayName} er blevet inviteret til gruppen.", Severity.Success);
+				MudDialog.Close(DialogResult.Ok(true));
+			},
+			error => Snackbar.Add(error.Value, Severity.Error));
+		_isInviting = false;
+	}
 }

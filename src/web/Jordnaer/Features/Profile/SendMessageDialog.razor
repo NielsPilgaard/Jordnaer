@@ -1,13 +1,21 @@
 @inject IChatService ChatService
 
-<MudDialog DefaultFocus="DefaultFocus.FirstChild" Style="width: 500px">
+<MudDialog DefaultFocus="DefaultFocus.None" Class="@(Recipient is null ? "" : "dialog-people")">
+    <TitleContent>
+        <DialogHeader Title="@Title" PictureName="@Recipient?.DisplayName" PictureUrl="@Recipient?.ProfilePictureUrl" />
+    </TitleContent>
     <DialogContent>
-        <MudTextField Disabled="_startingChat" @bind-Value="_userText" FullWidth AutoGrow Lines="3" AutoFocus
-            TextUpdateSuppression="false" OnKeyDown="StartChatOnEnter" />
+        <label class="dialog-field">
+            <span>Besked</span>
+            <textarea rows="4" disabled="@_startingChat" @ref="_input" @bind="_userText" @bind:event="oninput" @onkeydown="StartChatOnEnter"></textarea>
+        </label>
     </DialogContent>
     <DialogActions>
-        <MudIconButton Color="@(string.IsNullOrEmpty(_userText) ? Color.Default : Color.Info)"
-            Icon="@Icons.Material.Filled.Send" OnClick="StartChat" />
+        <MudButton OnClick="@(() => MudDialog.Cancel())" Disabled="_startingChat" Variant="Variant.Outlined" Color="Color.Info">Annuller</MudButton>
+        <MudButton OnClick="StartChat" Disabled="@(_startingChat || string.IsNullOrWhiteSpace(_userText))" Variant="Variant.Filled"
+                   Color="Color.Primary" StartIcon="@Icons.Material.Filled.Send">
+            Send
+        </MudButton>
     </DialogActions>
 </MudDialog>
 @code {
@@ -15,9 +23,24 @@
     [Parameter] public required string InitiatorId { get; set; }
     [Parameter] public required List<UserSlim> Recipients { get; set; }
     [Parameter] public string? ChatName { get; set; }
+    [Parameter] public required string Title { get; set; }
 
     private bool _startingChat = false;
     private string _userText = string.Empty;
+    private ElementReference _input;
+
+    /// <summary>
+    /// Null when the message goes to more than one person.
+    /// </summary>
+    private UserSlim? Recipient => Recipients.Where(user => user.Id != InitiatorId).ToList() is [var recipient] ? recipient : null;
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender)
+        {
+            await _input.FocusAsync();
+        }
+    }
 
     private async Task StartChatOnEnter(KeyboardEventArgs keyboardEventArgs)
     {
@@ -33,7 +56,7 @@
     }
     public async Task StartChat()
     {
-        if (_startingChat)
+        if (_startingChat || string.IsNullOrWhiteSpace(_userText))
         {
             return;
         }

@@ -11,36 +11,31 @@
 </div>
 
 
-<MudDialog @bind-Visible="_dialogIsOpen">
+<MudDialog @bind-Visible="_dialogIsOpen" Options="_dialogOptions" Class="dialog-danger">
+    <TitleContent>
+        <DialogHeader Title="Slet din bruger" />
+    </TitleContent>
     <DialogContent>
-        <MudText Typo="Typo.h5">Sletning af bruger</MudText>
-        <MudText Typo="Typo.body1" Class="mt-3">
-            Når du trykker på "Slet Bruger", vil du modtage en e-mail med et link til at bekræfte sletningen.
-            Tjek uønsket post hvis du ikke modtager e-mailen indenfor et par minutter.
-        </MudText>
-        <MudText Typo="Typo.body1" Class="mt-3">
-            Dette vil permanent slette din bruger og alle tilknyttede data.
-            Denne handling kan ikke fortrydes.
-        </MudText>
-        <MudText Typo="Typo.body1" Class="mt-3">
-            Indtast din e-mail <code>@_userEmail</code> for at fortsætte
-        </MudText>
-        <MudTextField Immediate Label="Email" @bind-Value="@_inputEmail" Class="mt-3" />
+        <p>Din bruger og alt, hvad der hører til den, bliver slettet. <strong>Det kan ikke fortrydes.</strong></p>
+        <p>
+            Du får en e-mail med et link, hvor du bekræfter sletningen. Kig i uønsket post, hvis den ikke kommer inden for et par minutter.
+        </p>
+        <label class="dialog-field">
+            <span>Skriv @_userEmail for at fortsætte</span>
+            <input type="email" autocomplete="off" placeholder="Din e-mail" @bind="_inputEmail" @bind:event="oninput" />
+        </label>
     </DialogContent>
     <DialogActions>
-        <MudButton Color="Color.Default" OnClick="CloseDialog" Variant="Variant.Filled">
-            Annuller
-        </MudButton>
-        <MudButton ButtonType="ButtonType.Submit" Color="Color.Error" Disabled="@(!EmailConfirmed)"
-            OnClick="DeleteAccount" Variant="Variant.Filled">
-            Slet Bruger
-        </MudButton>
+        <MudButton OnClick="CloseDialog" Variant="Variant.Outlined" Color="Color.Info">Annuller</MudButton>
+        <MudButton OnClick="DeleteAccount" Disabled="@(!EmailConfirmed)" Variant="Variant.Filled" Color="Color.Error">Slet min bruger</MudButton>
     </DialogActions>
 </MudDialog>
 
 @code {
     [CascadingParameter]
     public required Task<AuthenticationState> AuthenticationState { get; set; }
+
+    private static readonly DialogOptions _dialogOptions = new() { MaxWidth = MaxWidth.ExtraSmall, FullWidth = true };
 
     private bool _dialogIsOpen = false;
     private string? _inputEmail;

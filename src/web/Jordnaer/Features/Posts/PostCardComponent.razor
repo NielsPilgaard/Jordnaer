@@ -140,13 +140,12 @@
 
     private async Task DeletePostAsync()
     {
-        var result = await DialogService.ShowMessageBox(
-        "Slet opslag?",
-        "Er du sikker på at du vil slette dette opslag?",
-        yesText: "Slet",
-        cancelText: "Annuller");
+        var confirmed = await DialogService.ConfirmAsync(
+            "Slet opslaget?",
+            "Opslaget forsvinder for alle. Det kan ikke fortrydes.",
+            "Slet opslag");
 
-        if (result != true)
+        if (!confirmed)
         {
             return;
         }

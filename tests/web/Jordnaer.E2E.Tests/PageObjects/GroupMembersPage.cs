@@ -17,9 +17,32 @@ public class GroupMembersPage(IPage page)
 	public ILocator GetMember(string displayName) =>
 		page.GetByRole(AriaRole.Row).Filter(new LocatorFilterOptions { HasText = displayName });
 
-	public async Task ApproveAsync(string displayName)
+	public Task ApproveAsync(string displayName) => ChooseInMenuAsync(displayName, "Godkend");
+
+	public async Task MakeAdministratorAsync(string displayName)
+	{
+		await ChooseInMenuAsync(displayName, "Rediger");
+		await Dialog.GetByLabel("Adgang").SelectOptionAsync("Administrator");
+		await AnswerDialogAsync("Gem");
+	}
+
+	public async Task RemoveAsync(string displayName)
+	{
+		await ChooseInMenuAsync(displayName, "Fjern");
+		await AnswerDialogAsync("Fjern medlem");
+	}
+
+	private ILocator Dialog => page.GetByRole(AriaRole.Dialog);
+
+	private async Task ChooseInMenuAsync(string displayName, string item)
 	{
 		await GetMember(displayName).GetByRole(AriaRole.Button).ClickAsync();
-		await page.Locator(".mud-menu-item", new PageLocatorOptions { HasText = "Godkend" }).ClickAsync();
+		await page.Locator(".mud-menu-item", new PageLocatorOptions { HasText = item }).ClickAsync();
+	}
+
+	private async Task AnswerDialogAsync(string answer)
+	{
+		await Dialog.GetByRole(AriaRole.Button, new LocatorGetByRoleOptions { Name = answer, Exact = true }).ClickAsync();
+		await Dialog.WaitForAsync(new LocatorWaitForOptions { State = WaitForSelectorState.Detached });
 	}
 }

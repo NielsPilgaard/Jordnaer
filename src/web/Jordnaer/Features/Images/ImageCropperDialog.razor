@@ -3,66 +3,37 @@
 @inject ISnackbar Snackbar
 @implements IAsyncDisposable
 
-<MudDialog>
+<MudDialog Class="@(SquarePicture ? "" : "dialog-people")">
+    <TitleContent>
+        <DialogHeader Title="Beskær dit billede" />
+    </TitleContent>
     <DialogContent>
-        <div class="cropper-dialog-container">
-            <MudText Typo="Typo.h6" Class="mb-3">Beskær dit billede</MudText>
+        @if (ShowWarning)
+        {
+            <MudAlert Severity="Severity.Warning">@WarningMessage</MudAlert>
+        }
 
-            @if (ShowWarning)
+        <p>Træk i billedet eller rammen, til det vigtigste er med.</p>
+
+        <div id="@ImageCropperContainerId" class="@($"crop-area {(SquarePicture ? "" : "round")}")">
+            <img id="@ImageToCropId" src="@ImageDataUrl" alt="Billede til beskæring" />
+        </div>
+
+        <h3 class="dialog-section-title">Sådan kommer det til at se ud</h3>
+        <div class="@($"crop-previews {(SquarePicture ? "" : "round")}")">
+            @foreach (var preview in ProfilePictureConstants.PreviewSizes.OrderByDescending(preview => preview.Size))
             {
-                <MudAlert Severity="Severity.Warning" Class="mb-3">
-                    @WarningMessage
-                </MudAlert>
+                <figure style="--preview-size: @(preview.DisplaySize)px">
+                    <img id="@preview.GetElementId(ComponentId)" alt="" />
+                    <figcaption>@preview.Label</figcaption>
+                </figure>
             }
-
-            <div id="@ImageCropperContainerId" style="max-width: 100%; max-height: 400px; margin-bottom: 1rem;">
-                <img id="@ImageToCropId" src="@ImageDataUrl" alt="Billede til beskæring" style="max-width: 100%;" />
-            </div>
-
-            <MudText Typo="Typo.subtitle2" Class="mb-2">Sådan vil dit billede se ud:</MudText>
-
-            <div class="preview-container mb-4" style="display: flex; gap: 20px; align-items: center; flex-wrap: wrap;">
-                @foreach (var preview in ProfilePictureConstants.PreviewSizes)
-                {
-                    <div style="text-align: center;">
-                        <MudText Typo="Typo.caption">@preview.Label (@(preview.Size)x@(preview.Size))</MudText>
-                        <MudPaper Elevation="2" Class="rounded-circle overflow-hidden" Style="@($"width: {preview.Size}px; height: {preview.Size}px;")">
-                            <img id="@preview.GetElementId(ComponentId)" alt="" style="width: 100%; height: 100%; object-fit: cover;" />
-                        </MudPaper>
-                    </div>
-                }
-            </div>
-
-            <MudExpansionPanels Class="mb-3">
-                <MudExpansionPanel Text="Vejledning til upload af billede" Dense="true">
-                    <MudText Typo="Typo.body2" Class="mb-2">
-                        <strong>Anbefalede billedkrav:</strong>
-                    </MudText>
-                    <MudList T="string" Dense="true" ReadOnly>
-                        <MudListItem T="string" Icon="@Icons.Material.Filled.Image">
-                            <strong class="mr-2">Størrelse:</strong> Mindst 400x400 px for bedste kvalitet
-                        </MudListItem>
-                        <MudListItem T="string" Icon="@Icons.Material.Filled.Photo">
-                            <strong class="mr-2">Format:</strong> JPEG eller PNG
-                        </MudListItem>
-                        <MudListItem T="string" Icon="@Icons.Material.Filled.Storage">
-                            <strong class="mr-2">Maks filstørrelse:</strong> 2 MB
-                        </MudListItem>
-                    </MudList>
-                </MudExpansionPanel>
-            </MudExpansionPanels>
         </div>
     </DialogContent>
     <DialogActions>
-        <MudButton Variant="Variant.Outlined" OnClick="HandleCancel" Disabled="IsSaving">
-            Annuller
-        </MudButton>
-        <MudButton Variant="Variant.Filled" Color="Color.Primary" OnClick="HandleSave" Disabled="IsSaving">
-            @if (IsSaving)
-            {
-                <MudProgressCircular Size="Size.Small" Indeterminate="true" Class="mr-2" />
-            }
-            Gem billede
+        <MudButton OnClick="HandleCancel" Disabled="IsSaving" Variant="Variant.Outlined" Color="Color.Info">Annuller</MudButton>
+        <MudButton OnClick="HandleSave" Disabled="IsSaving" Variant="Variant.Filled" Color="Color.Primary">
+            @(IsSaving ? "Gemmer..." : "Gem billede")
         </MudButton>
     </DialogActions>
 </MudDialog>
@@ -79,6 +50,12 @@
 
     [Parameter]
     public string WarningMessage { get; set; } = string.Empty;
+
+    /// <summary>
+    /// Groups have square pictures, people have round ones.
+    /// </summary>
+    [Parameter]
+    public bool SquarePicture { get; set; }
 
     [Parameter, EditorRequired]
     public EventCallback<byte[]> OnSave { get; set; }

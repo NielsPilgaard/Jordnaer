@@ -53,10 +53,12 @@
             {
 { dialog => dialog.InitiatorId, CurrentUser.Id! },
 { dialog => dialog.Recipients, Recipients.ToList() },
-{ dialog => dialog.ChatName, ChatName }
+{ dialog => dialog.ChatName, ChatName },
+{ dialog => dialog.Title, Text }
             };
 
-            var dialogReference = await DialogService.ShowAsync<SendMessageDialog>("Send besked", parameters);
+            var dialogReference = await DialogService.ShowAsync<SendMessageDialog>(Text, parameters,
+                new DialogOptions { MaxWidth = MaxWidth.ExtraSmall, FullWidth = true });
 
             var dialogResult = await dialogReference.Result;
             if (dialogResult is { Canceled: false, Data: true })

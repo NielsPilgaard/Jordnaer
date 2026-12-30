@@ -1,7 +1,7 @@
 @using Jordnaer.Shared
 @inject IProfileImageService ProfileImageService
 
-<ProfilePictureUpload
+<ProfilePictureUpload SquarePicture
     CurrentProfilePictureUrl="@(Group.ProfilePictureUrl ?? ProfileConstants.Default_Profile_Picture)"
     DisplayName="@Group.Name"
     DisplayInitial="@(string.IsNullOrEmpty(Group.Name) ? '?' : Group.Name[0])"

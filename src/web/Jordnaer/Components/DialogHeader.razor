@@ -1,0 +1,34 @@
+@* Goes in the TitleContent of a MudDialog. Set the color with the dialog's Class, see dialogs.css. *@
+<div class="dialog-header">
+	@if (PictureName is not null)
+	{
+		<InitialAvatar Name="@PictureName" PictureUrl="@PictureUrl" Square="SquarePicture" Size="48" />
+	}
+	<div class="dialog-header-text">
+		<h2 class="dialog-title">@Title</h2>
+		@if (!string.IsNullOrWhiteSpace(Subtitle))
+		{
+			<p>@Subtitle</p>
+		}
+	</div>
+</div>
+
+@code {
+	[Parameter, EditorRequired]
+	public required string Title { get; set; }
+
+	[Parameter]
+	public string? Subtitle { get; set; }
+
+	/// <summary>
+	/// The person or group the dialog is about. Null shows no picture.
+	/// </summary>
+	[Parameter]
+	public string? PictureName { get; set; }
+
+	[Parameter]
+	public string? PictureUrl { get; set; }
+
+	[Parameter]
+	public bool SquarePicture { get; set; }
+}
