@@ -628,19 +628,6 @@ else
     private int _selectedDays = 30;
     private EditPartnerModel _editModel = new();
 
-    private static readonly TimeZoneInfo _copenhagenTimeZone = GetCopenhagenTimeZone();
-
-    private static TimeZoneInfo GetCopenhagenTimeZone()
-    {
-        if (TimeZoneInfo.TryFindSystemTimeZoneById("Romance Standard Time", out var tz))
-            return tz;
-
-        if (TimeZoneInfo.TryFindSystemTimeZoneById("Europe/Copenhagen", out tz))
-            return tz;
-
-        return TimeZoneInfo.Utc;
-    }
-
     private List<ChartSeries> _chartSeries = [];
     private string[] _xAxisLabels = [];
 
@@ -729,10 +716,10 @@ else
             CanHavePartnerCard = _partner.CanHavePartnerCard,
             CanHaveAd = _partner.CanHaveAd,
             DisplayStartDate = _partner.DisplayStartUtc.HasValue
-                ? TimeZoneInfo.ConvertTimeFromUtc(_partner.DisplayStartUtc.Value, _copenhagenTimeZone).Date
+                ? _partner.DisplayStartUtc.Value.ToDanishTime().Date
                 : null,
             DisplayEndDate = _partner.DisplayEndUtc.HasValue
-                ? TimeZoneInfo.ConvertTimeFromUtc(_partner.DisplayEndUtc.Value, _copenhagenTimeZone).Date
+                ? _partner.DisplayEndUtc.Value.ToDanishTime().Date
                 : null
         };
         _isEditing = true;
@@ -762,12 +749,12 @@ else
                 DisplayStartUtc = _editModel.DisplayStartDate.HasValue
                     ? TimeZoneInfo.ConvertTimeToUtc(
                         DateTime.SpecifyKind(_editModel.DisplayStartDate.Value.Date, DateTimeKind.Unspecified),
-                        _copenhagenTimeZone)
+                        DanishTime.TimeZone)
                     : null,
                 DisplayEndUtc = _editModel.DisplayEndDate.HasValue
                     ? TimeZoneInfo.ConvertTimeToUtc(
                         DateTime.SpecifyKind(_editModel.DisplayEndDate.Value.Date.AddDays(1).AddTicks(-1), DateTimeKind.Unspecified),
-                        _copenhagenTimeZone)
+                        DanishTime.TimeZone)
                     : null
             };
 

@@ -16,6 +16,22 @@ public static class ChatDtoExtensions
 
 		return chat.Recipients.FirstOrDefault()?.ProfilePictureUrl ?? ProfileConstants.Default_Profile_Picture;
 	}
+
+	/// <summary>
+	/// What the chat list shows below the name.
+	/// </summary>
+	public static string GetLastMessageText(this ChatDto chat, string currentUserId)
+	{
+		if (chat.LastMessage is null)
+		{
+			return "Ingen beskeder endnu";
+		}
+
+		return chat.LastMessage.SenderId == currentUserId
+				   ? $"Dig: {chat.LastMessage.Text}"
+				   : chat.LastMessage.Text;
+	}
+
 	public static string GetDisplayName(this ChatDto chat, string currentUserId)
 	{
 		if (chat.DisplayName is not null)

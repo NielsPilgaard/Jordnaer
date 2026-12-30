@@ -117,6 +117,9 @@
     [Parameter]
     public EventCallback<ChatDto?> ActiveChatChanged { get; set; }
 
+    [Parameter]
+    public EventCallback<ChatMessageDto> OnMessageSent { get; set; }
+
     [Parameter, EditorRequired]
     public bool IsMobile { get; set; }
 
@@ -228,6 +231,7 @@
         await _messageInput.Clear();
 
         ActiveChat.Messages.Add(message);
+        await OnMessageSent.InvokeAsync(message);
 
         if (ActiveChat.Messages.Count is 1) // If we have 1 message, we just started the chat
         {

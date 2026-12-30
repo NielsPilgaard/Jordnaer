@@ -1,4 +1,8 @@
+using Jordnaer.Database;
 using Jordnaer.E2E.Tests.Infrastructure;
+using Jordnaer.Shared;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Playwright;
 using Microsoft.Playwright.NUnit;
 using NUnit.Framework;
@@ -87,6 +91,40 @@ public class ChatTests : PlaywrightTest
 	}
 
 	[Test]
+	public async Task Chat_List_Shows_The_Newest_Message_First()
+	{
+		var older = $"Ældst {Guid.NewGuid():N}";
+		var newer = $"Nyest {Guid.NewGuid():N}";
+		var sent = $"Sendt {Guid.NewGuid():N}";
+		var received = $"Modtaget {Guid.NewGuid():N}";
+		// Newer than chats in other tests have been so far, so both start near the top
+		var olderChatId = await AddChatAsync(older, DateTime.UtcNow.AddMinutes(-2));
+		var newerChatId = await AddChatAsync(newer, DateTime.UtcNow.AddMinutes(-1));
+
+		var page = await SetUpFixture.Context.NewPageAsync();
+		var chatPage = page.CreateChatPage();
+		await chatPage.NavigateAsync(SetUpFixture.BaseUrl, $"/chat/{olderChatId}");
+		await ExpectAboveAsync(chatPage.GetThread(newer), chatPage.GetThread(older));
+
+		await chatPage.SendMessageAsync(sent);
+		await Expect(chatPage.GetThread($"Dig: {sent}")).ToBeVisibleAsync();
+		await ExpectAboveAsync(chatPage.GetThread(sent), chatPage.GetThread(newer));
+
+		var otherPage = await SetUpFixture.ContextB.NewPageAsync();
+		var otherChatPage = otherPage.CreateChatPage();
+		await otherChatPage.NavigateAsync(SetUpFixture.BaseUrl, $"/chat/{newerChatId}");
+		await otherChatPage.SendMessageAsync(received);
+		await Expect(chatPage.GetThread(received)).ToContainTextAsync("Ulæst", new() { Timeout = 15_000 });
+		await ExpectAboveAsync(chatPage.GetThread(received), chatPage.GetThread(sent));
+
+		await chatPage.GetThread(received).ClickAsync();
+		await Expect(chatPage.GetThread(received)).Not.ToContainTextAsync("Ulæst");
+
+		await page.CloseAsync();
+		await otherPage.CloseAsync();
+	}
+
+	[Test]
 	public async Task Chat_Should_Hide_Footers()
 	{
 		var page = await SetUpFixture.Context.NewPageAsync();
@@ -97,5 +135,44 @@ public class ChatTests : PlaywrightTest
 		await Expect(chatPage.GetFooterLink("Kontakt")).ToBeHiddenAsync();
 
 		await page.CloseAsync();
+	}
+
+	private static async Task ExpectAboveAsync(ILocator upper, ILocator lower)
+	{
+		var upperBox = await upper.BoundingBoxAsync();
+		var lowerBox = await lower.BoundingBoxAsync();
+
+		Assert.That(upperBox!.Y, Is.LessThan(lowerBox!.Y));
+	}
+
+	/// <summary>
+	/// Adds a chat between user A, user B and a third person, where user B has written one message.
+	/// Other tests write in the chats that only have user A and user B, so they never touch this one.
+	/// </summary>
+	private static async Task<Guid> AddChatAsync(string message, DateTime sentUtc)
+	{
+		await using var context = await SetUpFixture.Services
+			.GetRequiredService<IDbContextFactory<JordnaerDbContext>>().CreateDbContextAsync();
+		var userA = await context.UserProfiles.SingleAsync(user => user.UserName == E2eWebApplicationFactory.UserAEmail);
+		var userB = await context.UserProfiles.SingleAsync(user => user.UserName == E2eWebApplicationFactory.UserBEmail);
+
+		var third = new UserProfile { Id = Guid.NewGuid().ToString(), FirstName = "Tredje", LastName = "Person" };
+		context.UserProfiles.Add(third);
+
+		var chatId = Guid.NewGuid();
+		context.Chats.Add(new Chat
+		{
+			Id = chatId,
+			StartedUtc = sentUtc,
+			LastMessageSentUtc = sentUtc,
+			Messages = [new ChatMessage { Id = Guid.NewGuid(), SenderId = userB.Id, Text = message, SentUtc = sentUtc }]
+		});
+		context.UserChats.AddRange(
+			new UserChat { ChatId = chatId, UserProfileId = userA.Id },
+			new UserChat { ChatId = chatId, UserProfileId = userB.Id },
+			new UserChat { ChatId = chatId, UserProfileId = third.Id });
+		await context.SaveChangesAsync();
+
+		return chatId;
 	}
 }
