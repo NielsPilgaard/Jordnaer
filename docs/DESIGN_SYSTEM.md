@@ -77,6 +77,20 @@ color across the full width. Groups are cream, and people are light blue (`page-
   `page-notice` for the one thing that needs attention.
 - Leave out sections and facts that have no content.
 
+## Chat
+
+The chat is a tool, not a page for browsing, so it has a white background and no `PageBand`. The styles are in `chat.css`,
+where every rule must be limited to the chat, because the file is loaded on all pages.
+
+- The chat fills the window, and only the list and the messages scroll. The height is set for `.mud-layout` in `chat.css`.
+  Anything else in the layout, such as the cookie banner, takes its own room.
+- From 960 px the list and the chat are side by side. Below that, CSS shows one of them, and an open chat hides the top bar.
+- Your own messages are to the right in `PlayLight`, and others are to the left in `Care`. Both are a `bubble` with
+  `bubble-text`, as posts are. The color comes from `--tint`.
+- Messages sent close together share a picture and a time (`ChatMessageRun`), and a line with the date separates the days.
+- Show days and times with `DanishTime`, as "9.24", "I går" or "22. dec.".
+- Unread chats have a bold last message and a dot. Screen readers hear "Ulæst".
+
 ## Typography
 
 ### Font Families

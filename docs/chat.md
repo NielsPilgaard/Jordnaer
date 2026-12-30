@@ -1,9 +1,26 @@
 # Chat
 
+## The page
+
+| Part | File |
+|---|---|
+| Loads the chats, listens to SignalR, and opens and closes chats | `Pages/Chat/ChatPage.razor` |
+| The list, sorted by the newest message | `Features/Chat/ChatSelector.razor` |
+| The open chat: header, messages and message field | `Features/Chat/ChatConversation.razor` |
+| The messages, grouped by day and person | `Features/Chat/ChatMessages.razor`, `ChatMessageRun.cs` |
+| Scrolling, sending with Enter, and fitting the chat above a phone's keyboard | `wwwroot/js/chat.js` |
+
+- The address decides which chat is open, so the browser's back button leads from `/chat/{id}` to the list on `/chat`.
+- `chat.js` owns the message field and calls `SendAsync`. If the connection is down, the text goes back in the field.
+- A message is shown right away, and says "Sendt" when the server has stored it and sent it back through SignalR.
+- `role="log"` makes screen readers announce new messages. Load the messages before the chat is shown, or all of them are read.
+- The number of unread messages is never shown, because a chat gets only one notification until it's read.
+- See [the design system](DESIGN_SYSTEM.md#chat) for the look.
+
 ## Start Chat Flow:
 
-1. User clicks send message button on other user's profile or group's page
-1. User is redirected to the /chat page, where a new chat is opened
+1. User clicks send message button on other user's profile or group's page, or finds someone with the search on the /chat page
+1. A dialog asks for the first message. If they already have a chat, it's opened on the /chat page instead
 1. User sends message to backend
 1. System sends message to topic
 1. System picks up the message from the queue
@@ -18,7 +35,7 @@
 ```mermaid
 
 flowchart
-  UserClick[User clicks send message button on other user's profile or group's page] --> Redirect[User is redirected to /chat]
+  UserClick[User clicks send message button on other user's profile or group's page] --> Redirect[A dialog, or an existing chat on /chat, opens]
   Redirect --> MessageBackend[User sends message to backend]
   MessageBackend --> QueueMessage[Backend sends message to queue]
   QueueMessage --> PickMessage[System picks up the message from the queue]
