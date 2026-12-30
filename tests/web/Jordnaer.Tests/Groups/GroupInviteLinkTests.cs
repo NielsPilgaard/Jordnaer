@@ -1,4 +1,7 @@
+using System.Data.Common;
 using System.Security.Claims;
+using System.Security.Cryptography;
+using System.Text;
 using FluentAssertions;
 using Jordnaer.Database;
 using Jordnaer.Extensions;
@@ -9,9 +12,11 @@ using Jordnaer.Features.Membership;
 using Jordnaer.Features.Metrics;
 using Jordnaer.Features.Notifications;
 using Jordnaer.Shared;
+using Jordnaer.Shared.Notifications;
 using Jordnaer.Tests.Infrastructure;
 using MassTransit;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Diagnostics;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using NSubstitute;
@@ -225,6 +230,128 @@ public class GroupInviteLinkTests(SqlServerContainer<JordnaerDbContext> sqlServe
 		(await GetLinkAsync(link.Id)).RevokedUtc.Should().BeNull();
 	}
 
+	[Fact]
+	public async Task PersonRejectedWhileJoining_StaysRejected()
+	{
+		var link = await CreateLinkAsync();
+		await AddMembershipAsync(_visitorId, MembershipStatus.PendingApprovalFromGroup);
+		var service = MembershipServiceFor(_visitorId,
+			interceptor: new BeforeUpdate("GroupMemberships", () => SetStatusAsAdminAsync(MembershipStatus.Rejected)));
+
+		var result = await service.JoinWithInviteLinkAsync(link.Token);
+
+		result.AsT1.Value.Should().Be(GroupInviteLinkStatus.NeedsApproval);
+		(await GetMembershipAsync(_visitorId))!.MembershipStatus.Should().Be(MembershipStatus.Rejected);
+		(await GetLinkAsync(link.Id)).UseCount.Should().Be(0);
+	}
+
+	[Theory]
+	[InlineData(null)]
+	[InlineData(MembershipStatus.Left)]
+	public async Task LinkRevokedWhileJoining_CanNotBeUsed(MembershipStatus? before)
+	{
+		var link = await CreateLinkAsync();
+		if (before is not null)
+		{
+			await AddMembershipAsync(_visitorId, before.Value);
+		}
+
+		var service = MembershipServiceFor(_visitorId,
+			interceptor: new BeforeUpdate("GroupInviteLinks", () => MembershipServiceFor(_ownerId).RevokeInviteLinkAsync(_group.Id)));
+
+		var result = await service.JoinWithInviteLinkAsync(link.Token);
+
+		result.AsT1.Value.Should().Be(GroupInviteLinkStatus.Closed);
+		((await GetMembershipAsync(_visitorId))?.MembershipStatus).Should().Be(before);
+		(await GetLinkAsync(link.Id)).UseCount.Should().Be(0);
+	}
+
+	[Fact]
+	public async Task PersonJoiningTwiceAtOnce_IsCountedOnce()
+	{
+		var link = await CreateLinkAsync();
+		await AddMembershipAsync(_visitorId, MembershipStatus.Left);
+		using var counter = new CountingListener(JordnaerMetrics.GroupJoinsCounter, new("source", "link"));
+		var service = MembershipServiceFor(_visitorId,
+			interceptor: new BeforeUpdate("GroupMemberships", () => MembershipServiceFor(_visitorId).JoinWithInviteLinkAsync(link.Token)));
+
+		var result = await service.JoinWithInviteLinkAsync(link.Token);
+
+		result.AsT1.Value.Should().Be(GroupInviteLinkStatus.AlreadyMember);
+		counter.Total.Should().Be(1);
+		(await GetLinkAsync(link.Id)).UseCount.Should().Be(1);
+	}
+
+	[Theory]
+	[InlineData(null)]
+	[InlineData(MembershipStatus.Left)]
+	public async Task Join_IsUndone_WhenItCanNotBeCounted(MembershipStatus? before)
+	{
+		var link = await CreateLinkAsync();
+		if (before is not null)
+		{
+			await AddMembershipAsync(_visitorId, before.Value);
+		}
+
+		using var counter = new CountingListener(JordnaerMetrics.GroupJoinsCounter, new("source", "link"));
+		var service = MembershipServiceFor(_visitorId,
+			interceptor: new BeforeUpdate("GroupInviteLinks", () => throw new InvalidOperationException("The database is gone")));
+
+		var result = await service.JoinWithInviteLinkAsync(link.Token);
+
+		result.IsT3.Should().BeTrue();
+		((await GetMembershipAsync(_visitorId))?.MembershipStatus).Should().Be(before);
+		counter.Total.Should().Be(0);
+	}
+
+	[Theory]
+	[InlineData(false)]
+	[InlineData(true)]
+	public async Task InvitedPerson_WhoUsesTheLink_HasTheirInvitationNotificationCleared(bool clearingFails)
+	{
+		var link = await CreateLinkAsync();
+		await AddMembershipAsync(_visitorId, MembershipStatus.PendingApprovalFromUser);
+		var notificationService = Substitute.For<INotificationService>();
+		if (clearingFails)
+		{
+			notificationService.MarkSourceAsReadAsync(default!, default!, default!, default)
+				.ReturnsForAnyArgs(_ => throw new InvalidOperationException());
+		}
+
+		var result = await MembershipServiceFor(_visitorId, notificationService).JoinWithInviteLinkAsync(link.Token);
+
+		result.IsT0.Should().BeTrue();
+		await notificationService.Received(1).MarkSourceAsReadAsync(
+			_visitorId, NotificationSourceType.GroupInvitation, _group.Id.ToString(), Arg.Any<CancellationToken>());
+	}
+
+	[Fact]
+	public async Task RejectedPerson_CanUseTheLink_OnceTheyHaveAcceptedAnEmailInvitation()
+	{
+		var link = await CreateLinkAsync();
+		await AddMembershipAsync(_visitorId, MembershipStatus.Active);
+		await SetStatusAsAdminAsync(MembershipStatus.Rejected);
+		const string emailToken = "email-token";
+		await using (var context = sqlServerContainer.CreateContext())
+		{
+			context.PendingGroupInvites.Add(new PendingGroupInvite
+			{
+				GroupId = _group.Id,
+				Email = "visitor@example.test",
+				TokenHash = Convert.ToBase64String(SHA256.HashData(Encoding.UTF8.GetBytes(emailToken))),
+				ExpiresAtUtc = DateTime.UtcNow.AddDays(1)
+			});
+			await context.SaveChangesAsync();
+		}
+
+		var service = MembershipServiceFor(_visitorId);
+
+		(await service.AcceptPendingInviteAsync(_visitorId, emailToken)).IsT0.Should().BeTrue();
+		await service.LeaveMembership(_group.Name);
+
+		(await service.JoinWithInviteLinkAsync(link.Token)).IsT0.Should().BeTrue();
+	}
+
 	private async Task<GroupInviteLink> CreateLinkAsync() =>
 		(await MembershipServiceFor(_ownerId).CreateInviteLinkAsync(_group.Id)).AsT0;
 
@@ -289,12 +416,14 @@ public class GroupInviteLinkTests(SqlServerContainer<JordnaerDbContext> sqlServe
 		result.IsT0.Should().BeTrue();
 	}
 
-	private MembershipService MembershipServiceFor(string? userId) => new(
+	private MembershipService MembershipServiceFor(string? userId,
+		INotificationService? notificationService = null,
+		IInterceptor? interceptor = null) => new(
 		UserWithId(userId),
-		CreateContextFactory(),
+		CreateContextFactory(interceptor),
 		Substitute.For<IEmailService>(),
 		Substitute.For<ILogger<MembershipService>>(),
-		Substitute.For<INotificationService>(),
+		notificationService ?? Substitute.For<INotificationService>(),
 		Substitute.For<INotificationSettingsService>(),
 		Options.Create(new AppOptions { BaseUrl = "https://example.test" }));
 
@@ -305,10 +434,33 @@ public class GroupInviteLinkTests(SqlServerContainer<JordnaerDbContext> sqlServe
 			: new ClaimsIdentity([new Claim(ClaimTypes.NameIdentifier, userId)]))
 	};
 
-	private IDbContextFactory<JordnaerDbContext> CreateContextFactory()
+	private IDbContextFactory<JordnaerDbContext> CreateContextFactory(IInterceptor? interceptor = null)
 	{
 		var contextFactory = Substitute.For<IDbContextFactory<JordnaerDbContext>>();
-		contextFactory.CreateDbContextAsync(Arg.Any<CancellationToken>()).Returns(_ => sqlServerContainer.CreateContext());
+		contextFactory.CreateDbContextAsync(Arg.Any<CancellationToken>()).Returns(_ =>
+			interceptor is null ? sqlServerContainer.CreateContext() : sqlServerContainer.CreateContext(interceptor));
 		return contextFactory;
+	}
+
+	/// <summary>
+	/// Runs <paramref name="action"/> just before the first update of <paramref name="table"/>.
+	/// </summary>
+	private sealed class BeforeUpdate(string table, Func<Task> action) : DbCommandInterceptor
+	{
+		private bool _hasRun;
+
+		public override async ValueTask<InterceptionResult<int>> NonQueryExecutingAsync(DbCommand command,
+			CommandEventData eventData,
+			InterceptionResult<int> result,
+			CancellationToken cancellationToken = default)
+		{
+			if (!_hasRun && command.CommandText.Contains("UPDATE") && command.CommandText.Contains($"[{table}]"))
+			{
+				_hasRun = true;
+				await action();
+			}
+
+			return result;
+		}
 	}
 }
