@@ -298,6 +298,7 @@ public class ChatTests : PlaywrightTest
 		await chatPage.GetMessageInput().FillAsync("Første linje\nAnden linje\nTredje linje");
 
 		await Expect(chatPage.GetHeader("Person")).ToBeHiddenAsync();
+		await Expect(chatPage.Messages).Not.ToBeInViewportAsync(new() { Ratio = 0.7f });
 		var field = (await chatPage.GetMessageInput().BoundingBoxAsync())!;
 		Assert.Multiple(() =>
 		{
