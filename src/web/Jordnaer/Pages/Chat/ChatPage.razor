@@ -34,7 +34,7 @@
         else
         {
             <ChatConversation @key="_activeChat.Id" Chat="_activeChat" IsLastMessageSent="IsLastMessageSent"
-                OnMessageSent="OnMessageSent" OnBack="BackToList" />
+                OnMessageSending="OnMessageSending" OnMessageSent="OnMessageSent" OnBack="BackToList" />
         }
     </div>
 </MudLoading>
@@ -176,13 +176,14 @@
         await ChatSignalRClient.StartAsync();
     }
 
+    private void OnMessageSending(ChatMessageDto message) => _unsentMessageIds.Add(message.Id);
+
     private void OnMessageSent(ChatMessageDto message)
     {
-        _unsentMessageIds.Add(message.Id);
-
-        if (_activeChat is not null)
+        var chat = _chats.FirstOrDefault(chat => chat.Id == message.ChatId);
+        if (chat is not null)
         {
-            ShowAsLastMessage(_activeChat, message);
+            ShowAsLastMessage(chat, message);
         }
     }
 

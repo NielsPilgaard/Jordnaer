@@ -1,6 +1,6 @@
 ---
 title: 'Task 03: Group invite link and QR code'
-status: 'Built, in review'
+status: 'Merged'
 description: >-
   A reusable link and QR code that group admins can post in an existing Facebook group or hang on a wall.
   People who use it join without waiting for approval.
