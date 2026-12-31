@@ -70,9 +70,8 @@ Choices made along the way:
 - Without a connection, the text stays in the field with a warning above it. The warning is hidden along with the header.
 
 Checked with Maestro on an Android 16 emulator with Chrome 133: the keyboard doesn't cover the message field, upright or
-sideways, and Enter on the keyboard sends.
-
-Left: check the same in Safari on an iPhone. A test covers it with a simulated keyboard only.
+sideways, and Enter on the keyboard sends. The same goes for Safari on simulated iPhones with iOS 18.6 and 26.2, using a saved
+copy of the chat with its real script and styles.
 
 ### 1. Chat list
 

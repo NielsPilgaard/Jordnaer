@@ -15,6 +15,8 @@
 - `chat.js` owns the message field and calls `SendAsync`. If the connection is down, the text stays in the field
   and a warning is shown, unless there's only room for the message field. Blazor never answers a call made without a
   connection, so `chat.js` asks `window.blazorConnection` from `boot.js`.
+- An iPhone reports Shift when its keyboard is about to write a capital letter, so only a Shift key that is held down makes
+  Enter a new line.
 - A message is shown right away. If the last message in the chat is your own, it says "Sendt" when the server has stored it
   and sent it back through SignalR.
 - `role="log"` makes screen readers announce new messages. Load the messages before the chat is shown, or all of them are read.
