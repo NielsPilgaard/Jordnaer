@@ -11,7 +11,9 @@
 | Scrolling, sending with Enter, and fitting the chat above a phone's keyboard | `wwwroot/js/chat.js` |
 
 - The address decides which chat is open, so the browser's back button leads from `/chat/{id}` to the list on `/chat`.
-- `chat.js` owns the message field and calls `SendAsync`. If the connection is down, the text goes back in the field.
+- `chat.js` owns the message field and calls `SendAsync`. If the connection is down, the text stays in the field
+  and a warning is shown. Blazor never answers a call made without a connection, so `chat.js` asks `window.blazorConnection`
+  from `boot.js`.
 - A message is shown right away, and says "Sendt" when the server has stored it and sent it back through SignalR.
 - `role="log"` makes screen readers announce new messages. Load the messages before the chat is shown, or all of them are read.
 - The number of unread messages is never shown, because a chat gets only one notification until it's read.

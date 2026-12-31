@@ -65,8 +65,14 @@ Choices made along the way:
 - Without the leaked rules in `chat.css`, the menus in the member list and the switches in the notification settings are to the
   right, as their markup says. Notifications and search dropdowns look the same.
 
-Left: open a chat on a real iPhone and a real Android phone, and check that the keyboard doesn't cover the message field.
-A test covers it with a simulated keyboard only.
+- When there's no room for more than the message field, like on a phone held sideways with the keyboard open, the header is
+  hidden.
+- Without a connection, the text stays in the field with a warning above it.
+
+Checked with Maestro on an Android 16 emulator with Chrome 133: the keyboard doesn't cover the message field, upright or
+sideways, and Enter on the keyboard sends.
+
+Left: check the same in Safari on an iPhone. A test covers it with a simulated keyboard only.
 
 ### 1. Chat list
 
