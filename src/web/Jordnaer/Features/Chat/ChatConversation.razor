@@ -63,6 +63,9 @@
 	public bool IsLastMessageSent { get; set; }
 
 	[Parameter]
+	public EventCallback<ChatMessageDto> OnMessageSending { get; set; }
+
+	[Parameter]
 	public EventCallback<ChatMessageDto> OnMessageSent { get; set; }
 
 	/// <summary>
@@ -101,22 +104,26 @@
 		};
 
 		Chat.Messages.Add(message);
-		await OnMessageSent.InvokeAsync(message);
+		await OnMessageSending.InvokeAsync(message);
 
+		var isSent = false;
 		try
 		{
-			if (Chat.Messages.Count is 1) // If we have 1 message, we just started the chat
-			{
-				await ChatService.StartChatAsync(Chat.ToStartChatCommand(CurrentUser.Id!));
-			}
-			else
-			{
-				await ChatService.SendMessageAsync(message);
-			}
+			isSent = Chat.Messages.Count is 1 // If we have 1 message, we just started the chat
+				? (await ChatService.StartChatAsync(Chat.ToStartChatCommand(CurrentUser.Id!))).IsT0
+				: (await ChatService.SendMessageAsync(message)).IsT0;
 		}
 		catch (Exception exception)
 		{
 			Logger.LogError(exception, "Failed to send a message in chat {ChatId}", Chat.Id);
+		}
+
+		if (isSent)
+		{
+			await OnMessageSent.InvokeAsync(message);
+		}
+		else
+		{
 			Snackbar.Add("Beskeden blev ikke sendt. Prøv igen om lidt.", Severity.Error);
 		}
 	}
