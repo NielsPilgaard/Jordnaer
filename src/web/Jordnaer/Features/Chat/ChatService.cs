@@ -43,7 +43,6 @@ public class ChatService(
 						  .Chats
 						  .AsNoTracking()
 						  .Where(chat => chat.Recipients.Any(recipient => recipient.Id == userId))
-						  .OrderByDescending(chat => chat.LastMessageSentUtc)
 						  .Select(chat => new ChatDto
 						  {
 							  DisplayName = chat.DisplayName,
@@ -51,6 +50,10 @@ public class ChatService(
 							  LastMessageSentUtc = chat.LastMessageSentUtc,
 							  StartedUtc = chat.StartedUtc,
 							  Recipients = chat.Recipients.Select(recipient => recipient.ToUserSlim()).ToList(),
+							  LastMessage = chat.Messages
+												.OrderByDescending(message => message.SentUtc)
+												.Select(message => message.ToChatMessageDto())
+												.FirstOrDefault(),
 							  UnreadMessageCount = context.Notifications.AsNoTracking().Count(n =>
 								  n.RecipientId == userId &&
 								  n.SourceType == NotificationSourceType.Chat &&
@@ -59,7 +62,7 @@ public class ChatService(
 						  })
 						  .ToListAsync(cancellationToken);
 
-		return chats;
+		return [.. chats.OrderByDescending(chat => chat.LastActivityUtc)];
 	}
 
 	public async Task<OneOf<Success, Error<string>>> MarkMessagesAsReadAsync(string userId, Guid chatId, CancellationToken cancellationToken = default)

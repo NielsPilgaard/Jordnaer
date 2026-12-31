@@ -15,9 +15,21 @@ public class ChatDto
 	public int UnreadMessageCount { get; set; }
 
 	public List<ChatMessageDto> Messages { get; set; } = [];
+
+	/// <summary>
+	/// Known even when <see cref="Messages"/> hasn't been loaded. <c>null</c> until someone writes in the chat.
+	/// </summary>
+	public ChatMessageDto? LastMessage { get; set; }
+
 	public List<UserSlim> Recipients { get; init; } = [];
 
 	public DateTime LastMessageSentUtc { get; init; }
 	public DateTime StartedUtc { get; init; } = DateTime.UtcNow;
+
+	/// <summary>
+	/// Chats are listed by this, newest first.
+	/// </summary>
+	public DateTime LastActivityUtc => LastMessage?.SentUtc ?? StartedUtc;
+
 	public bool HasUnreadMessages => UnreadMessageCount > 0;
 }

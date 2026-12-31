@@ -1,11 +1,11 @@
-@* Shown when nothing matches a search *@
+@* Shown when nothing matches a search, or a list is still empty *@
 <div class="empty-result">
 	<img src="/images/bier.png" alt="" width="90" />
 	<h3>@Title</h3>
 	<p>@Text</p>
 	@if (ButtonText is not null)
 	{
-		<MudButton Class="pill-button" Variant="Variant.Outlined" Color="Color.Info" OnClick="OnReset">@ButtonText</MudButton>
+		<MudButton Class="pill-button" Variant="Variant.Outlined" Color="Color.Info" Href="@ButtonHref" OnClick="OnReset">@ButtonText</MudButton>
 	}
 </div>
 
@@ -21,6 +21,12 @@
 	/// </summary>
 	[Parameter]
 	public string? ButtonText { get; set; }
+
+	/// <summary>
+	/// Makes the button a link, instead of calling <see cref="OnReset"/>.
+	/// </summary>
+	[Parameter]
+	public string? ButtonHref { get; set; }
 
 	[Parameter]
 	public EventCallback OnReset { get; set; }

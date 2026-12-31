@@ -8,6 +8,7 @@ public static class StartChatExtensions
             Id = startChat.Id,
             Recipients = startChat.Recipients,
             Messages = startChat.Messages,
+            LastMessage = startChat.Messages.LastOrDefault(),
             LastMessageSentUtc = startChat.LastMessageSentUtc,
             StartedUtc = startChat.StartedUtc,
             DisplayName = startChat.DisplayName,

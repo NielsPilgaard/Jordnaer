@@ -1,6 +1,6 @@
 ---
 title: 'Task 12: Redesign the chat'
-status: 'Planned'
+status: 'In progress'
 description: >-
   Give the chat the look of the redesigned pages, show the last message in the chat list, and keep the message field and the
   other person's name visible while reading.
@@ -35,7 +35,21 @@ Do this before the [bottom bar](10-mobile-bottom-bar.md), because both change th
 
 ## Steps
 
-One PR each, in this order.
+One PR each, in this order. Each branch builds on the one before.
+
+| Step | Branch | Status |
+|---|---|---|
+| 1. Chat list | `feat/12-chat-list` | Built, in review |
+| 2. Conversation | `feat/12-chat-conversation` | Next |
+| 3. Message field and layout | `feat/12-chat-layout` | |
+| 4. Clean up | `feat/12-chat-cleanup` | |
+
+Choices made along the way:
+
+- The list is sorted by the time of the last message, not `Chat.LastMessageSentUtc`, which is the time the chat was opened
+  until someone writes a second message.
+- A chat without messages says "Ingen beskeder endnu" and counts from when it was started.
+- Messages you send from another device also show up in an open chat.
 
 ### 1. Chat list
 

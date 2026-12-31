@@ -91,6 +91,14 @@ public class ChatPage
 	}
 
 	/// <summary>
+	/// A row in the list of chats.
+	/// </summary>
+	public ILocator GetThread(string lastMessage) =>
+		_page.GetByRole(AriaRole.List, new PageGetByRoleOptions { Name = "Dine samtaler" })
+			 .GetByRole(AriaRole.Button)
+			 .Filter(new LocatorFilterOptions { HasText = lastMessage });
+
+	/// <summary>
 	/// Shown when the server has stored the last message.
 	/// </summary>
 	public ILocator MessageSentMark => _page.GetByTitle("Din besked er blevet sendt");

@@ -40,7 +40,7 @@
                     </MudItem>
                 }
 
-                <ChatMessageList @bind-ActiveChat="_activeChat" IsMobile="_isMobile"
+                <ChatMessageList @bind-ActiveChat="_activeChat" IsMobile="_isMobile" OnMessageSent="ShowAsLastMessage"
                     LastMessageWasSentSuccessfullyByCurrentUser="LastMessageWasSentSuccessfullyByCurrentUser" />
             </MudGrid>
         }
@@ -66,7 +66,7 @@
                         </MudItem>
                     }
 
-                    <ChatMessageList @bind-ActiveChat="_activeChat" IsMobile="_isMobile"
+                    <ChatMessageList @bind-ActiveChat="_activeChat" IsMobile="_isMobile" OnMessageSent="ShowAsLastMessage"
                         LastMessageWasSentSuccessfullyByCurrentUser="LastMessageWasSentSuccessfullyByCurrentUser" />
                 </MudGrid>
             </MudPaper>
@@ -176,6 +176,7 @@
             var chatDto = chat.ToChatDto();
             chatDto.UnreadMessageCount++;
             _chats.Insert(0, chatDto);
+            SortChats();
             LastMessageWasSentSuccessfullyByCurrentUser = false;
 
             await InvokeAsync(StateHasChanged);
@@ -189,6 +190,15 @@
                 return;
             }
 
+            var messageDto = message.ToChatMessageDto();
+            ShowAsLastMessage(chat, messageDto);
+
+            // Your own messages are already there, unless you sent them from another device
+            if (chat.Messages.All(existing => existing.Id != message.Id))
+            {
+                chat.Messages.Add(messageDto);
+            }
+
             if (message.SenderId == _currentUserId)
             {
                 LastMessageWasSentSuccessfullyByCurrentUser = true;
@@ -197,8 +207,6 @@
             }
 
             JordnaerMetrics.ChatMessagesReceivedCounter.Add(1);
-
-            chat.Messages.Add(message.ToChatMessageDto());
 
             if (_activeChat?.Id == chat.Id)
             {
@@ -209,13 +217,34 @@
             else
             {
                 chat.UnreadMessageCount++;
-                _chats = _chats.OrderByDescending(c => c.UnreadMessageCount).ToList();
                 await InvokeAsync(StateHasChanged);
             }
         });
 
         await ChatSignalRClient.StartAsync();
     }
+
+    private void ShowAsLastMessage(ChatMessageDto message)
+    {
+        var chat = _chats.FirstOrDefault(chat => chat.Id == message.ChatId);
+        if (chat is not null)
+        {
+            ShowAsLastMessage(chat, message);
+        }
+    }
+
+    private void ShowAsLastMessage(ChatDto chat, ChatMessageDto message)
+    {
+        // The server confirms messages one at a time, so a newer one may already be shown
+        if (chat.LastMessage is null || chat.LastMessage.SentUtc <= message.SentUtc)
+        {
+            chat.LastMessage = message;
+        }
+
+        SortChats();
+    }
+
+    private void SortChats() => _chats = _chats.OrderByDescending(chat => chat.LastActivityUtc).ToList();
 
     public async Task LoadMessages()
     {

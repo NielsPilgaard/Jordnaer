@@ -1,65 +1,60 @@
-@using Jordnaer.Extensions
-@using Jordnaer.Shared
-
 @inject CurrentUser CurrentUser
 
 @attribute [Authorize]
 
 @if (CurrentUser.Id is null)
 {
-    return;
+	return;
 }
 
 <MudItem Class="chat-selector-window" xs="12" sm="12" md="3" lg="3" xl="3" xxl="3">
-    <MudList ReadOnly="false" T="RenderFragment">
-        <MudListSubheader>
-            <UserAutoComplete SelectedUserChanged="StartNewChat" />
-        </MudListSubheader>
-        @foreach (var chat in Chats)
-        {
-            <MudListItem OnClick="() => SelectChat(chat)" Dense="true" Class="@GetChatSelectorClass(chat)">
+	<UserAutoComplete SelectedUserChanged="StartNewChatCallback" />
 
-                <MudAvatar Size="Size.Large" Class="mr-3">
-                    <MudImage Src="@chat.GetChatImage(CurrentUser.Id)" loading="lazy" Alt="Avatar" />
-                </MudAvatar>
-                <MudText>
-                    @if (chat.HasUnreadMessages)
-                    {
-                        <b>@chat.GetDisplayName(CurrentUser.Id) (@chat.UnreadMessageCount)</b>
-                    }
-                    else
-                    {
-                        @chat.GetDisplayName(CurrentUser.Id)
-                    }
-                </MudText>
+	@if (Chats.Count is 0)
+	{
+		<EmptyResult Title="Ingen samtaler endnu" Text="Find en familie, der ligner jeres, og skriv til dem."
+					 ButtonText="Find familier" ButtonHref="/users" />
+	}
+	else
+	{
+		<ul class="chat-threads" aria-label="Dine samtaler">
+			@foreach (var chat in Chats)
+			{
+				var name = chat.GetDisplayName(CurrentUser.Id);
 
-            </MudListItem>
-            <MudDivider DividerType="DividerType.FullWidth" />
-        }
-    </MudList>
+				<li @key="chat.Id">
+					<button type="button" class="@($"chat-thread {(chat.HasUnreadMessages ? "is-unread" : "")}")"
+							aria-current="@(chat.Id == ActiveChat?.Id ? "true" : null)" @onclick="() => SelectChatCallback.InvokeAsync(chat)">
+						<InitialAvatar Name="@name" PictureUrl="@chat.GetChatImage(CurrentUser.Id)" Size="52" />
+						<span class="chat-thread-name">@name</span>
+						@if (chat.LastMessage is not null)
+						{
+							<time class="chat-thread-time" datetime="@chat.LastMessage.SentUtc.ToString("s")Z">
+								@chat.LastMessage.SentUtc.DisplayTimeOrDay(DateTime.UtcNow)
+							</time>
+						}
+						<span class="chat-thread-message">@chat.GetLastMessageText(CurrentUser.Id)</span>
+						@if (chat.HasUnreadMessages)
+						{
+							<span class="chat-thread-dot"><span class="visually-hidden">Ulæst</span></span>
+						}
+					</button>
+				</li>
+			}
+		</ul>
+	}
 </MudItem>
 
 @code {
-    [Parameter]
-    public required ChatDto? ActiveChat { get; set; }
-    [Parameter]
-    public required List<ChatDto> Chats { get; set; } = [];
-    [Parameter]
-    public required EventCallback<ChatDto> SelectChatCallback { get; set; }
-    [Parameter]
-    public required EventCallback<IEnumerable<UserSlim>> StartNewChatCallback { get; set; }
+	[Parameter]
+	public required ChatDto? ActiveChat { get; set; }
 
+	[Parameter]
+	public required List<ChatDto> Chats { get; set; } = [];
 
-    private async Task StartNewChat(IEnumerable<UserSlim> users)
-    {
-        await StartNewChatCallback.InvokeAsync(users);
-    }
+	[Parameter]
+	public required EventCallback<ChatDto> SelectChatCallback { get; set; }
 
-    private async Task SelectChat(ChatDto chat)
-    {
-        await SelectChatCallback.InvokeAsync(chat);
-    }
-
-    public string GetChatSelectorClass(ChatDto chat) => chat.Id == ActiveChat?.Id ? "active-chat" : string.Empty;
-
+	[Parameter]
+	public required EventCallback<IEnumerable<UserSlim>> StartNewChatCallback { get; set; }
 }
