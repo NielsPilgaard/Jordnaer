@@ -1,6 +1,6 @@
 ---
 title: 'Task 11: Redesign Søg, Grupper and Opslag'
-status: 'Built, in review'
+status: 'Merged'
 description: >-
   Give the three browse pages the look of the landing page, merge the group and post pages that are split today, and put
   home-educating and home-raising families first.

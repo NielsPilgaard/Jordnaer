@@ -78,6 +78,9 @@
     public EventCallback<ChatDto?> ActiveChatChanged { get; set; }
 
     [Parameter]
+    public EventCallback<ChatMessageDto> OnMessageSending { get; set; }
+
+    [Parameter]
     public EventCallback<ChatMessageDto> OnMessageSent { get; set; }
 
     [Parameter, EditorRequired]
@@ -118,9 +121,11 @@
             return;
         }
 
+        // Another chat may be opened while this one is sending
+        var chat = ActiveChat;
         var message = new ChatMessageDto
         {
-            ChatId = ActiveChat.Id,
+            ChatId = chat.Id,
             Id = NewId.NextGuid(),
             SentUtc = DateTime.UtcNow,
             SenderId = CurrentUser.Id!,
@@ -130,16 +135,16 @@
         await _messageInput.BlurAsync();
         await _messageInput.Clear();
 
-        ActiveChat.Messages.Add(message);
-        await OnMessageSent.InvokeAsync(message);
+        chat.Messages.Add(message);
+        await OnMessageSending.InvokeAsync(message);
 
-        if (ActiveChat.Messages.Count is 1) // If we have 1 message, we just started the chat
+        var isSent = chat.Messages.Count is 1 // If we have 1 message, we just started the chat
+            ? (await ChatService.StartChatAsync(chat.ToStartChatCommand(CurrentUser.Id!))).IsT0
+            : (await ChatService.SendMessageAsync(message)).IsT0;
+
+        if (isSent)
         {
-            await ChatService.StartChatAsync(ActiveChat.ToStartChatCommand(CurrentUser.Id!));
-        }
-        else
-        {
-            await ChatService.SendMessageAsync(message);
+            await OnMessageSent.InvokeAsync(message);
         }
 
         await _messageInput.FocusAsync();
