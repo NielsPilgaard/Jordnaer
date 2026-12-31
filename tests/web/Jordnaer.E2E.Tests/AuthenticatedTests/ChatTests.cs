@@ -206,6 +206,12 @@ public class ChatTests : PlaywrightTest
 		await Expect(chatPage.GetMessageInput()).ToBeFocusedAsync();
 		Assert.That((await chatPage.GetMessageInput().BoundingBoxAsync())!.Height, Is.EqualTo(oneLine));
 
+		// An iPhone reports Shift without a key being held, when its keyboard is about to write a capital letter
+		await page.Keyboard.TypeAsync("Hej! ");
+		await chatPage.GetMessageInput().DispatchEventAsync("keydown", new { key = "Enter", shiftKey = true });
+		await Expect(chatPage.GetMessage("Hej!")).ToBeVisibleAsync();
+		await Expect(chatPage.GetMessageInput()).ToBeEmptyAsync();
+
 		await page.CloseAsync();
 	}
 

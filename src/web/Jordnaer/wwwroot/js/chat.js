@@ -10,6 +10,7 @@ window.chat = {
 
         let isAtBottom = true;
         let position = 0;
+        let isShiftHeld = false;
         let newestMessage = getNewestMessage();
 
         function getNewestMessage() {
@@ -93,8 +94,19 @@ window.chat = {
         });
 
         field.addEventListener('input', growField);
+        field.addEventListener('keyup', event => {
+            if (event.key === 'Shift') {
+                isShiftHeld = false;
+            }
+        });
         field.addEventListener('keydown', event => {
-            if (event.key === 'Enter' && !event.shiftKey && !event.isComposing) {
+            if (event.key === 'Shift') {
+                isShiftHeld = true;
+            }
+
+            // An iPhone also sets shiftKey when its keyboard is about to write a capital letter
+            const isNewLine = event.shiftKey && isShiftHeld;
+            if (event.key === 'Enter' && !isNewLine && !event.isComposing) {
                 event.preventDefault();
                 send();
             }
