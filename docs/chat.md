@@ -10,18 +10,22 @@
 | The messages, grouped by day and person | `Features/Chat/ChatMessages.razor`, `ChatMessageRun.cs` |
 | Scrolling, sending with Enter, and fitting the chat above a phone's keyboard | `wwwroot/js/chat.js` |
 
-- The address decides which chat is open, so the browser's back button leads from `/chat/{id}` to the list on `/chat`.
+- The address decides which chat is open. If it was opened from the list, the browser's back button leads back to `/chat`.
+  After a link straight to a chat, it leads to the page before, but the back button in the header still goes to the list.
 - `chat.js` owns the message field and calls `SendAsync`. If the connection is down, the text stays in the field
-  and a warning is shown. Blazor never answers a call made without a connection, so `chat.js` asks `window.blazorConnection`
-  from `boot.js`.
-- A message is shown right away, and says "Sendt" when the server has stored it and sent it back through SignalR.
+  and a warning is shown, unless there's only room for the message field. Blazor never answers a call made without a
+  connection, so `chat.js` asks `window.blazorConnection` from `boot.js`.
+- A message is shown right away. If the last message in the chat is your own, it says "Sendt" when the server has stored it
+  and sent it back through SignalR.
 - `role="log"` makes screen readers announce new messages. Load the messages before the chat is shown, or all of them are read.
 - The number of unread messages is never shown, because a chat gets only one notification until it's read.
 - See [the design system](DESIGN_SYSTEM.md#chat) for the look.
 
 ## Start Chat Flow:
 
-1. User clicks send message button on other user's profile or group's page, or finds someone with the search on the /chat page
+Finding someone with the search on the /chat page opens the chat right away, also when it's a new one. Otherwise:
+
+1. User clicks send message button on other user's profile or group's page
 1. A dialog asks for the first message. If they already have a chat, it's opened on the /chat page instead
 1. User sends message to backend
 1. System sends message to topic
