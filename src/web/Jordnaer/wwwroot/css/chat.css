@@ -423,6 +423,11 @@ body:has(.chat-input-field) [data-kupro-feedback] {
         display: none;
     }
 
+    /* Its padding would show messages behind the field */
+    .chat-log-area {
+        overflow: hidden;
+    }
+
     .chat-conversation .chat-write {
         padding-block: 4px;
         border-top: 0;
