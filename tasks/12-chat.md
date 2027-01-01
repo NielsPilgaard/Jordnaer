@@ -67,7 +67,7 @@ Choices made along the way:
 
 - When there's no room for more than the message field, like on a phone held sideways with the keyboard open, the header is
   hidden.
-- Without a connection, the text stays in the field with a warning above it. The warning is hidden along with the header.
+- Without a connection, the text stays in the field with a warning above it, or next to it when the header is hidden.
 
 Checked with Maestro on an Android 16 emulator with Chrome 133: the keyboard doesn't cover the message field, upright or
 sideways, and Enter on the keyboard sends. The same goes for Safari on simulated iPhones with iOS 18.6 and 26.2, using a saved

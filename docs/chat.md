@@ -13,7 +13,7 @@
 - The address decides which chat is open. If it was opened from the list, the browser's back button leads back to `/chat`.
   After a link straight to a chat, it leads to the page before, but the back button in the header still goes to the list.
 - `chat.js` owns the message field and calls `SendAsync`. If the connection is down, the text stays in the field
-  and a warning is shown, unless there's only room for the message field. Blazor never answers a call made without a
+  and a warning is shown, next to the field if there's no room above it. Blazor never answers a call made without a
   connection, so `chat.js` asks `window.blazorConnection` from `boot.js`.
 - An iPhone reports Shift when its keyboard is about to write a capital letter, so only a Shift key that is held down makes
   Enter a new line.
