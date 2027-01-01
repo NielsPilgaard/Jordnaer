@@ -1,4 +1,6 @@
 using Jordnaer.Database;
+using Jordnaer.Features.Authentication;
+using Jordnaer.Features.Membership;
 using Jordnaer.Shared;
 using Microsoft.EntityFrameworkCore;
 
@@ -11,7 +13,10 @@ public interface IProfileImageService
 	Task<string> SetGroupProfilePictureAsync(SetGroupProfilePicture dto);
 }
 
-public class ProfileImageService(IDbContextFactory<JordnaerDbContext> contextFactory, IImageService imageService) : IProfileImageService
+public class ProfileImageService(
+	IDbContextFactory<JordnaerDbContext> contextFactory,
+	IImageService imageService,
+	CurrentUser currentUser) : IProfileImageService
 {
 	public const string ChildProfilePicturesContainerName = "childprofile-pictures";
 	public const string UserProfilePicturesContainerName = "userprofile-pictures";
@@ -41,14 +46,21 @@ public class ProfileImageService(IDbContextFactory<JordnaerDbContext> contextFac
 
 	public async Task<string> SetGroupProfilePictureAsync(SetGroupProfilePicture dto)
 	{
+		await using var context = await contextFactory.CreateDbContextAsync();
+		var groupExists = await context.Groups.AsNoTracking().AnyAsync(g => g.Id == dto.Group.Id);
+		if (groupExists && !await context.GroupMemberships
+										 .WhereAdministrator()
+										 .AnyAsync(x => x.GroupId == dto.Group.Id && x.UserProfileId == currentUser.Id))
+		{
+			throw new UnauthorizedAccessException("Only administrators can change the picture of a group.");
+		}
+
 		var uri = await imageService.UploadImageAsync(dto.Group.Id.ToString("N"),
 													  GroupProfilePicturesContainerName,
 													  dto.FileBytes);
 
 		// Only update the database if the group already exists
 		// For new groups, the ProfilePictureUrl will be saved when the group is created
-		await using var context = await contextFactory.CreateDbContextAsync();
-		var groupExists = await context.Groups.AsNoTracking().AnyAsync(g => g.Id == dto.Group.Id);
 		if (groupExists)
 		{
 			await UpdateGroupProfilePictureAsync(dto, uri);

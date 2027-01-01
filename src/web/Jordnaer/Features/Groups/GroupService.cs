@@ -2,6 +2,7 @@ using Jordnaer.Database;
 using Jordnaer.Extensions;
 using Jordnaer.Features.Authentication;
 using Jordnaer.Features.GroupSearch;
+using Jordnaer.Features.Membership;
 using Jordnaer.Features.Metrics;
 using Jordnaer.Features.Notifications;
 using Jordnaer.Shared;
@@ -26,11 +27,19 @@ public class GroupService(
 	INotificationSettingsService notificationSettingsService,
 	IPublishEndpoint publishEndpoint)
 {
-	public async Task<OneOf<Group, NotFound>> GetGroupByIdAsync(Guid id, CancellationToken cancellationToken = default)
+	/// <summary>
+	/// Gets everything about a group, including its exact address. Only the group's administrators can get it.
+	/// </summary>
+	public async Task<OneOf<Group, NotFound>> GetGroupForEditingAsync(Guid id, CancellationToken cancellationToken = default)
 	{
 		logger.LogFunctionBegan();
 
 		await using var context = await contextFactory.CreateDbContextAsync(cancellationToken);
+		if (!await IsAdministratorAsync(context, id, cancellationToken))
+		{
+			return new NotFound();
+		}
+
 		var group = await context.Groups
 								 .AsNoTracking()
 								 .Include(x => x.Categories)
@@ -549,11 +558,7 @@ public class GroupService(
 			return logger.LogAndReturnErrorResult("Gruppen kunne ikke findes. Prøv igen senere.");
 		}
 
-		var membership = await context.GroupMemberships
-									  .FirstOrDefaultAsync(x => x.UserProfileId == currentUser.Id &&
-																x.GroupId == group.Id, cancellationToken);
-
-		if (membership?.PermissionLevel < PermissionLevel.Write)
+		if (!await IsAdministratorAsync(context, group.Id, cancellationToken))
 		{
 			return logger.LogAndReturnErrorResult("Du har ikke adgang til at ændre denne gruppe.");
 		}
@@ -588,18 +593,14 @@ public class GroupService(
 
 		diagnosticContext.Set("group_name", group.Name);
 
-		var groupOwner = await context.GroupMemberships
-									  .SingleOrDefaultAsync(e => e.UserProfileId == currentUser.Id &&
-																 e.OwnershipLevel == OwnershipLevel.Owner,
-															 cancellationToken);
+		var isOwner = await context.GroupMemberships
+								   .AnyAsync(e => e.GroupId == id &&
+												  e.UserProfileId == currentUser.Id &&
+												  e.MembershipStatus == MembershipStatus.Active &&
+												  e.OwnershipLevel == OwnershipLevel.Owner,
+											 cancellationToken);
 
-		if (groupOwner is null)
-		{
-			logger.LogError("Failed to delete group because it has no owner.");
-			return new Error();
-		}
-
-		if (groupOwner.UserProfileId != currentUser.Id)
+		if (!isOwner)
 		{
 			logger.LogError("Failed to delete group because the request came from someone other than the owner. " +
 							 "The deletion was requested by the user: {@UserId}", currentUser.Id);
@@ -614,6 +615,11 @@ public class GroupService(
 
 		return new Success();
 	}
+
+	private Task<bool> IsAdministratorAsync(JordnaerDbContext context, Guid groupId, CancellationToken cancellationToken) =>
+		context.GroupMemberships
+			   .WhereAdministrator()
+			   .AnyAsync(x => x.GroupId == groupId && x.UserProfileId == currentUser.Id, cancellationToken);
 
 	private async Task<string?> GetGroupNameAsync(Guid groupId, CancellationToken cancellationToken)
 	{
