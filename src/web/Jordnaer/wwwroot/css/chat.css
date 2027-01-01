@@ -66,23 +66,6 @@
     margin: 0;
 }
 
-.mud-list-item .mud-list-item-text {
-    width: 100%;
-}
-
-.mud-list-item .mud-typography {
-    display: flex;
-    align-items: center;
-}
-
-.mud-chip-content {
-    word-break: break-word;
-}
-
-.mud-chip.mud-chip-size-large .mud-avatar {
-    margin-left: -16px;
-}
-
 .chat-header {
     display: flex;
     flex: none;
@@ -281,11 +264,6 @@ a.chat-sender:hover {
     font-size: 0.8125rem;
 }
 
-.mud-icon-button-edge-end {
-    margin-right: 0;
-    margin-inline-end: 0;
-}
-
 .chat-threads {
     flex: 1;
     min-height: 0;
@@ -379,10 +357,6 @@ a.chat-sender:hover {
 
 .chat-user-search.mud-input-focused .mud-input-control-input-container:after {
     border-color: var(--color-ro) !important;
-}
-
-.chat-selector-autocomplete:hover {
-    background-color: color-mix(in srgb, var(--color-omsorg) 20%, transparent);
 }
 
 /* Hide the Kupro feedback button in open chats: it covers the send button, and its screenshots would show private messages */

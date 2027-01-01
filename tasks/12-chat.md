@@ -1,6 +1,6 @@
 ---
 title: 'Task 12: Redesign the chat'
-status: 'In progress'
+status: 'Built, in review'
 description: >-
   Give the chat the look of the redesigned pages, show the last message in the chat list, and keep the message field and the
   other person's name visible while reading.
@@ -42,7 +42,7 @@ One PR each, in this order. Each branch builds on the one before.
 | 1. Chat list | `feat/12-chat-list` | Built, in review |
 | 2. Conversation | `feat/12-chat-conversation` | Built, in review |
 | 3. Message field and layout | `feat/12-chat-layout` | Built, in review |
-| 4. Clean up | `feat/12-chat-cleanup` | Next |
+| 4. Clean up | `feat/12-chat-cleanup` | Built, in review |
 
 Choices made along the way:
 
@@ -62,6 +62,16 @@ Choices made along the way:
   goes to the list instead of the page before.
 - Focus is in the message field on desktop. On phones it's on the name in the header, so the keyboard stays closed.
 - The height is set at the top of `chat.css`, for `.mud-layout`. A bottom bar that is part of the layout gets room by itself.
+- Without the leaked rules in `chat.css`, the menus in the member list and the switches in the notification settings are to the
+  right, as their markup says. Notifications and search dropdowns look the same.
+
+- When there's no room for more than the message field, like on a phone held sideways with the keyboard open, the header is
+  hidden.
+- Without a connection, the text stays in the field with a warning above it, or next to it when the header is hidden.
+
+Checked with Maestro on an Android 16 emulator with Chrome 133: the keyboard doesn't cover the message field, upright or
+sideways, and Enter on the keyboard sends. The same goes for Safari on simulated iPhones with iOS 18.6 and 26.2, using a saved
+copy of the chat with its real script and styles.
 
 ### 1. Chat list
 
