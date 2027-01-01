@@ -63,7 +63,7 @@ else
                 <MudTh Style="@HeaderStyles">Handlinger</MudTh>
             </HeaderContent>
             <RowTemplate>
-                <MudTd DataLabel="Navn">@context.UserDisplayName</MudTd>
+                <MudTd DataLabel="Navn">@MemberName(context)</MudTd>
                 <MudTd DataLabel="Ejerskabs Niveau">
                     <MudChip T="string"
                              Size="Size.Small"
@@ -86,6 +86,7 @@ else
                     </MudChip>
                 </MudTd>
                 <MudTd>
+                    @RequestButtons(context)
                     @MemberActionMenu(context)
                 </MudTd>
             </RowTemplate>
@@ -100,7 +101,7 @@ else
                 <MudListItem T="string">
                     <MudStack Row="true" Justify="Justify.SpaceBetween" AlignItems="AlignItems.Center" Spacing="1" Class="pa-2">
                         <MudStack Spacing="1" Style="flex: 1;">
-                            <MudText Typo="Typo.body1"><strong>@member.UserDisplayName</strong></MudText>
+                            <MudText Typo="Typo.body1"><strong>@MemberName(member)</strong></MudText>
                             <MudStack Row="true" Spacing="1" Style="flex-wrap: wrap;">
                                 <MudChip T="string"
                                          Size="Size.Small"
@@ -118,6 +119,7 @@ else
                                     @member.PermissionLevel.ToDisplayName()
                                 </MudChip>
                             </MudStack>
+                            @RequestButtons(member)
                         </MudStack>
                         @MemberActionMenu(member)
                     </MudStack>
@@ -176,12 +178,45 @@ else
 
     private List<GroupMembershipDto> _memberships = [];
     private bool _isLoading = true;
+    private bool _isSaving;
     private bool _hasAccess;
     private const string HeaderStyles = "font-weight: 800; font-size: 1.2rem;";
 
+    private static RenderFragment MemberName(GroupMembershipDto member) => __builder =>
+    {
+        if (string.IsNullOrEmpty(member.UserName))
+        {
+            @member.UserDisplayName
+        }
+        else
+        {
+            <MudLink Href="@($"/{Uri.EscapeDataString(member.UserName)}")">@member.UserDisplayName</MudLink>
+        }
+    };
+
+    private RenderFragment RequestButtons(GroupMembershipDto member) => __builder =>
+    {
+        if (IsRequest(member))
+        {
+            <div class="d-flex flex-wrap gap-2 my-1">
+                <MudButton OnClick="@(() => ApproveMember(member))" Disabled="_isSaving" Variant="Variant.Filled" Color="Color.Primary"
+                           aria-label="@($"Godkend {member.UserDisplayName}")">
+                    Godkend
+                </MudButton>
+                <MudButton OnClick="@(() => RejectMember(member))" Disabled="_isSaving" Variant="Variant.Outlined" Color="Color.Info"
+                           aria-label="@($"Afvis {member.UserDisplayName}")">
+                    Afvis
+                </MudButton>
+            </div>
+        }
+    };
+
+    private static bool IsRequest(GroupMembershipDto member) => member.MembershipStatus is MembershipStatus.PendingApprovalFromGroup;
+
     private RenderFragment MemberActionMenu(GroupMembershipDto member) => __builder =>
     {
-        if (CanEditUser(member))
+        // The rights of someone who asks to join can't be changed before they are approved
+        if (CanEditUser(member) && !IsRequest(member))
         {
             <MudMenu Icon="@Icons.Material.Filled.MoreVert" Size="Size.Small" Dense="true">
                 <MudMenuItem Icon="@Icons.Material.Filled.Edit"
@@ -189,18 +224,7 @@ else
                     Rediger Rettigheder
                 </MudMenuItem>
 
-                @if (member.MembershipStatus == MembershipStatus.PendingApprovalFromGroup)
-                {
-                    <MudMenuItem Icon="@Icons.Material.Filled.Check"
-                                 OnClick="@(() => ApproveMember(member))">
-                        Godkend
-                    </MudMenuItem>
-                    <MudMenuItem Icon="@Icons.Material.Filled.Close"
-                                 OnClick="@(() => RejectMember(member))">
-                        Afvis
-                    </MudMenuItem>
-                }
-                else if (member.MembershipStatus == MembershipStatus.Active)
+                @if (member.MembershipStatus == MembershipStatus.Active)
                 {
                     <MudDivider />
                     <MudMenuItem Icon="@Icons.Material.Filled.PersonRemove"
@@ -221,7 +245,7 @@ else
 
     // Search and filtering
     private string _searchString = "";
-    private int _pendingCount => _memberships.Count(m => m.MembershipStatus == MembershipStatus.PendingApprovalFromGroup);
+    private int _pendingCount => _memberships.Count(IsRequest);
 
     private IEnumerable<GroupMembershipDto> _filteredMemberships
     {
@@ -265,12 +289,18 @@ else
         _memberships = [];
         _searchString = "";
 
+        await LoadMembershipsAsync();
+    }
+
+    private async Task LoadMembershipsAsync()
+    {
         try
         {
             _memberships = await GroupService.GetGroupMembershipsAsync(GroupName);
 
             var currentUserMembership = _memberships.FirstOrDefault(m => m.UserProfileId == CurrentUser.Id);
-            _hasAccess = currentUserMembership is { PermissionLevel: PermissionLevel.Admin } or { OwnershipLevel: OwnershipLevel.Owner };
+            _hasAccess = currentUserMembership is { MembershipStatus: MembershipStatus.Active } and
+                ({ PermissionLevel: PermissionLevel.Admin } or { OwnershipLevel: OwnershipLevel.Owner });
 
             if (!_hasAccess)
             {
@@ -347,7 +377,7 @@ else
     {
         if (_editingMember == null) return;
 
-        var success = await SaveChangesAsync(_editingMember);
+        var success = await SaveChangesAsync(_editingMember, _editingMember.MembershipStatus);
         if (success)
         {
             _editDialogVisible = false;
@@ -406,19 +436,34 @@ else
             return;
         }
 
-        membership.MembershipStatus = newStatus;
-        var success = await SaveChangesAsync(membership);
-        if (!success)
+        if (_isSaving)
         {
-            membership.MembershipStatus = previous;
+            return;
+        }
+
+        _isSaving = true;
+        try
+        {
+            membership.MembershipStatus = newStatus;
+            var success = await SaveChangesAsync(membership, previous);
+            if (!success)
+            {
+                // Someone else may have changed it, for example by answering the request first
+                membership.MembershipStatus = previous;
+                await LoadMembershipsAsync();
+            }
+        }
+        finally
+        {
+            _isSaving = false;
         }
     }
 
-    private async Task<bool> SaveChangesAsync(GroupMembershipDto item, bool showSnackbar = true)
+    private async Task<bool> SaveChangesAsync(GroupMembershipDto item, MembershipStatus expectedStatus, bool showSnackbar = true)
     {
         try
         {
-            var updateResult = await GroupService.UpdateMembership(item);
+            var updateResult = await GroupService.UpdateMembership(item, expectedStatus);
             var updateSuccessful = false;
             updateResult.Switch(
                 success =>

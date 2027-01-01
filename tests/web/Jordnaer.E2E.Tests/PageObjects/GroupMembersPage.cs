@@ -17,7 +17,8 @@ public class GroupMembersPage(IPage page)
 	public ILocator GetMember(string displayName) =>
 		page.GetByRole(AriaRole.Row).Filter(new LocatorFilterOptions { HasText = displayName });
 
-	public Task ApproveAsync(string displayName) => ChooseInMenuAsync(displayName, "Godkend");
+	public Task ApproveAsync(string displayName) =>
+		GetMember(displayName).GetByRole(AriaRole.Button, new LocatorGetByRoleOptions { Name = "Godkend" }).ClickAsync();
 
 	public async Task MakeAdministratorAsync(string displayName)
 	{

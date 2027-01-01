@@ -17,6 +17,14 @@ public interface INotificationService
 	Task MarkAsReadAsync(string userId, Guid notificationId, CancellationToken ct = default);
 	Task MarkAllAsReadAsync(string userId, CancellationToken ct = default);
 	Task MarkSourceAsReadAsync(string userId, string sourceType, string sourceId, CancellationToken ct = default);
+	/// <summary>
+	/// Marks the source as read for everyone who has an unread notification of this type about it.
+	/// </summary>
+	Task MarkSourceAsReadForAllAsync(NotificationType type, string sourceType, string sourceId, CancellationToken ct = default);
+	/// <summary>
+	/// Deletes everyone's notifications of this type about the source, for when it no longer exists.
+	/// </summary>
+	Task DeleteSourceForAllAsync(NotificationType type, string sourceType, string sourceId, CancellationToken ct = default);
 	Task<List<NotificationDto>> GetUnreadAsync(string userId, int limit = 50, CancellationToken ct = default);
 	Task<List<NotificationDto>> GetAllAsync(string userId, int limit = 50, int offset = 0, NotificationType? typeFilter = null, CancellationToken ct = default);
 	Task<int> GetUnreadCountAsync(string userId, CancellationToken ct = default);
@@ -161,11 +169,7 @@ public class NotificationService(
 					.SetProperty(n => n.IsRead, true)
 					.SetProperty(n => n.ReadUtc, DateTime.UtcNow), ct);
 
-			await hubContext.Clients.User(userId).NotificationsCleared(sourceType, sourceId);
-
-			var unreadCount = await context.Notifications
-				.CountAsync(n => n.RecipientId == userId && !n.IsRead, ct);
-			await hubContext.Clients.User(userId).UnreadCountChanged(unreadCount);
+			await AnnounceClearedAsync(context, userId, sourceType, sourceId, ct);
 		}
 		catch (Exception exception)
 		{
@@ -173,6 +177,65 @@ public class NotificationService(
 				"Failed to mark source notifications as read for user {UserId}. SourceType: {SourceType}, SourceId: {SourceId}",
 				userId, sourceType, sourceId);
 		}
+	}
+
+	public async Task MarkSourceAsReadForAllAsync(NotificationType type, string sourceType, string sourceId, CancellationToken ct = default)
+	{
+		try
+		{
+			await using var context = await contextFactory.CreateDbContextAsync(ct);
+
+			var recipientIds = await context.Notifications
+				.Where(n => n.Type == type && n.SourceType == sourceType && n.SourceId == sourceId && !n.IsRead)
+				.Select(n => n.RecipientId)
+				.Distinct()
+				.ToListAsync(ct);
+
+			foreach (var recipientId in recipientIds)
+			{
+				await MarkSourceAsReadAsync(recipientId, sourceType, sourceId, ct);
+			}
+		}
+		catch (Exception exception)
+		{
+			logger.LogError(exception,
+				"Failed to mark source notifications as read for everyone. Type: {Type}, SourceType: {SourceType}, SourceId: {SourceId}",
+				type, sourceType, sourceId);
+		}
+	}
+
+	public async Task DeleteSourceForAllAsync(NotificationType type, string sourceType, string sourceId, CancellationToken ct = default)
+	{
+		try
+		{
+			await using var context = await contextFactory.CreateDbContextAsync(ct);
+
+			var notifications = context.Notifications
+				.Where(n => n.Type == type && n.SourceType == sourceType && n.SourceId == sourceId);
+			var recipientIds = await notifications.Select(n => n.RecipientId).Distinct().ToListAsync(ct);
+
+			await notifications.ExecuteDeleteAsync(ct);
+
+			foreach (var recipientId in recipientIds)
+			{
+				await AnnounceClearedAsync(context, recipientId, sourceType, sourceId, ct);
+			}
+		}
+		catch (Exception exception)
+		{
+			logger.LogError(exception,
+				"Failed to delete source notifications. Type: {Type}, SourceType: {SourceType}, SourceId: {SourceId}",
+				type, sourceType, sourceId);
+		}
+	}
+
+	private async Task AnnounceClearedAsync(JordnaerDbContext context, string userId, string sourceType, string sourceId, CancellationToken ct)
+	{
+		await hubContext.Clients.User(userId).NotificationsCleared(sourceType, sourceId);
+
+		var unreadCount = await context.Notifications
+			.CountAsync(n => n.RecipientId == userId && !n.IsRead, ct);
+		await hubContext.Clients.User(userId).UnreadCountChanged(unreadCount);
 	}
 
 	public async Task<List<NotificationDto>> GetUnreadAsync(string userId, int limit = 50, CancellationToken ct = default)

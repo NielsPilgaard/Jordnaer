@@ -101,7 +101,7 @@ public class FunnelMetricsTests(SqlServerContainer<JordnaerDbContext> sqlServerC
 			MembershipStatus = MembershipStatus.Active,
 			PermissionLevel = PermissionLevel.None,
 			OwnershipLevel = OwnershipLevel.None
-		});
+		}, previousStatus);
 
 		result.IsT0.Should().BeTrue();
 		counter.Total.Should().Be(expected);

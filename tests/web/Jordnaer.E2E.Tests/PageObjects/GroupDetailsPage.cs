@@ -14,7 +14,8 @@ public class GroupDetailsPage(IPage page)
 	/// Logged-out visitors get a link to sign up.
 	/// </summary>
 	public ILocator SignUpLink => page.GetByRole(AriaRole.Link, new PageGetByRoleOptions { Name = "Bliv medlem", Exact = true });
-	public ILocator RequestSentButton => Button("Anmodning sendt");
+	public ILocator RequestSentMessage => page.GetByText("Din anmodning er sendt.");
+	public ILocator WithdrawRequestButton => Button("Fortryd anmodning");
 	public ILocator WritePostButton => Button("Skriv opslag");
 	public ILocator PostField => page.GetByPlaceholder("Del noget med gruppen...");
 	public ILocator MembersOnlyNotice => page.GetByText("Opslag er kun for medlemmer");

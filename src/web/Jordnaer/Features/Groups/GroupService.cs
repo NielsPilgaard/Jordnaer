@@ -2,6 +2,7 @@ using Jordnaer.Database;
 using Jordnaer.Extensions;
 using Jordnaer.Features.Authentication;
 using Jordnaer.Features.GroupSearch;
+using Jordnaer.Features.Membership;
 using Jordnaer.Features.Metrics;
 using Jordnaer.Features.Notifications;
 using Jordnaer.Shared;
@@ -206,16 +207,20 @@ public class GroupService(
 		return members;
 	}
 
+	/// <summary>
+	/// Gets members, invited people and requests. People who have left or withdrawn their request are not included.
+	/// </summary>
 	public async Task<List<GroupMembershipDto>> GetGroupMembershipsAsync(string groupName, CancellationToken cancellationToken = default)
 	{
 		await using var context = await contextFactory.CreateDbContextAsync(cancellationToken);
 
 		var memberships = await context.GroupMemberships
 			.AsNoTracking()
-			.Where(x => x.Group.Name == groupName)
+			.Where(x => x.Group.Name == groupName && x.MembershipStatus != MembershipStatus.Left)
 			.Select(x => new GroupMembershipDto
 			{
 				UserDisplayName = x.UserProfile.DisplayName,
+				UserName = x.UserProfile.UserName,
 				UserProfileId = x.UserProfileId,
 				GroupId = x.GroupId,
 				OwnershipLevel = x.OwnershipLevel,
@@ -290,11 +295,8 @@ public class GroupService(
 		// Get all groups where current user is admin or owner
 		var adminGroupIds = await context.GroupMemberships
 			.AsNoTracking()
-			.Where(x => x.UserProfileId == currentUser.Id &&
-					   // Former admins keep their permission level
-					   x.MembershipStatus == MembershipStatus.Active &&
-					   (x.PermissionLevel == PermissionLevel.Admin ||
-						x.OwnershipLevel == OwnershipLevel.Owner))
+			.WhereAdministrator()
+			.Where(x => x.UserProfileId == currentUser.Id)
 			.Select(x => x.GroupId)
 			.ToListAsync(cancellationToken);
 
@@ -315,7 +317,18 @@ public class GroupService(
 		return pendingCounts;
 	}
 
-	public async Task<OneOf<Success, Error<string>>> UpdateMembership(GroupMembershipDto membershipDto, CancellationToken cancellationToken = default)
+	/// <summary>
+	/// Saves a change an administrator made to a membership, for example an answer to a request.
+	/// </summary>
+	/// <param name="membershipDto">The membership as it should be.</param>
+	/// <param name="expectedStatus">
+	/// The status the administrator saw. Nothing is changed if it has changed since, so a request that is
+	/// already answered or withdrawn can't be answered again.
+	/// </param>
+	/// <param name="cancellationToken"></param>
+	public async Task<OneOf<Success, Error<string>>> UpdateMembership(GroupMembershipDto membershipDto,
+		MembershipStatus expectedStatus,
+		CancellationToken cancellationToken = default)
 	{
 		Debug.Assert(currentUser.Id is not null, "Current user must be set when updating group membership.");
 
@@ -325,10 +338,9 @@ public class GroupService(
 
 		var currentUserCanManageMembers = await context.GroupMemberships
 												 .AsNoTracking()
+												 .WhereAdministrator()
 												 .AnyAsync(x => x.UserProfileId == currentUser.Id &&
-																x.GroupId == membershipDto.GroupId &&
-																(x.PermissionLevel == PermissionLevel.Admin ||
-																 x.OwnershipLevel == OwnershipLevel.Owner),
+																x.GroupId == membershipDto.GroupId,
 														   cancellationToken);
 
 		if (currentUserCanManageMembers is false)
@@ -344,6 +356,14 @@ public class GroupService(
 		if (membership is null)
 		{
 			return logger.LogAndReturnErrorResult("Medlemskabet blev ikke fundet. Kontakt venligst support hvis problemet fortsætter.");
+		}
+
+		var changedMeanwhile = new Error<string>(expectedStatus is MembershipStatus.PendingApprovalFromGroup
+			? "Anmodningen er allerede besvaret eller trukket tilbage."
+			: "Medlemskabet er blevet ændret i mellemtiden. Genindlæs siden, og prøv igen.");
+		if (membership.MembershipStatus != expectedStatus)
+		{
+			return changedMeanwhile;
 		}
 
 		var error = await ValidateMembershipUpdate(membership, membershipDto, context);
@@ -368,6 +388,10 @@ public class GroupService(
 		{
 			await context.SaveChangesAsync(cancellationToken);
 		}
+		catch (DbUpdateConcurrencyException)
+		{
+			return changedMeanwhile;
+		}
 		catch (Exception exception)
 		{
 			return logger.LogAndReturnErrorResult(exception,
@@ -384,6 +408,12 @@ public class GroupService(
 		{
 			try
 			{
+				var requestId = NotificationSourceType.GroupMembershipId(membershipDto.GroupId, membershipDto.UserProfileId);
+
+				// Nobody needs to answer it any more
+				await inAppNotificationService.MarkSourceAsReadForAllAsync(
+					NotificationType.GroupMembershipRequest, NotificationSourceType.GroupMembership, requestId, cancellationToken);
+
 				var groupName = await GetGroupNameAsync(membershipDto.GroupId, cancellationToken);
 				var prefs = await notificationSettingsService.GetGroupMembershipPreferencesAsync(membershipDto.UserProfileId, cancellationToken);
 
@@ -397,7 +427,7 @@ public class GroupService(
 						LinkUrl = $"/groups/{Uri.EscapeDataString(groupName)}",
 						Type = NotificationType.GroupMembershipApproved,
 						SourceType = NotificationSourceType.GroupMembership,
-						SourceId = $"{membershipDto.GroupId}:{membershipDto.UserProfileId}",
+						SourceId = requestId,
 						SendEmail = prefs.EmailOnGroupMembershipResponse,
 						EmailSubject = $"Velkommen til {groupName}"
 					}, cancellationToken);
@@ -411,20 +441,10 @@ public class GroupService(
 						Description = $"Din anmodning om medlemskab af {groupName} er desværre blevet afvist.",
 						Type = NotificationType.GroupMembershipRejected,
 						SourceType = NotificationSourceType.GroupMembership,
-						SourceId = $"{membershipDto.GroupId}:{membershipDto.UserProfileId}",
+						SourceId = requestId,
 						SendEmail = prefs.EmailOnGroupMembershipResponse,
 						EmailSubject = $"Din anmodning til {groupName} blev afvist"
 					}, cancellationToken);
-				}
-
-				// Clear the admin notifications for this membership request
-				if (currentUser.Id is not null)
-				{
-					await inAppNotificationService.MarkSourceAsReadAsync(
-						currentUser.Id,
-						NotificationSourceType.GroupMembership,
-						$"{membershipDto.GroupId}:{membershipDto.UserProfileId}",
-						cancellationToken);
 				}
 			}
 			catch (Exception ex)
@@ -660,6 +680,7 @@ public class GroupService(
 public record GroupMembershipDto
 {
 	public required string UserDisplayName { get; set; }
+	public string? UserName { get; set; }
 	public required string UserProfileId { get; set; }
 	public required Guid GroupId { get; set; }
 	public required OwnershipLevel OwnershipLevel { get; set; }
