@@ -76,6 +76,7 @@
 
 	private ElementReference _element;
 	private DotNetObjectReference<ChatConversation>? _reference;
+	private readonly Dictionary<int, Task<bool>> _sendsByDraft = [];
 
 	protected override async Task OnAfterRenderAsync(bool firstRender)
 	{
@@ -86,12 +87,26 @@
 		}
 	}
 
+	/// <summary>
+	/// When the connection is lost, chat.js can't know if the message was sent, so the same draft may come again.
+	/// </summary>
 	[JSInvokable]
-	public async Task SendAsync(string text)
+	public Task<bool> SendAsync(int draftId, string text)
+	{
+		if (_sendsByDraft.TryGetValue(draftId, out var send) is false)
+		{
+			send = SendAsync(text);
+			_sendsByDraft[draftId] = send;
+		}
+
+		return send;
+	}
+
+	private async Task<bool> SendAsync(string text)
 	{
 		if (string.IsNullOrWhiteSpace(text))
 		{
-			return;
+			return true;
 		}
 
 		var message = new ChatMessageDto
@@ -124,8 +139,13 @@
 		}
 		else
 		{
+			// chat.js puts the text back in the field. A chat that wasn't started also has to be empty to be started again.
+			Chat.Messages.Remove(message);
+			StateHasChanged();
 			Snackbar.Add("Beskeden blev ikke sendt. Prøv igen om lidt.", Severity.Error);
 		}
+
+		return isSent;
 	}
 
 	public void Dispose() => _reference?.Dispose();

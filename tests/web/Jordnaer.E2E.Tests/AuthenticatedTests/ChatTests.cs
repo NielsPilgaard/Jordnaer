@@ -287,6 +287,8 @@ public class ChatTests : PlaywrightTest
 		var chatPage = page.CreateChatPage();
 		await chatPage.OpenChatAsync(SetUpFixture.BaseUrl, chatId);
 		await Expect(chatPage.GetHeader("Person")).ToBeInViewportAsync(new() { Ratio = 1 });
+		// It would take all the room that is left
+		await page.AddStyleTagAsync(new() { Content = ".cookie-notice { display: none !important }" });
 
 		// What Chrome on a Pixel 6 leaves above the keyboard
 		await page.EvaluateAsync("""
@@ -305,6 +307,17 @@ public class ChatTests : PlaywrightTest
 			Assert.That(field.Y, Is.GreaterThanOrEqualTo(0));
 			Assert.That(field.Y + field.Height, Is.LessThanOrEqualTo(68));
 			Assert.That(field.Height, Is.GreaterThanOrEqualTo(48));
+		});
+
+		await chatPage.NotSentWarning.EvaluateAsync("warning => warning.hidden = false");
+		await Expect(chatPage.NotSentWarning).ToBeVisibleAsync();
+		var warning = (await chatPage.NotSentWarning.BoundingBoxAsync())!;
+		field = (await chatPage.GetMessageInput().BoundingBoxAsync())!;
+		Assert.Multiple(() =>
+		{
+			Assert.That(warning.Y, Is.GreaterThanOrEqualTo(0));
+			Assert.That(warning.Y + warning.Height, Is.LessThanOrEqualTo(68));
+			Assert.That(warning.X, Is.GreaterThanOrEqualTo(field.X + field.Width));
 		});
 
 		await page.CloseAsync();
@@ -372,6 +385,70 @@ public class ChatTests : PlaywrightTest
 	}
 
 	[Test]
+	public async Task Message_Is_Not_Sent_Twice_When_Only_The_Confirmation_Is_Lost()
+	{
+		var chatId = await AddChatAsync($"Hej {Guid.NewGuid():N}", DateTime.UtcNow);
+		var page = await SetUpFixture.Context.NewPageAsync();
+		await page.AddInitScriptAsync(ControlConnection);
+		var chatPage = page.CreateChatPage();
+		await chatPage.OpenChatAsync(SetUpFixture.BaseUrl, chatId);
+
+		await page.EvaluateAsync("connection.onmessage = () => { }");
+		var text = $"Uden svar {Guid.NewGuid():N}";
+		await chatPage.SendMessageAsync(text);
+		await using var context = await CreateDbContextAsync();
+		await WaitForAsync(() => context.ChatMessages.AnyAsync(message => message.ChatId == chatId && message.Text == text));
+
+		await page.EvaluateAsync("connection.close()");
+		await Expect(chatPage.GetMessageInput()).ToHaveValueAsync(text);
+		await Expect(chatPage.NotSentWarning).ToBeHiddenAsync(new() { Timeout = 20_000 });
+		await chatPage.GetMessageInput().PressAsync("Enter");
+		await Expect(chatPage.GetMessageInput()).ToBeEmptyAsync();
+
+		// A second copy would be stored before this one
+		var next = $"Næste {Guid.NewGuid():N}";
+		await chatPage.SendMessageAsync(next);
+		await WaitForAsync(() => context.ChatMessages.AnyAsync(message => message.ChatId == chatId && message.Text == next));
+		await Expect(chatPage.GetMessage(text)).ToHaveCountAsync(1);
+		Assert.That(await context.ChatMessages.CountAsync(message => message.ChatId == chatId && message.Text == text), Is.EqualTo(1));
+
+		await page.CloseAsync();
+	}
+
+	[Test]
+	public async Task New_Chat_Can_Be_Started_After_The_First_Message_Failed()
+	{
+		var name = $"Ny{Guid.NewGuid():N}";
+		await using var context = await CreateDbContextAsync();
+		context.UserProfiles.Add(new UserProfile { Id = Guid.NewGuid().ToString(), UserName = name, FirstName = name, LastName = "Person" });
+		await context.SaveChangesAsync();
+
+		var page = await SetUpFixture.Context.NewPageAsync();
+		var chatPage = page.CreateChatPage();
+		await chatPage.NavigateAsync(SetUpFixture.BaseUrl);
+		await chatPage.SearchForUserAsync(name);
+		await chatPage.SelectUserFromSearchResultsAsync(name);
+		await Expect(page).ToHaveURLAsync(new Regex("/chat/.+"));
+
+		// A chat that already exists can't be started
+		var chatId = Guid.Parse(page.Url.Split('/')[^1]);
+		context.Chats.Add(new Chat { Id = chatId, StartedUtc = DateTime.UtcNow, LastMessageSentUtc = DateTime.UtcNow });
+		await context.SaveChangesAsync();
+		var text = $"Hej {Guid.NewGuid():N}";
+		await chatPage.SendMessageAsync(text);
+		await Expect(page.GetByText("Beskeden blev ikke sendt")).ToBeVisibleAsync();
+		await Expect(chatPage.GetMessageInput()).ToHaveValueAsync(text);
+		await Expect(chatPage.GetMessage(text)).ToHaveCountAsync(0);
+
+		await context.Chats.Where(chat => chat.Id == chatId).ExecuteDeleteAsync();
+		await chatPage.GetMessageInput().PressAsync("Enter");
+		await Expect(chatPage.GetMessage(text)).ToHaveCountAsync(1);
+		await WaitForAsync(() => context.ChatMessages.AnyAsync(message => message.ChatId == chatId && message.Text == text));
+
+		await page.CloseAsync();
+	}
+
+	[Test]
 	public async Task Chat_Should_Hide_Footers()
 	{
 		var page = await SetUpFixture.Context.NewPageAsync();
@@ -392,14 +469,31 @@ public class ChatTests : PlaywrightTest
 		Assert.That(upperBox!.Y, Is.LessThan(lowerBox!.Y));
 	}
 
+	private static Task<JordnaerDbContext> CreateDbContextAsync() => SetUpFixture.Services
+		.GetRequiredService<IDbContextFactory<JordnaerDbContext>>().CreateDbContextAsync();
+
+	private static async Task WaitForAsync(Func<Task<bool>> isTrue)
+	{
+		for (var attempt = 0; attempt < 60; attempt++)
+		{
+			if (await isTrue())
+			{
+				return;
+			}
+
+			await Task.Delay(250);
+		}
+
+		Assert.Fail("Nothing happened within 15 seconds");
+	}
+
 	/// <summary>
 	/// Adds a chat between user A, user B and a third person, where user B has written the last message.
 	/// Other tests write in the chats that only have user A and user B, so they never touch this one.
 	/// </summary>
 	private static async Task<Guid> AddChatAsync(string message, DateTime sentUtc, string firstMessage = "Første besked", int olderMessages = 0)
 	{
-		await using var context = await SetUpFixture.Services
-			.GetRequiredService<IDbContextFactory<JordnaerDbContext>>().CreateDbContextAsync();
+		await using var context = await CreateDbContextAsync();
 		var userA = await context.UserProfiles.SingleAsync(user => user.UserName == E2eWebApplicationFactory.UserAEmail);
 		var userB = await context.UserProfiles.SingleAsync(user => user.UserName == E2eWebApplicationFactory.UserBEmail);
 

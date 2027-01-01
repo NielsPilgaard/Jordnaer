@@ -98,8 +98,15 @@
         var isNewAddress = ChatId != _previousChatId;
         _previousChatId = ChatId;
 
-        if (_isLoading || isNewAddress is false || ChatId == _activeChat?.Id)
+        if (_isLoading || isNewAddress is false)
         {
+            return;
+        }
+
+        if (ChatId == _activeChat?.Id)
+        {
+            // Went back before another chat had loaded
+            _requestedChatId = ChatId;
             return;
         }
 
@@ -228,7 +235,7 @@
             await ChatService.MarkMessagesAsReadAsync(_currentUserId, chat.Id);
         }
 
-        if (_activeChat == chat && Navigation.Uri.EndsWith($"/chat/{chat.Id}") is false)
+        if (_requestedChatId == chat.Id && Navigation.Uri.EndsWith($"/chat/{chat.Id}") is false)
         {
             _wasOpenedFromList = ChatId is null;
             Navigation.NavigateTo($"/chat/{chat.Id}");

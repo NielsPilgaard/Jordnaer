@@ -1,6 +1,6 @@
 // One open chat: follows the newest message, grows the message field and stays above the phone's keyboard
 window.chat = {
-    // component gets the text to send in SendAsync
+    // component gets the text to send in SendAsync, which returns whether it was sent
     open: function (conversation, component) {
         const log = conversation.querySelector('.chat-log');
         const newMessagesButton = conversation.querySelector('.chat-new-messages');
@@ -11,6 +11,9 @@ window.chat = {
         let isAtBottom = true;
         let position = 0;
         let isShiftHeld = false;
+        let lastDraftId = 0;
+        // Put back in the field when the connection was lost, so it may have been sent anyway
+        let unconfirmed = null;
         let newestMessage = getNewestMessage();
 
         function getNewestMessage() {
@@ -37,16 +40,23 @@ window.chat = {
                 return;
             }
 
+            // The same id again keeps the server from sending the text twice
+            const draftId = unconfirmed?.text === text ? unconfirmed.draftId : ++lastDraftId;
+            unconfirmed = null;
             field.value = '';
             growField();
 
             const connection = window.blazorConnection;
-            const isSent = connection.isUp && await Promise.race([
-                component.invokeMethodAsync('SendAsync', text).then(() => true, () => false),
-                connection.lost.then(() => false)
+            const result = !connection.isUp ? 'lost' : await Promise.race([
+                component.invokeMethodAsync('SendAsync', draftId, text).then(isSent => isSent ? 'sent' : 'failed', () => 'failed'),
+                connection.lost.then(() => 'lost')
             ]);
-            if (isSent) {
+            if (result === 'sent') {
                 return;
+            }
+
+            if (result === 'lost') {
+                unconfirmed = { draftId, text };
             }
 
             // Keep the text, along with anything typed since
@@ -126,6 +136,8 @@ window.chat = {
     }
 };
 
+let viewportListeners = null;
+
 // Phones draw the keyboard on top of the page without making the page smaller. Only visualViewport knows what is left.
 function fitAboveKeyboard(conversation) {
     const viewport = window.visualViewport;
@@ -133,7 +145,9 @@ function fitAboveKeyboard(conversation) {
         return;
     }
 
-    const listeners = new AbortController();
+    // The chat that was open before is gone
+    viewportListeners?.abort();
+    const listeners = viewportListeners = new AbortController();
 
     function fit() {
         if (!conversation.isConnected) {

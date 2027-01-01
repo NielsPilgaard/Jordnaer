@@ -414,15 +414,31 @@ body:has(.chat-input-field) [data-kupro-feedback] {
     }
 
     .chat-conversation {
+        position: relative;
         container-type: size;
     }
 }
 
 /* A phone held sideways with the keyboard open has only room for the message field */
 @container (max-height: 180px) {
-    .chat-header,
-    .chat-not-sent {
+    .chat-header {
         display: none;
+    }
+
+    /* Next to the field, as there is no room above it */
+    .chat-not-sent {
+        position: absolute;
+        right: 0;
+        bottom: 4px;
+        width: 40%;
+        padding: 0 16px 0 0;
+        border-top: 0;
+        font-size: 0.875rem;
+        line-height: 1.15;
+    }
+
+    .chat-not-sent:not([hidden]) + .chat-write {
+        margin-right: 40%;
     }
 
     /* Its padding would show messages behind the field */
