@@ -259,6 +259,9 @@
         }
 
         _activeChat.Messages = await ChatMessageCache.GetChatMessagesAsync(_currentUserId, _activeChat.Id);
+
+        // Loaded messages are stored, even if the server's confirmation never arrived
+        _unsentMessageIds.ExceptWith(_activeChat.Messages.Select(message => message.Id));
     }
 
     private async Task SelectChat(ChatDto chat)
