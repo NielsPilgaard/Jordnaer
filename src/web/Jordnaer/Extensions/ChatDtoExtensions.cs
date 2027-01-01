@@ -18,8 +18,11 @@ public static class ChatDtoExtensions
 
 		var person = chat.Recipients.FirstOrDefault(recipient => recipient.Id != currentUserId) ?? chat.Recipients.FirstOrDefault();
 
-		return string.IsNullOrEmpty(person?.UserName) ? null : $"/{Uri.EscapeDataString(person.UserName)}";
+		return person?.GetProfileUrl();
 	}
+
+	public static string? GetProfileUrl(this UserSlim person) =>
+		string.IsNullOrEmpty(person.UserName) ? null : $"/{Uri.EscapeDataString(person.UserName)}";
 
 	public static string GetChatImage(this ChatDto chat, string currentUserId)
 	{

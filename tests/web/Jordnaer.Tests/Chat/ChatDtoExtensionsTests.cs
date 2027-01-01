@@ -36,6 +36,14 @@ public class ChatDtoExtensionsTests
 	public void GetProfileUrl_IsMissing_InAChatWithSeveralPeople() =>
 		new ChatDto { Recipients = [Person("me"), Person("line"), Person("nadia")] }.GetProfileUrl("me").Should().BeNull();
 
+	[Theory]
+	[InlineData("line", "/line")]
+	[InlineData("line hansen", "/line%20hansen")]
+	[InlineData("", null)]
+	[InlineData(null, null)]
+	public void GetProfileUrl_LinksToAPerson(string? userName, string? expected) =>
+		Person("line", userName).GetProfileUrl().Should().Be(expected);
+
 	private static UserSlim Person(string id) => Person(id, id);
 
 	private static UserSlim Person(string id, string? userName) => new()

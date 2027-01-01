@@ -64,6 +64,7 @@ public class ChatPage
 	public async Task OpenChatAsync(string baseUrl, Guid chatId)
 	{
 		await _page.GotoAsync($"{baseUrl}{PageUrl}/{chatId}");
+		await _page.WaitForBlazorAsync();
 		await MessageInput.WaitForAsync();
 	}
 

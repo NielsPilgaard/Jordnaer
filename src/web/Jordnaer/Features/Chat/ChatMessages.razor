@@ -22,6 +22,10 @@
 			{
 				<span class="visually-hidden">Dig</span>
 			}
+			else if (Chat.HasSeveralPeople() && sender?.GetProfileUrl() is { } profileUrl)
+			{
+				<a href="@profileUrl" class="chat-sender">@sender.DisplayName</a>
+			}
 			else
 			{
 				<span class="@(Chat.HasSeveralPeople() ? "chat-sender" : "visually-hidden")">@(sender?.DisplayName ?? "Tidligere bruger")</span>

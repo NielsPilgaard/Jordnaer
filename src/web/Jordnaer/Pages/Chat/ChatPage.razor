@@ -98,8 +98,15 @@
         var isNewAddress = ChatId != _previousChatId;
         _previousChatId = ChatId;
 
-        if (_isLoading || isNewAddress is false || ChatId == _activeChat?.Id)
+        if (_isLoading || isNewAddress is false)
         {
+            return;
+        }
+
+        if (ChatId == _activeChat?.Id)
+        {
+            // Went back before another chat had loaded
+            _requestedChatId = ChatId;
             return;
         }
 
@@ -209,6 +216,9 @@
         // Loaded before the chat is shown, or screen readers would announce every message as new
         var messages = await ChatMessageCache.GetChatMessagesAsync(_currentUserId, chat.Id);
 
+        // Loaded messages are stored, even if the server's confirmation never arrived
+        _unsentMessageIds.ExceptWith(messages.Select(message => message.Id));
+
         // The database may not have the very latest messages yet
         chat.Messages = [.. messages.UnionBy(chat.Messages, message => message.Id).OrderBy(message => message.SentUtc)];
 
@@ -225,7 +235,7 @@
             await ChatService.MarkMessagesAsReadAsync(_currentUserId, chat.Id);
         }
 
-        if (_activeChat == chat && Navigation.Uri.EndsWith($"/chat/{chat.Id}") is false)
+        if (_requestedChatId == chat.Id && Navigation.Uri.EndsWith($"/chat/{chat.Id}") is false)
         {
             _wasOpenedFromList = ChatId is null;
             Navigation.NavigateTo($"/chat/{chat.Id}");
