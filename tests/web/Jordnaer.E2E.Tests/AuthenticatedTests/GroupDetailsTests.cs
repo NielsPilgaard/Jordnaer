@@ -71,6 +71,25 @@ public class GroupDetailsTests : BrowserTest
 		await page.CloseAsync();
 	}
 
+	[Test]
+	public async Task Only_Administrators_Can_Open_The_Edit_Page()
+	{
+		var groupName = await AddGroupAsync(MembershipStatus.Active);
+		await using var context = await ContextFactory.CreateDbContextAsync();
+		var groupId = await context.Groups.Where(group => group.Name == groupName).Select(group => group.Id).SingleAsync();
+
+		var memberPage = await SetUpFixture.Context.NewPageAsync();
+		await memberPage.GotoAsync($"{SetUpFixture.BaseUrl}/groups/{groupId}/edit");
+		await Expect(memberPage.GetByText("du har ikke adgang til at redigere den")).ToBeVisibleAsync();
+		await Expect(memberPage.GetByLabel("Gruppenavn")).ToHaveCountAsync(0);
+		await memberPage.CloseAsync();
+
+		var adminPage = await SetUpFixture.ContextB.NewPageAsync();
+		await adminPage.GotoAsync($"{SetUpFixture.BaseUrl}/groups/{groupId}/edit");
+		await Expect(adminPage.GetByLabel("Gruppenavn")).ToHaveValueAsync(groupName);
+		await adminPage.CloseAsync();
+	}
+
 	private static async Task<GroupMembership?> GetMembershipOfUserAAsync(string groupName)
 	{
 		await using var context = await ContextFactory.CreateDbContextAsync();

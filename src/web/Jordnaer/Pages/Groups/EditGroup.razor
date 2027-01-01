@@ -16,6 +16,11 @@
 
     @if (_group is null)
     {
+        if (!_isLoading)
+        {
+            <MudAlert Severity="Severity.Warning">Gruppen findes ikke, eller du har ikke adgang til at redigere den.</MudAlert>
+        }
+
         return;
     }
 
@@ -119,10 +124,10 @@
 
     protected override async Task OnInitializedAsync()
     {
-        var getGroupResponse = await GroupService.GetGroupByIdAsync(GroupId);
+        var getGroupResponse = await GroupService.GetGroupForEditingAsync(GroupId);
         getGroupResponse.Switch(
         group => _group = group,
-        _ => Snackbar.Add("Det lykkedes ikke at finde gruppen.", Severity.Warning));
+        _ => { });
 
         _categories = await CategoryCache.GetOrCreateCategoriesAsync();
 

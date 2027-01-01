@@ -4,6 +4,7 @@ using FluentAssertions;
 using Jordnaer.Database;
 using Jordnaer.Features.Authentication;
 using Jordnaer.Features.Groups;
+using Jordnaer.Features.Images;
 using Jordnaer.Features.Notifications;
 using Jordnaer.Shared;
 using Jordnaer.Tests.Infrastructure;
@@ -28,6 +29,7 @@ public class GroupServiceTests : IAsyncLifetime
 	private readonly JordnaerDbContext _context;
 
 	private readonly string _userProfileId;
+	private readonly CurrentUser _currentUser;
 
 	private readonly Faker<Group> _groupFaker = new Faker<Group>("nb_NO")
 		.RuleFor(g => g.Id, _ => Guid.NewGuid())
@@ -49,38 +51,37 @@ public class GroupServiceTests : IAsyncLifetime
 
 		_userProfileId = Guid.NewGuid().ToString();
 
-		_contextFactory.CreateDbContextAsync().ReturnsForAnyArgs(sqlServerContainer.CreateContext());
+		_contextFactory.CreateDbContextAsync().ReturnsForAnyArgs(_ => sqlServerContainer.CreateContext());
+
+		_currentUser = new CurrentUser
+		{
+			User = new ClaimsPrincipal(new ClaimsIdentity([new Claim(ClaimTypes.NameIdentifier, _userProfileId)]))
+		};
 
 		_groupService = new GroupService(_contextFactory,
 			Substitute.For<ILogger<GroupService>>(),
 			Substitute.For<IDiagnosticContext>(),
-			new CurrentUser
-			{
-				User = new ClaimsPrincipal(
-					new ClaimsIdentity(
-						[new Claim(ClaimTypes.NameIdentifier, _userProfileId)]
-						))
-			},
+			_currentUser,
 			Substitute.For<INotificationService>(),
 			Substitute.For<INotificationSettingsService>(),
 			Substitute.For<IPublishEndpoint>());
 	}
 
 	[Fact]
-	public async Task GetGroupByIdAsync_ReturnsNotFound_WhenGroupDoesNotExist()
+	public async Task GetGroupForEditingAsync_ReturnsNotFound_WhenGroupDoesNotExist()
 	{
 		// Arrange
 		var id = Guid.NewGuid();
 
 		// Act
-		var result = await _groupService.GetGroupByIdAsync(id);
+		var result = await _groupService.GetGroupForEditingAsync(id);
 
 		// Assert
 		result.Value.Should().BeOfType<NotFound>();
 	}
 
 	[Fact]
-	public async Task GetGroupByIdAsync_ReturnsGroupDto_WhenGroupExists()
+	public async Task GetGroupForEditingAsync_ReturnsGroupDto_WhenGroupExists()
 	{
 		// Arrange
 		AddUserProfile();
@@ -88,7 +89,7 @@ public class GroupServiceTests : IAsyncLifetime
 		await _context.SaveChangesAsync();
 
 		// Act
-		var groupDto = await _groupService.GetGroupByIdAsync(group.Id);
+		var groupDto = await _groupService.GetGroupForEditingAsync(group.Id);
 
 		// Assert
 		groupDto.Value.Should().BeOfType<Group>();
@@ -259,6 +260,99 @@ public class GroupServiceTests : IAsyncLifetime
 		result.Value.Should().BeOfType<Success>();
 	}
 
+	public static TheoryData<MembershipStatus?, PermissionLevel, OwnershipLevel> PeopleWhoDoNotRunTheGroup => new()
+	{
+		{ null, default, default },
+		{ MembershipStatus.Active, PermissionLevel.None, OwnershipLevel.Member },
+		{ MembershipStatus.Active, PermissionLevel.Write, OwnershipLevel.Member },
+		// Former administrators keep their permission level
+		{ MembershipStatus.Left, PermissionLevel.Admin, OwnershipLevel.Owner },
+		{ MembershipStatus.Rejected, PermissionLevel.Admin, OwnershipLevel.Member },
+		{ MembershipStatus.PendingApprovalFromGroup, PermissionLevel.Admin, OwnershipLevel.Member },
+		{ MembershipStatus.PendingApprovalFromUser, PermissionLevel.Admin, OwnershipLevel.Member }
+	};
+
+	[Theory]
+	[MemberData(nameof(PeopleWhoDoNotRunTheGroup))]
+	public async Task OnlyAdministrators_CanOpenOrChangeAGroup(MembershipStatus? status, PermissionLevel permission, OwnershipLevel ownership)
+	{
+		// Arrange
+		var group = await AddGroupOfSomeoneElseAsync(status, permission, ownership);
+		var imageService = Substitute.For<IImageService>();
+
+		// Act
+		var opened = await _groupService.GetGroupForEditingAsync(group.Id);
+		var updated = await _groupService.UpdateGroupAsync(new Group { Id = group.Id, Name = "Changed", ShortDescription = "Changed" });
+		var deleted = await _groupService.DeleteGroupAsync(group.Id);
+		var changePicture = () => CreateProfileImageService(imageService).SetGroupProfilePictureAsync(new SetGroupProfilePicture(group, [1]));
+
+		// Assert
+		opened.Value.Should().BeOfType<NotFound>();
+		updated.Value.Should().BeOfType<Error<string>>();
+		deleted.Value.Should().BeOfType<Error>();
+		await changePicture.Should().ThrowAsync<UnauthorizedAccessException>();
+		imageService.ReceivedCalls().Should().BeEmpty();
+
+		await using var context = _sqlServerContainer.CreateContext();
+		var saved = await context.Groups.AsNoTracking().SingleAsync(x => x.Id == group.Id);
+		saved.Should().BeEquivalentTo(new { group.Name, group.ShortDescription, group.ProfilePictureUrl });
+	}
+
+	[Theory]
+	[InlineData(PermissionLevel.Admin, OwnershipLevel.Member)]
+	[InlineData(PermissionLevel.Write, OwnershipLevel.Owner)]
+	public async Task Administrators_CanOpenAndChangeAGroup(PermissionLevel permission, OwnershipLevel ownership)
+	{
+		// Arrange
+		var group = await AddGroupOfSomeoneElseAsync(MembershipStatus.Active, permission, ownership);
+		var imageService = Substitute.For<IImageService>();
+		imageService.UploadImageAsync(default!, default!, default(byte[])!).ReturnsForAnyArgs("https://example.com/new.webp");
+
+		// Act
+		var opened = await _groupService.GetGroupForEditingAsync(group.Id);
+		var updated = await _groupService.UpdateGroupAsync(new Group { Id = group.Id, Name = $"Changed {group.Id}", ShortDescription = "Changed" });
+		await CreateProfileImageService(imageService).SetGroupProfilePictureAsync(new SetGroupProfilePicture(group, [1]));
+
+		// Assert
+		opened.Value.Should().BeOfType<Group>();
+		updated.Value.Should().BeOfType<Success>();
+
+		await using var context = _sqlServerContainer.CreateContext();
+		var saved = await context.Groups.AsNoTracking().SingleAsync(x => x.Id == group.Id);
+		saved.Should().BeEquivalentTo(new { ShortDescription = "Changed", ProfilePictureUrl = "https://example.com/new.webp" });
+	}
+
+	[Fact]
+	public async Task SetGroupProfilePictureAsync_Works_BeforeTheGroupIsCreated()
+	{
+		// Arrange
+		var imageService = Substitute.For<IImageService>();
+		imageService.UploadImageAsync(default!, default!, default(byte[])!).ReturnsForAnyArgs("https://example.com/new.webp");
+
+		// Act
+		var url = await CreateProfileImageService(imageService)
+			.SetGroupProfilePictureAsync(new SetGroupProfilePicture(_groupFaker.Generate(), [1]));
+
+		// Assert
+		url.Should().Be("https://example.com/new.webp");
+	}
+
+	[Fact]
+	public async Task DeleteGroupAsync_ReturnsError_WhenTheUserOnlyOwnsAnotherGroup()
+	{
+		// Arrange
+		var group = await AddGroupOfSomeoneElseAsync(null, default, default);
+		AddGroup();
+		await _context.SaveChangesAsync();
+
+		// Act
+		var result = await _groupService.DeleteGroupAsync(group.Id);
+
+		// Assert
+		result.Value.Should().BeOfType<Error>();
+		(await _context.Groups.AsNoTracking().AnyAsync(x => x.Id == group.Id)).Should().BeTrue();
+	}
+
 	[Fact]
 	public async Task DeleteGroupAsync_ReturnsNotFound_WhenGroupDoesNotExist()
 	{
@@ -390,6 +484,35 @@ public class GroupServiceTests : IAsyncLifetime
 
 		// Assert
 		counts.Should().Equal(new Dictionary<Guid, int> { [current.Id] = 1 });
+	}
+
+	private ProfileImageService CreateProfileImageService(IImageService imageService) =>
+		new(_contextFactory, imageService, _currentUser);
+
+	/// <summary>
+	/// Adds a group owned by another user. The current user has no membership if <paramref name="status"/> is null.
+	/// </summary>
+	private async Task<Group> AddGroupOfSomeoneElseAsync(MembershipStatus? status, PermissionLevel permission, OwnershipLevel ownership)
+	{
+		var ownerId = Guid.NewGuid().ToString();
+		AddUserProfile();
+		AddUserProfile(ownerId);
+		var group = AddGroup(ownerId);
+		if (status is not null)
+		{
+			group.Memberships.Add(new GroupMembership
+			{
+				GroupId = group.Id,
+				UserProfileId = _userProfileId,
+				MembershipStatus = status.Value,
+				PermissionLevel = permission,
+				OwnershipLevel = ownership
+			});
+		}
+
+		await _context.SaveChangesAsync();
+
+		return group;
 	}
 
 	private static void AddMembership(Group group, string userId, MembershipStatus status) =>
