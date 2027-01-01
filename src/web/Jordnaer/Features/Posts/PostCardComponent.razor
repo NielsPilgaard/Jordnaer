@@ -33,8 +33,8 @@
 			}
 		</span>
 	</div>
-	<div class="post-bubble @TintClass">
-		<div class="post-text">@PostItem.Text.SanitizeHtml()</div>
+	<div class="bubble post-bubble @TintClass">
+		<div class="bubble-text post-text">@PostItem.Text.SanitizeHtml()</div>
 		<CategoryTags Categories="PostItem.Categories" />
 		<div class="post-actions">
 			@if (CurrentUser is not null && PostItem.Author.Id != CurrentUser.Id)

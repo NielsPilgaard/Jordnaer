@@ -4,6 +4,26 @@ namespace Jordnaer.Extensions;
 
 public static class ChatDtoExtensions
 {
+	public static bool HasSeveralPeople(this ChatDto chat) => chat.Recipients.Count > 2;
+
+	/// <summary>
+	/// The profile of the person you're writing with. <c>null</c> in a chat with several people.
+	/// </summary>
+	public static string? GetProfileUrl(this ChatDto chat, string currentUserId)
+	{
+		if (chat.HasSeveralPeople())
+		{
+			return null;
+		}
+
+		var person = chat.Recipients.FirstOrDefault(recipient => recipient.Id != currentUserId) ?? chat.Recipients.FirstOrDefault();
+
+		return person?.GetProfileUrl();
+	}
+
+	public static string? GetProfileUrl(this UserSlim person) =>
+		string.IsNullOrEmpty(person.UserName) ? null : $"/{Uri.EscapeDataString(person.UserName)}";
+
 	public static string GetChatImage(this ChatDto chat, string currentUserId)
 	{
 		if (chat.Recipients.Count > 1)

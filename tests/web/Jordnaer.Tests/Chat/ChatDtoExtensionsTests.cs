@@ -23,4 +23,34 @@ public class ChatDtoExtensionsTests
 	[Fact]
 	public void GetLastMessageText_SaysSo_WhenNobodyHasWritten() =>
 		new ChatDto().GetLastMessageText("me").Should().Be("Ingen beskeder endnu");
+
+	[Fact]
+	public void GetProfileUrl_LinksToTheOtherPerson() =>
+		new ChatDto { Recipients = [Person("me"), Person("line")] }.GetProfileUrl("me").Should().Be("/line");
+
+	[Fact]
+	public void GetProfileUrl_IsMissing_WhenTheOtherPersonHasNoUserName() =>
+		new ChatDto { Recipients = [Person("me"), Person("line", userName: null)] }.GetProfileUrl("me").Should().BeNull();
+
+	[Fact]
+	public void GetProfileUrl_IsMissing_InAChatWithSeveralPeople() =>
+		new ChatDto { Recipients = [Person("me"), Person("line"), Person("nadia")] }.GetProfileUrl("me").Should().BeNull();
+
+	[Theory]
+	[InlineData("line", "/line")]
+	[InlineData("line hansen", "/line%20hansen")]
+	[InlineData("", null)]
+	[InlineData(null, null)]
+	public void GetProfileUrl_LinksToAPerson(string? userName, string? expected) =>
+		Person("line", userName).GetProfileUrl().Should().Be(expected);
+
+	private static UserSlim Person(string id) => Person(id, id);
+
+	private static UserSlim Person(string id, string? userName) => new()
+	{
+		Id = id,
+		DisplayName = id,
+		ProfilePictureUrl = "",
+		UserName = userName
+	};
 }

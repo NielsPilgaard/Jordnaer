@@ -40,8 +40,8 @@ One PR each, in this order. Each branch builds on the one before.
 | Step | Branch | Status |
 |---|---|---|
 | 1. Chat list | `feat/12-chat-list` | Built, in review |
-| 2. Conversation | `feat/12-chat-conversation` | Next |
-| 3. Message field and layout | `feat/12-chat-layout` | |
+| 2. Conversation | `feat/12-chat-conversation` | Built, in review |
+| 3. Message field and layout | `feat/12-chat-layout` | Next |
 | 4. Clean up | `feat/12-chat-cleanup` | |
 
 Choices made along the way:
@@ -50,6 +50,10 @@ Choices made along the way:
   until someone writes a second message.
 - A chat without messages says "Ingen beskeder endnu" and counts from when it was started.
 - Messages you send from another device also show up in an open chat.
+- The five minutes in a group of messages count from the first one, and the time shown is that of the last.
+- All messages are in the page. `MudVirtualize` adds and removes them while you scroll, which screen readers would announce as
+  new messages.
+- "Sendt" now follows each message, so it's gone until the server has stored the new one.
 
 ### 1. Chat list
 
