@@ -1,6 +1,6 @@
 ---
 title: 'Task 12: Redesign the chat'
-status: 'Built, in review'
+status: 'Done'
 description: >-
   Give the chat the look of the redesigned pages, show the last message in the chat list, and keep the message field and the
   other person's name visible while reading.
