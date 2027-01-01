@@ -28,6 +28,9 @@ medlem af en gruppe", "Skriv til en gruppe", "Anmodning til din egen gruppe" and
   columns, so it has no migration. The model snapshot picks it up with the migration in step 2.
 - `WhereAdministrator` is the one definition of who runs a group. Use it for who takes part in step 2.
 - A former administrator who asks to join again comes back as an ordinary member. Before, approval also gave their old rights back.
+- The members page looks like the group page: requests first, then members, invited people, and people who were removed or
+  rejected. There is no mockup for it. The search field is only shown with more than 10 people.
+- Administrators who were removed come back as ordinary members when they are added again.
 - The members page no longer shows people who have left or withdrawn. They appeared as "Ukendt status".
 - The "⋮" menu is gone for pending requests, because changing the rights of someone who isn't a member always failed.
 

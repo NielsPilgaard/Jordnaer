@@ -73,7 +73,7 @@ public class SignUpTests : PlaywrightTest
 		var membersPage = ownerPage.CreateGroupMembersPage();
 		await membersPage.NavigateToAsync(SetUpFixture.BaseUrl, GroupName);
 		await membersPage.ApproveAsync(lastName);
-		await Expect(membersPage.GetMember(lastName)).Not.ToContainTextAsync("Afventer");
+		await Expect(membersPage.GetMember(lastName).GetByText("Medlem", new() { Exact = true })).ToBeVisibleAsync();
 		await ownerPage.CloseAsync();
 
 		await groupPage.NavigateToAsync(SetUpFixture.BaseUrl, GroupName);

@@ -76,6 +76,7 @@ color across the full width. Groups are cream, and people are light blue (`page-
 - Start each section with `<h2 class="page-section-title">`. Use space between sections instead of boxes, and
   `page-notice` for the one thing that needs attention.
 - Leave out sections and facts that have no content.
+- Lists of people to manage use `member-list`. Add `member-list-requests` when the people are waiting for an answer.
 
 ## Chat
 

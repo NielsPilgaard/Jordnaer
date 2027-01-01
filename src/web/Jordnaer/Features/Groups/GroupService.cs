@@ -221,6 +221,7 @@ public class GroupService(
 			{
 				UserDisplayName = x.UserProfile.DisplayName,
 				UserName = x.UserProfile.UserName,
+				ProfilePictureUrl = x.UserProfile.ProfilePictureUrl,
 				UserProfileId = x.UserProfileId,
 				GroupId = x.GroupId,
 				OwnershipLevel = x.OwnershipLevel,
@@ -681,6 +682,7 @@ public record GroupMembershipDto
 {
 	public required string UserDisplayName { get; set; }
 	public string? UserName { get; set; }
+	public string? ProfilePictureUrl { get; set; }
 	public required string UserProfileId { get; set; }
 	public required Guid GroupId { get; set; }
 	public required OwnershipLevel OwnershipLevel { get; set; }
