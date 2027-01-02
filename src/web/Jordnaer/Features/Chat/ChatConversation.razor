@@ -31,7 +31,10 @@
 
 	<div class="chat-log-area">
 		<div class="chat-log" role="log" aria-label="Beskeder" tabindex="0">
-			<ChatMessages Chat="Chat" IsLastMessageSent="IsLastMessageSent" />
+			@* chat.js follows the height of this *@
+			<div>
+				<ChatMessages Chat="Chat" IsLastMessageSent="IsLastMessageSent" />
+			</div>
 		</div>
 		@* chat.js shows and hides it *@
 		<button type="button" class="chat-new-messages" hidden>

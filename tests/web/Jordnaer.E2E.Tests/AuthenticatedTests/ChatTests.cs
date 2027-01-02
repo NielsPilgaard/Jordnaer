@@ -245,6 +245,23 @@ public class ChatTests : PlaywrightTest
 	}
 
 	[Test]
+	public async Task Newest_Message_Stays_In_View_When_The_Messages_Get_Taller()
+	{
+		var message = $"Hej {Guid.NewGuid():N}";
+		var chatId = await AddChatAsync(message, DateTime.UtcNow, olderMessages: 30);
+		var page = await SetUpFixture.Context.NewPageAsync();
+		var chatPage = page.CreateChatPage();
+		await chatPage.OpenChatAsync(SetUpFixture.BaseUrl, chatId);
+		await Expect(chatPage.GetMessage(message)).ToBeInViewportAsync(new() { Ratio = 1 });
+
+		// As when the font arrives after the messages
+		await chatPage.GetMessage(message).EvaluateAsync("bubble => bubble.style.marginTop = '300px'");
+
+		await Expect(chatPage.GetMessage(message)).ToBeInViewportAsync(new() { Ratio = 1 });
+		await page.CloseAsync();
+	}
+
+	[Test]
 	public async Task Keyboard_On_A_Phone_Does_Not_Cover_The_Message_Field()
 	{
 		var message = $"Hej {Guid.NewGuid():N}";

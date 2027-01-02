@@ -169,7 +169,8 @@ public class NotificationService(
 					.SetProperty(n => n.IsRead, true)
 					.SetProperty(n => n.ReadUtc, DateTime.UtcNow), ct);
 
-			await AnnounceClearedAsync(context, userId, sourceType, sourceId, ct);
+			await hubContext.Clients.User(userId).NotificationsCleared(sourceType, sourceId);
+			await AnnounceUnreadCountAsync(context, userId, ct);
 		}
 		catch (Exception exception)
 		{
@@ -212,13 +213,14 @@ public class NotificationService(
 
 			var notifications = context.Notifications
 				.Where(n => n.Type == type && n.SourceType == sourceType && n.SourceId == sourceId);
-			var recipientIds = await notifications.Select(n => n.RecipientId).Distinct().ToListAsync(ct);
+			var deleted = await notifications.Select(n => new { n.Id, n.RecipientId }).ToListAsync(ct);
 
 			await notifications.ExecuteDeleteAsync(ct);
 
-			foreach (var recipientId in recipientIds)
+			foreach (var recipient in deleted.GroupBy(n => n.RecipientId, n => n.Id))
 			{
-				await AnnounceClearedAsync(context, recipientId, sourceType, sourceId, ct);
+				await hubContext.Clients.User(recipient.Key).NotificationsDeleted([.. recipient]);
+				await AnnounceUnreadCountAsync(context, recipient.Key, ct);
 			}
 		}
 		catch (Exception exception)
@@ -229,10 +231,8 @@ public class NotificationService(
 		}
 	}
 
-	private async Task AnnounceClearedAsync(JordnaerDbContext context, string userId, string sourceType, string sourceId, CancellationToken ct)
+	private async Task AnnounceUnreadCountAsync(JordnaerDbContext context, string userId, CancellationToken ct)
 	{
-		await hubContext.Clients.User(userId).NotificationsCleared(sourceType, sourceId);
-
 		var unreadCount = await context.Notifications
 			.CountAsync(n => n.RecipientId == userId && !n.IsRead, ct);
 		await hubContext.Clients.User(userId).UnreadCountChanged(unreadCount);

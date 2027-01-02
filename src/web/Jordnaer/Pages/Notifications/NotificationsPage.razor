@@ -104,6 +104,8 @@
     private List<NotificationDto> _notifications = [];
     private IDisposable? _notificationReceivedSubscription;
     private IDisposable? _notificationReadSubscription;
+    private IDisposable? _notificationsClearedSubscription;
+    private IDisposable? _notificationsDeletedSubscription;
 
     protected override async Task OnInitializedAsync()
     {
@@ -135,6 +137,21 @@
                 }
                 await InvokeAsync(StateHasChanged);
             });
+
+            _notificationsClearedSubscription = NotificationSignalRClient.OnNotificationsCleared((sourceType, sourceId) => InvokeAsync(() =>
+            {
+                foreach (var notification in _notifications.Where(n => n.SourceType == sourceType && n.SourceId == sourceId))
+                {
+                    notification.MarkAsRead();
+                }
+                StateHasChanged();
+            }));
+
+            _notificationsDeletedSubscription = NotificationSignalRClient.OnNotificationsDeleted(notificationIds => InvokeAsync(() =>
+            {
+                _notifications.RemoveAll(n => notificationIds.Contains(n.Id));
+                StateHasChanged();
+            }));
         }
         finally
         {
@@ -242,6 +259,8 @@
     {
         _notificationReceivedSubscription?.Dispose();
         _notificationReadSubscription?.Dispose();
+        _notificationsClearedSubscription?.Dispose();
+        _notificationsDeletedSubscription?.Dispose();
         try
         {
             await NotificationSignalRClient.ReleaseAsync();

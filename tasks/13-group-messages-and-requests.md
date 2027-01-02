@@ -50,11 +50,10 @@ medlem af en gruppe", "Skriv til en gruppe", "Anmodning til din egen gruppe" and
 
 **Asking to join** (`RequestMembership`, `Members.razor`)
 
-- "Bliv medlem" sends the request at once, without a message.
-- Administrators see only a name. The members page does not link to the profile or offer to write to the person, and "Godkend" and
-  "Afvis" are hidden in a "⋮" menu.
-- When one administrator answers, the notification stays unread for the others.
-- A request cannot be withdrawn.
+- "Bliv medlem" sends the request at once, without a message. It can be withdrawn with "Fortryd anmodning" while it is pending.
+- Administrators see a name that links to the profile, with "Godkend" and "Afvis" next to it. The members page does not offer to
+  write to the person.
+- When one administrator answers, the notification is marked as read for the others.
 
 ## Design
 

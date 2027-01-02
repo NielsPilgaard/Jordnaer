@@ -17,6 +17,15 @@ public class GroupMembersPage(IPage page)
 	public ILocator GetMember(string displayName) =>
 		page.GetByRole(AriaRole.Listitem).Filter(new LocatorFilterOptions { HasText = displayName });
 
+	public ILocator GetOrdinaryMember(string displayName) =>
+		GetMember(displayName).GetByText("Medlem", new LocatorGetByTextOptions { Exact = true });
+
+	/// <summary>
+	/// The list changes before the change is saved, so wait for this before relying on it elsewhere.
+	/// </summary>
+	public ILocator SavedMessage(string displayName) =>
+		page.GetByText($"{displayName}'s medlemskab blev opdateret.");
+
 	public ILocator AddButton(string displayName) =>
 		page.GetByRole(AriaRole.Button, new PageGetByRoleOptions { Name = $"Tilføj {displayName}" });
 

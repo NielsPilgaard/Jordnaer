@@ -29,6 +29,7 @@ namespace Jordnaer.Tests.Groups;
 public class GroupRequestTests(SqlServerContainer<JordnaerDbContext> sqlServerContainer) : IAsyncLifetime
 {
 	private readonly Group _group = new() { Id = Guid.NewGuid(), Name = $"{Guid.NewGuid()}", ShortDescription = "Vi leger sammen" };
+	private readonly IHubContext<NotificationHub, INotificationHub> _hubContext = Substitute.For<IHubContext<NotificationHub, INotificationHub>>();
 	private string _ownerId = "";
 	private string _adminId = "";
 	private string _applicantId = "";
@@ -68,6 +69,18 @@ public class GroupRequestTests(SqlServerContainer<JordnaerDbContext> sqlServerCo
 		(await GetNotificationsAsync(NotificationType.GroupMembershipRequest)).Should().BeEmpty();
 		(await GroupServiceFor(_ownerId).GetGroupMembershipsAsync(_group.Name))
 			.Should().NotContain(x => x.UserProfileId == _applicantId);
+	}
+
+	[Fact]
+	public async Task WithdrawnRequest_DisappearsFromOpenNotificationLists()
+	{
+		await RequestAsync();
+		var notification = (await GetNotificationsAsync(NotificationType.GroupMembershipRequest)).Single(x => x.RecipientId == _ownerId);
+
+		await MembershipServiceFor(_applicantId).WithdrawRequestAsync(_group.Id);
+
+		await _hubContext.Clients.User(_ownerId).Received(1)
+			.NotificationsDeleted(Arg.Is<List<Guid>>(ids => ids.Single() == notification.Id));
 	}
 
 	[Fact]
@@ -271,7 +284,7 @@ public class GroupRequestTests(SqlServerContainer<JordnaerDbContext> sqlServerCo
 
 	private NotificationService CreateNotificationService() => new(
 		CreateContextFactory(),
-		Substitute.For<IHubContext<NotificationHub, INotificationHub>>(),
+		_hubContext,
 		Substitute.For<IPublishEndpoint>(),
 		Options.Create(new AppOptions { BaseUrl = "https://example.test" }),
 		Substitute.For<ILogger<NotificationService>>());

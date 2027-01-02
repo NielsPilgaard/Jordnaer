@@ -24,7 +24,7 @@
     </PageHeader>
 
     <div class="page-single">
-        @if (_memberships.Count > MaxWithoutSearch)
+        @if (_memberships.Count > MaxWithoutSearch || _searchString.Length > 0)
         {
             <label class="dialog-field">
                 <span>Søg efter navn</span>
@@ -228,9 +228,6 @@
         _searchString = "";
         _hasAccess = false;
 
-        var group = await GroupService.GetSlimGroupByNameAsync(GroupName);
-        _groupPictureUrl = group.Match<string?>(found => found.ProfilePictureUrl, _ => null);
-
         await LoadMembershipsAsync();
     }
 
@@ -238,6 +235,9 @@
     {
         try
         {
+            var group = await GroupService.GetSlimGroupByNameAsync(GroupName);
+            _groupPictureUrl = group.Match<string?>(found => found.ProfilePictureUrl, _ => null);
+
             _memberships = await GroupService.GetGroupMembershipsAsync(GroupName);
 
             var currentUserMembership = _memberships.FirstOrDefault(m => m.UserProfileId == CurrentUser.Id);

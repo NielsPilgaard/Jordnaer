@@ -65,15 +65,17 @@ public class GroupDetailsTests : BrowserTest
 		Assert.That((await GetMembershipOfUserAAsync(groupName))?.PermissionLevel, Is.EqualTo(PermissionLevel.Admin));
 
 		await membersPage.RemoveAsync("User A");
-		await Expect(membersPage.AddButton("User A")).ToBeVisibleAsync();
+		// Disabled until the removal is saved
+		await Expect(membersPage.AddButton("User A")).ToBeEnabledAsync();
 		Assert.That((await GetMembershipOfUserAAsync(groupName))?.MembershipStatus, Is.EqualTo(MembershipStatus.Rejected));
 
 		// Comes back without the administrator rights
 		await membersPage.AddButton("User A").ClickAsync();
-		await Expect(membersPage.GetMember("User A").GetByText("Medlem", new() { Exact = true })).ToBeVisibleAsync();
-		var membership = await GetMembershipOfUserAAsync(groupName);
-		Assert.That(membership?.MembershipStatus, Is.EqualTo(MembershipStatus.Active));
-		Assert.That(membership?.PermissionLevel, Is.EqualTo(PermissionLevel.Write));
+		await Expect(membersPage.GetOrdinaryMember("User A")).ToBeVisibleAsync();
+		// The list changes before the save, and the message about it looks like the earlier ones
+		await Assert.ThatAsync(async () => (await GetMembershipOfUserAAsync(groupName))?.MembershipStatus,
+			Is.EqualTo(MembershipStatus.Active).After(5_000, 100));
+		Assert.That((await GetMembershipOfUserAAsync(groupName))?.PermissionLevel, Is.EqualTo(PermissionLevel.Write));
 
 		await page.CloseAsync();
 	}

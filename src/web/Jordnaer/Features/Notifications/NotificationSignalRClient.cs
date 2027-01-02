@@ -88,6 +88,19 @@ public class NotificationSignalRClient(
 		return HubConnection.On(nameof(INotificationHub.NotificationsCleared), action);
 	}
 
+	public IDisposable? OnNotificationsDeleted(Func<List<Guid>, Task> action)
+	{
+		if (HubConnection is null)
+		{
+			_notificationLogger.LogWarning(
+				"Cannot register {SubscriptionName} handler: {HubConnectionName} is not available.",
+				nameof(INotificationHub.NotificationsDeleted), nameof(HubConnection));
+			return null;
+		}
+
+		return HubConnection.On(nameof(INotificationHub.NotificationsDeleted), action);
+	}
+
 	public IDisposable? OnUnreadCountChanged(Func<int, Task> action)
 	{
 		if (HubConnection is null)
