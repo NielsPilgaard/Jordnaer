@@ -113,13 +113,29 @@ public class GroupRequestTests(SqlServerContainer<JordnaerDbContext> sqlServerCo
 	public async Task AdministratorsAnsweringAtTheSameTime_OnlyTheFirstCounts()
 	{
 		await RequestAsync();
-		var interceptor = new BeforeSave(() => AnswerAsync(_ownerId, MembershipStatus.Active));
+		OneOf<Success, Error<string>> second = default;
+		var interceptor = new DuringFirstSave(async () => second = await AnswerAsync(_ownerId, MembershipStatus.Active));
 
-		var result = await AnswerAsync(_adminId, MembershipStatus.Rejected, interceptor);
+		var first = await AnswerAsync(_adminId, MembershipStatus.Rejected, interceptor);
+		await interceptor.Started;
+
+		first.IsT0.Should().BeTrue();
+		second.AsT1.Value.Should().Be("Anmodningen er allerede besvaret eller trukket tilbage.");
+		(await GetMembershipAsync(_applicantId)).MembershipStatus.Should().Be(MembershipStatus.Rejected);
+		(await GetNotificationsAsync(NotificationType.GroupMembershipApproved)).Should().BeEmpty();
+	}
+
+	[Fact]
+	public async Task RequestWithdrawnWhileItIsAnswered_IsNotApproved()
+	{
+		await RequestAsync();
+		var interceptor = new DuringFirstSave(() => MembershipServiceFor(_applicantId).WithdrawRequestAsync(_group.Id));
+
+		var result = await AnswerAsync(_ownerId, MembershipStatus.Active, interceptor);
 
 		result.AsT1.Value.Should().Be("Anmodningen er allerede besvaret eller trukket tilbage.");
-		(await GetMembershipAsync(_applicantId)).MembershipStatus.Should().Be(MembershipStatus.Active);
-		(await GetNotificationsAsync(NotificationType.GroupMembershipRejected)).Should().BeEmpty();
+		(await GetMembershipAsync(_applicantId)).MembershipStatus.Should().Be(MembershipStatus.Left);
+		(await GetNotificationsAsync(NotificationType.GroupMembershipApproved)).Should().BeEmpty();
 	}
 
 	[Theory]
@@ -191,19 +207,5 @@ public class GroupRequestTests(SqlServerContainer<JordnaerDbContext> sqlServerCo
 		return await context.Notifications.AsNoTracking()
 			.Where(x => x.Type == type && x.SourceId!.StartsWith(_group.Id.ToString()))
 			.ToListAsync();
-	}
-
-	/// <summary>
-	/// Runs <paramref name="action"/> between reading the membership and saving it.
-	/// </summary>
-	private sealed class BeforeSave(Func<Task> action) : SaveChangesInterceptor
-	{
-		public override async ValueTask<InterceptionResult<int>> SavingChangesAsync(DbContextEventData eventData,
-			InterceptionResult<int> result,
-			CancellationToken cancellationToken = default)
-		{
-			await action();
-			return result;
-		}
 	}
 }

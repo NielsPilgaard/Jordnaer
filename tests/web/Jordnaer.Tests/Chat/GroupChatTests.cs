@@ -73,13 +73,56 @@ public class GroupChatTests(SqlServerContainer<JordnaerDbContext> sqlServerConta
 	[Fact]
 	public async Task TwoFirstMessagesAtTheSameTime_ShareOneConversation()
 	{
-		var interceptor = new BeforeFirstSave(() => WriteToGroupAsync("Først"));
+		var interceptor = new DuringFirstSave(() => WriteToGroupAsync("Lige efter"));
 
-		var chatId = await WriteToGroupAsync("Lige efter", interceptor);
+		var chatId = await WriteToGroupAsync("Først", interceptor);
+		await interceptor.Started;
 
 		(await GetMessagesAsync(_ownerId, chatId)).Should().BeEquivalentTo("Først", "Lige efter");
 		await using var context = _sqlServerContainer.CreateContext();
 		(await context.Chats.CountAsync(x => x.GroupId == _group.Id)).Should().Be(1);
+	}
+
+	[Fact]
+	public async Task AdministratorWhoLeaves_WhileAConversationIsStarted_HasNoAccess()
+	{
+		var interceptor = new DuringFirstSave(() => MembershipServiceFor(_adminId).LeaveMembership(_group.Name));
+
+		var chatId = await WriteToGroupAsync(interceptor: interceptor);
+		await interceptor.Started;
+
+		(await GetMembershipAsync(_adminId)).MembershipStatus.Should().Be(MembershipStatus.Left);
+		await ExpectNoAccessAsync(_adminId, chatId);
+	}
+
+	[Fact]
+	public async Task MemberWhoBecomesAdministrator_WhileAConversationIsStarted_TakesPart()
+	{
+		var memberId = await AddUserAsync();
+		await AddMembershipAsync(memberId, MembershipStatus.Active);
+		var interceptor = new DuringFirstSave(() =>
+			UpdateMembershipAsync(_ownerId, memberId, MembershipStatus.Active, PermissionLevel.Admin));
+
+		var chatId = await WriteToGroupAsync(interceptor: interceptor);
+		await interceptor.Started;
+
+		(await GetParticipantsAsync(chatId)).Should().Contain(memberId);
+	}
+
+	[Fact]
+	public async Task OverlappingChangesToTheSamePerson_LeaveRightsAndAccessInStep()
+	{
+		var memberId = await AddUserAsync();
+		await AddMembershipAsync(memberId, MembershipStatus.Active);
+		var chatId = await WriteToGroupAsync();
+		var interceptor = new DuringFirstSave(() =>
+			UpdateMembershipAsync(_ownerId, memberId, MembershipStatus.Active, PermissionLevel.Admin));
+
+		await UpdateMembershipAsync(_adminId, memberId, MembershipStatus.Active, PermissionLevel.Write, interceptor);
+		await interceptor.Started;
+
+		var isAdministrator = (await GetMembershipAsync(memberId)).PermissionLevel is PermissionLevel.Admin;
+		(await GetParticipantsAsync(chatId)).Contains(memberId).Should().Be(isAdministrator);
 	}
 
 	[Fact]
@@ -204,6 +247,8 @@ public class GroupChatTests(SqlServerContainer<JordnaerDbContext> sqlServerConta
 		{
 			var notifications = context.Notifications.Where(x => x.SourceId == chatId.ToString());
 			(await notifications.Select(x => x.RecipientId).ToListAsync()).Should().Equal(_ownerId);
+			// And from the pages they have open
+			await _hubContext.Clients.User(_adminId).Received(1).NotificationsDeleted(Arg.Is<List<Guid>>(ids => ids.Count == 1));
 			// Other tests in the collection count every notification in the database
 			await notifications.ExecuteDeleteAsync();
 		}
@@ -355,8 +400,9 @@ public class GroupChatTests(SqlServerContainer<JordnaerDbContext> sqlServerConta
 	private static ChatMessageDto Message(string userId, Guid chatId, string text) =>
 		new() { Id = Guid.NewGuid(), ChatId = chatId, SenderId = userId, Text = text };
 
-	private async Task<bool> UpdateMembershipAsync(string byUserId, string userId, MembershipStatus status, PermissionLevel permissionLevel) =>
-		(await GroupServiceFor(byUserId).UpdateMembership(new GroupMembershipDto
+	private async Task<bool> UpdateMembershipAsync(string byUserId, string userId, MembershipStatus status, PermissionLevel permissionLevel,
+		IInterceptor? interceptor = null) =>
+		(await GroupServiceFor(byUserId, interceptor).UpdateMembership(new GroupMembershipDto
 		{
 			GroupId = _group.Id,
 			UserProfileId = userId,
@@ -393,22 +439,4 @@ public class GroupChatTests(SqlServerContainer<JordnaerDbContext> sqlServerConta
 		bus ?? Substitute.For<IPublishEndpoint>(),
 		Substitute.For<INotificationService>(),
 		NullLogger<ChatService>.Instance);
-
-	private sealed class BeforeFirstSave(Func<Task> action) : SaveChangesInterceptor
-	{
-		private bool _isDone;
-
-		public override async ValueTask<InterceptionResult<int>> SavingChangesAsync(DbContextEventData eventData,
-			InterceptionResult<int> result,
-			CancellationToken cancellationToken = default)
-		{
-			if (!_isDone)
-			{
-				_isDone = true;
-				await action();
-			}
-
-			return result;
-		}
-	}
 }

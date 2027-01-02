@@ -359,6 +359,9 @@ public class GroupService(
 				"Du har ikke rettigheder til at redigere medlemmer for denne gruppe.");
 		}
 
+		// Read after the lock, so overlapping changes can't leave the rights and the chats out of step
+		await using var transaction = await context.LockGroupChatsAsync(membershipDto.GroupId, cancellationToken);
+
 		var membership = await context.GroupMemberships
 									  .FirstOrDefaultAsync(
 										  x => x.UserProfileId == membershipDto.UserProfileId &&
@@ -394,10 +397,12 @@ public class GroupService(
 
 		context.GroupMemberships.Update(membership);
 
+		List<Guid> deletedNotificationIds;
 		try
 		{
-			await context.UpdateGroupChatsAsync(membership, cancellationToken);
+			deletedNotificationIds = await context.UpdateGroupChatsAsync(membership, cancellationToken);
 			await context.SaveChangesAsync(cancellationToken);
+			await transaction.CommitAsync(cancellationToken);
 		}
 		catch (DbUpdateConcurrencyException)
 		{
@@ -408,6 +413,8 @@ public class GroupService(
 			return logger.LogAndReturnErrorResult(exception,
 				"Det lykkedes ikke at opdatere medlemskabet. Prøv igen senere.");
 		}
+
+		await inAppNotificationService.AnnounceDeletedAsync(membership.UserProfileId, deletedNotificationIds, cancellationToken);
 
 		if (!wasActive && newStatus == MembershipStatus.Active)
 		{
@@ -629,6 +636,8 @@ public class GroupService(
 			return new Error();
 		}
 
+		await using var transaction = await context.LockGroupChatsAsync(id, cancellationToken);
+
 		// People keep their conversations with the group, which are still called what the group was
 		var conversations = await context.Chats.Where(chat => chat.GroupId == id).ToListAsync(cancellationToken);
 		foreach (var conversation in conversations)
@@ -639,6 +648,7 @@ public class GroupService(
 
 		context.Groups.Remove(group);
 		await context.SaveChangesAsync(cancellationToken);
+		await transaction.CommitAsync(cancellationToken);
 		await publishEndpoint.Publish(new InvalidateCacheTags { Tags = [GroupSearchService.CacheTag] }, cancellationToken);
 
 		logger.LogInformation("Successfully deleted group");

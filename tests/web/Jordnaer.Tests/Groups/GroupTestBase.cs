@@ -134,4 +134,28 @@ public abstract class GroupTestBase(SqlServerContainer<JordnaerDbContext> sqlSer
 			interceptor is null ? _sqlServerContainer.CreateContext() : _sqlServerContainer.CreateContext(interceptor));
 		return contextFactory;
 	}
+
+	/// <summary>
+	/// Starts <paramref name="action"/> just before the first save. Doesn't wait for it to finish,
+	/// because it may be waiting for the save.
+	/// </summary>
+	protected sealed class DuringFirstSave(Func<Task> action) : SaveChangesInterceptor
+	{
+		public Task Started { get; private set; } = Task.CompletedTask;
+		private bool _isDone;
+
+		public override async ValueTask<InterceptionResult<int>> SavingChangesAsync(DbContextEventData eventData,
+			InterceptionResult<int> result,
+			CancellationToken cancellationToken = default)
+		{
+			if (!_isDone)
+			{
+				_isDone = true;
+				Started = action();
+				await Task.WhenAny(Started, Task.Delay(TimeSpan.FromSeconds(1), cancellationToken));
+			}
+
+			return result;
+		}
+	}
 }

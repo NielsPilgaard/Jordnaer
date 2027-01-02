@@ -25,6 +25,10 @@ public interface INotificationService
 	/// Deletes everyone's notifications of this type about the source, for when it no longer exists.
 	/// </summary>
 	Task DeleteSourceForAllAsync(NotificationType type, string sourceType, string sourceId, CancellationToken ct = default);
+	/// <summary>
+	/// Removes notifications that are already deleted from the person's open pages.
+	/// </summary>
+	Task AnnounceDeletedAsync(string userId, List<Guid> notificationIds, CancellationToken ct = default);
 	Task<List<NotificationDto>> GetUnreadAsync(string userId, int limit = 50, CancellationToken ct = default);
 	Task<List<NotificationDto>> GetAllAsync(string userId, int limit = 50, int offset = 0, NotificationType? typeFilter = null, CancellationToken ct = default);
 	Task<int> GetUnreadCountAsync(string userId, CancellationToken ct = default);
@@ -228,6 +232,25 @@ public class NotificationService(
 			logger.LogError(exception,
 				"Failed to delete source notifications. Type: {Type}, SourceType: {SourceType}, SourceId: {SourceId}",
 				type, sourceType, sourceId);
+		}
+	}
+
+	public async Task AnnounceDeletedAsync(string userId, List<Guid> notificationIds, CancellationToken ct = default)
+	{
+		if (notificationIds.Count is 0)
+		{
+			return;
+		}
+
+		try
+		{
+			await using var context = await contextFactory.CreateDbContextAsync(ct);
+			await hubContext.Clients.User(userId).NotificationsDeleted(notificationIds);
+			await AnnounceUnreadCountAsync(context, userId, ct);
+		}
+		catch (Exception exception)
+		{
+			logger.LogError(exception, "Failed to announce deleted notifications to user {UserId}", userId);
 		}
 	}
 

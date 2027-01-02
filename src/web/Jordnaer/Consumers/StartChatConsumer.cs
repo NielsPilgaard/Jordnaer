@@ -26,6 +26,11 @@ public class StartChatConsumer(
 
 		await using var context = await contextFactory.CreateDbContextAsync(consumeContext.CancellationToken);
 
+		// Two messages sent at the same time both start the conversation, so the second waits here and is added to the first
+		await using var transaction = chat.Group?.Id is { } groupId
+			? await context.LockGroupChatsAsync(groupId, consumeContext.CancellationToken)
+			: null;
+
 		if (chat.Group is not null)
 		{
 			if (await AddToExistingConversationAsync(context, consumeContext))
@@ -67,17 +72,12 @@ public class StartChatConsumer(
 		try
 		{
 			await context.SaveChangesAsync(consumeContext.CancellationToken);
-			await chatHub.Clients.Users(chat.Recipients.Select(recipient => recipient.Id)).StartChat(chat);
-		}
-		catch (DbUpdateException) when (chat.Group is not null)
-		{
-			// Two messages sent at the same time both start the conversation, and the unique index stops the second
-			if (await AddToExistingConversationAsync(context, consumeContext))
+			if (transaction is not null)
 			{
-				return;
+				await transaction.CommitAsync(consumeContext.CancellationToken);
 			}
 
-			throw;
+			await chatHub.Clients.Users(chat.Recipients.Select(recipient => recipient.Id)).StartChat(chat);
 		}
 		catch (Exception exception)
 		{

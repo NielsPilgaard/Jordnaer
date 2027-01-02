@@ -24,13 +24,13 @@ public class SendMessageConsumer(
 
 		var chatMessage = consumeContext.Message;
 
-		var recipientIds = await context.UserChats
+		var recipientIdsInChat = context.UserChats
 			.Where(userChat => userChat.ChatId == chatMessage.ChatId)
-			.Select(userChat => userChat.UserProfileId)
-			.ToListAsync(consumeContext.CancellationToken);
+			.Select(userChat => userChat.UserProfileId);
 
-		if (recipientIds.Contains(chatMessage.SenderId) is false &&
-			await context.Chats.AnyAsync(chat => chat.Id == chatMessage.ChatId, consumeContext.CancellationToken))
+		// In this order, because the chat may be saved in the meantime, together with who takes part in it
+		var chatExists = await context.Chats.AnyAsync(chat => chat.Id == chatMessage.ChatId, consumeContext.CancellationToken);
+		if (chatExists && await recipientIdsInChat.ContainsAsync(chatMessage.SenderId, consumeContext.CancellationToken) is false)
 		{
 			logger.LogWarning("Dropped a message from user {UserId}, who does not take part in chat {ChatId}.",
 				chatMessage.SenderId, chatMessage.ChatId);
@@ -48,10 +48,13 @@ public class SendMessageConsumer(
 				SentUtc = chatMessage.SentUtc
 			});
 
+		List<string> recipientIds;
 		try
 		{
 			await context.SaveChangesAsync(consumeContext.CancellationToken);
 
+			// Read after saving, so someone who was removed before the message was saved doesn't get it
+			recipientIds = await recipientIdsInChat.ToListAsync(consumeContext.CancellationToken);
 			await chatHub.Clients.Users(recipientIds).ReceiveChatMessage(chatMessage);
 
 			await context.Chats

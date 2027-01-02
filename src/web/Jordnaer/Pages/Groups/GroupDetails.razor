@@ -324,12 +324,19 @@
 
 	private async Task WriteToGroup()
 	{
-		if (_group is null || _currentUser is null)
+		var group = _group;
+		if (group is null || _currentUser is null)
 		{
 			return;
 		}
 
-		var existingChat = await ChatService.GetGroupChatAsync(_group.Id, _currentUser.Id, CancellationToken);
+		var existingChat = await ChatService.GetGroupChatAsync(group.Id, _currentUser.Id, CancellationToken);
+		if (group != _group)
+		{
+			// Moved on to another group in the meantime
+			return;
+		}
+
 		if (existingChat.TryPickT0(out var chatId, out _))
 		{
 			Navigation.NavigateTo($"/chat/{chatId}");
@@ -339,7 +346,7 @@
 		var parameters = new DialogParameters<SendMessageDialog>
 		{
 			{ x => x.InitiatorId, _currentUser.Id },
-			{ x => x.Group, _group },
+			{ x => x.Group, group },
 			{ x => x.Title, "Skriv til gruppen" }
 		};
 

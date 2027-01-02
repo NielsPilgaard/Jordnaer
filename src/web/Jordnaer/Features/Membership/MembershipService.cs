@@ -254,8 +254,13 @@ public class MembershipService(CurrentUser currentUser,
 			// Soft delete: change status to Left instead of removing the record
 			membership.MembershipStatus = MembershipStatus.Left;
 			membership.LastUpdatedUtc = DateTime.UtcNow;
-			await context.UpdateGroupChatsAsync(membership, cancellationToken);
+
+			await using var transaction = await context.LockGroupChatsAsync(membership.GroupId, cancellationToken);
+			var deletedNotificationIds = await context.UpdateGroupChatsAsync(membership, cancellationToken);
 			await context.SaveChangesAsync(cancellationToken);
+			await transaction.CommitAsync(cancellationToken);
+
+			await inAppNotificationService.AnnounceDeletedAsync(membership.UserProfileId, deletedNotificationIds, cancellationToken);
 
 			return new Success();
 		}

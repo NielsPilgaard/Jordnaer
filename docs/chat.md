@@ -26,9 +26,10 @@
 ## Conversations with a group
 
 - Each person has one conversation per group, found by `Chat.GroupId` and `Chat.GroupContactId` (the person). A unique index
-  stops two messages sent at the same time from starting two. `StartChatConsumer` adds the second message to the first chat.
-- The person and all current administrators take part. Call `UpdateGroupChatsAsync` before saving any change to who
-  administrates a group. It gives new administrators the whole conversation, and removes former ones along with their
+  makes sure of it. If two first messages are sent at the same time, `StartChatConsumer` adds the second to the first's chat.
+- The person and all current administrators take part. Call `LockGroupChatsAsync` and then `UpdateGroupChatsAsync`
+  before saving any change to who administrates a group. The lock makes changes and new conversations in the same group wait for
+  each other, so nobody is added after they stopped being an administrator. `UpdateGroupChatsAsync` gives new administrators the whole conversation, and removes former ones along with their
   notifications about it.
 - The name, picture and link come from the group or the person (`ChatDtoExtensions`), never from `DisplayName`.
 - `DisplayName` is only set on chats about a group: those from before chats had a `GroupId`, and those whose group was deleted.
