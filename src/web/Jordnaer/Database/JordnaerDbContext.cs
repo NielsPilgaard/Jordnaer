@@ -71,6 +71,8 @@ public class JordnaerDbContext : IdentityDbContext<ApplicationUser>
 			.UsingEntity<GroupMembership>(
 				builder =>
 				{
+					// Two administrators can answer the same request, or answer it while the person withdraws it
+					builder.Property(e => e.MembershipStatus).IsConcurrencyToken();
 					builder.Property(e => e.CreatedUtc).HasDefaultValueSql("GETUTCDATE()");
 					builder.Property(e => e.EmailOnNewPost).HasDefaultValue(true);
 				});

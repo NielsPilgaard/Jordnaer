@@ -10,128 +10,44 @@
 <MetadataComponent Title="@($"{GroupName} - Medlemmer")"
     Description="Her kan gruppens administratore godkende nye medlemmer, give medlemmer yderligere adgang og lignende." />
 
-<MudStack Row AlignItems="AlignItems.Center" Class="mb-4">
-    <BackButton />
-    <MudText Typo="Typo.h4">Medlems oversigt for gruppen '@GroupName'</MudText>
-</MudStack>
+<MudLoading @bind-Loading="_isLoading" Darken Overlap>
 
-<MudDivider Class="mb-5" />
+    @if (!_hasAccess)
+    {
+        return;
+    }
 
-@* Toolbar *@
-<MudPaper Class="mb-3 pa-3">
-    <MudStack Row="true" AlignItems="AlignItems.Center" Spacing="2">
-        <MudText Typo="Typo.h6">Medlemmer (@_filteredMemberships.Count())</MudText>
+    <PageHeader Name="@GroupName" PictureUrl="@_groupPictureUrl" SquarePicture Subtitle="Medlemmer og anmodninger">
+        <Details>
+            <IconDetail Icon="@Icons.Material.Filled.People">@_memberships.Count(IsActive).ToMemberCountText()</IconDetail>
+        </Details>
+    </PageHeader>
 
-        @if (_pendingCount > 0)
+    <div class="page-single">
+        @if (_memberships.Count > MaxWithoutSearch || _searchString.Length > 0)
         {
-            <MudBadge Content="_pendingCount" Color="Color.Warning" Overlap="true">
-                <MudIcon Icon="@Icons.Material.Filled.PersonAdd" />
-            </MudBadge>
+            <label class="dialog-field">
+                <span>Søg efter navn</span>
+                <input type="search" placeholder="Skriv et navn" autocomplete="off" @bind="_searchString" @bind:event="oninput" />
+            </label>
+            @if (!_filteredMemberships.Any())
+            {
+                <p role="status">Ingen hedder "@_searchString".</p>
+            }
         }
 
-        <MudSpacer />
-
-        <MudTextField @bind-Value="_searchString"
-                      Placeholder="Søg medlemmer..."
-                      Adornment="Adornment.Start"
-                      AdornmentIcon="@Icons.Material.Filled.Search"
-                      IconSize="Size.Small"
-                      Margin="Margin.Dense"
-                      Immediate="true"
-                      Class="mt-0" />
-    </MudStack>
-</MudPaper>
-
-@if (_isLoading)
-{
-    <MudProgressLinear Color="Color.Primary" Indeterminate="true" />
-}
-else
-{
-    @* Desktop Table - Hidden on mobile *@
-    <MudHidden Breakpoint="Breakpoint.SmAndDown">
-        <MudTable T="GroupMembershipDto"
-                  Items="_filteredMemberships"
-                  Hover="true"
-                  Bordered="true"
-                  Dense="true">
-            <HeaderContent>
-                <MudTh Style="@HeaderStyles">Navn</MudTh>
-                <MudTh Style="@HeaderStyles">Ejerskabs Niveau</MudTh>
-                <MudTh Style="@HeaderStyles">Adgangs Niveau</MudTh>
-                <MudTh Style="@HeaderStyles">Status</MudTh>
-                <MudTh Style="@HeaderStyles">Handlinger</MudTh>
-            </HeaderContent>
-            <RowTemplate>
-                <MudTd DataLabel="Navn">@context.UserDisplayName</MudTd>
-                <MudTd DataLabel="Ejerskabs Niveau">
-                    <MudChip T="string"
-                             Size="Size.Small"
-                             Color="@(context.OwnershipLevel == OwnershipLevel.Owner ? Color.Primary : Color.Default)">
-                        @context.OwnershipLevel.ToDisplayName()
-                    </MudChip>
-                </MudTd>
-                <MudTd DataLabel="Adgangs Niveau">
-                    <MudChip T="string"
-                             Size="Size.Small"
-                             Color="@GetPermissionLevelColor(context.PermissionLevel)">
-                        @context.PermissionLevel.ToDisplayName()
-                    </MudChip>
-                </MudTd>
-                <MudTd DataLabel="Status">
-                    <MudChip T="string"
-                             Size="Size.Small"
-                             Color="@GetMembershipStatusColor(context.MembershipStatus)">
-                        @GetMembershipStatusText(context.MembershipStatus)
-                    </MudChip>
-                </MudTd>
-                <MudTd>
-                    @MemberActionMenu(context)
-                </MudTd>
-            </RowTemplate>
-        </MudTable>
-    </MudHidden>
-
-    @* Mobile List - Hidden on desktop *@
-    <MudHidden Breakpoint="Breakpoint.MdAndUp">
-        <MudList T="string" Dense="true">
-            @foreach (var member in _filteredMemberships)
-            {
-                <MudListItem T="string">
-                    <MudStack Row="true" Justify="Justify.SpaceBetween" AlignItems="AlignItems.Center" Spacing="1" Class="pa-2">
-                        <MudStack Spacing="1" Style="flex: 1;">
-                            <MudText Typo="Typo.body1"><strong>@member.UserDisplayName</strong></MudText>
-                            <MudStack Row="true" Spacing="1" Style="flex-wrap: wrap;">
-                                <MudChip T="string"
-                                         Size="Size.Small"
-                                         Color="@GetMembershipStatusColor(member.MembershipStatus)">
-                                    @GetMembershipStatusText(member.MembershipStatus)
-                                </MudChip>
-                                <MudChip T="string"
-                                         Size="Size.Small"
-                                         Color="@(member.OwnershipLevel == OwnershipLevel.Owner ? Color.Primary : Color.Default)">
-                                    @member.OwnershipLevel.ToDisplayName()
-                                </MudChip>
-                                <MudChip T="string"
-                                         Size="Size.Small"
-                                         Color="@GetPermissionLevelColor(member.PermissionLevel)">
-                                    @member.PermissionLevel.ToDisplayName()
-                                </MudChip>
-                            </MudStack>
-                        </MudStack>
-                        @MemberActionMenu(member)
-                    </MudStack>
-                </MudListItem>
-                <MudDivider />
-            }
-        </MudList>
-    </MudHidden>
-}
+        @Section("Anmodninger", MembershipStatus.PendingApprovalFromGroup)
+        @Section("Medlemmer", MembershipStatus.Active)
+        @Section("Inviterede", MembershipStatus.PendingApprovalFromUser)
+        @Section("Fjernet eller afvist", MembershipStatus.Rejected)
+    </div>
+</MudLoading>
 
 @* Edit Permissions Dialog *@
 <MudDialog @bind-Visible="_editDialogVisible" Options="_dialogOptions">
     <TitleContent>
-        <DialogHeader Title="@($"Rettigheder for {_editingMember?.UserDisplayName}")" />
+        <DialogHeader Title="Redigér rettigheder" Subtitle="@_editingMember?.UserDisplayName"
+                      PictureName="@_editingMember?.UserDisplayName" PictureUrl="@_editingMember?.ProfilePictureUrl" />
     </TitleContent>
     <DialogContent>
         @if (_editingMember != null)
@@ -166,62 +82,108 @@ else
 </MudDialog>
 
 @code {
-    private static readonly Dictionary<MembershipStatus, int> SortOrder = new()
-    {
-        {MembershipStatus.PendingApprovalFromGroup, 0},
-        {MembershipStatus.PendingApprovalFromUser, 1},
-        {MembershipStatus.Active, 2},
-        {MembershipStatus.Rejected, 3}
-    };
+    private const int MaxWithoutSearch = 10;
 
     private List<GroupMembershipDto> _memberships = [];
     private bool _isLoading = true;
+    private bool _isSaving;
     private bool _hasAccess;
-    private const string HeaderStyles = "font-weight: 800; font-size: 1.2rem;";
+    private string? _groupPictureUrl;
 
-    private RenderFragment MemberActionMenu(GroupMembershipDto member) => __builder =>
+    private RenderFragment Section(string title, MembershipStatus status) => __builder =>
     {
-        if (CanEditUser(member))
+        var members = _filteredMemberships.Where(member => member.MembershipStatus == status).ToList();
+        if (members.Count > 0)
         {
-            <MudMenu Icon="@Icons.Material.Filled.MoreVert" Size="Size.Small" Dense="true">
-                <MudMenuItem Icon="@Icons.Material.Filled.Edit"
-                             OnClick="@(() => OpenEditDialog(member))">
-                    Rediger Rettigheder
-                </MudMenuItem>
-
-                @if (member.MembershipStatus == MembershipStatus.PendingApprovalFromGroup)
-                {
-                    <MudMenuItem Icon="@Icons.Material.Filled.Check"
-                                 OnClick="@(() => ApproveMember(member))">
-                        Godkend
-                    </MudMenuItem>
-                    <MudMenuItem Icon="@Icons.Material.Filled.Close"
-                                 OnClick="@(() => RejectMember(member))">
-                        Afvis
-                    </MudMenuItem>
-                }
-                else if (member.MembershipStatus == MembershipStatus.Active)
-                {
-                    <MudDivider />
-                    <MudMenuItem Icon="@Icons.Material.Filled.PersonRemove"
-                                 OnClick="@(() => RemoveMember(member))">
-                        Fjern Medlem
-                    </MudMenuItem>
-                }
-                else if (member.MembershipStatus == MembershipStatus.Rejected)
-                {
-                    <MudMenuItem Icon="@Icons.Material.Filled.PersonAdd"
-                                 OnClick="@(() => AddMember(member))">
-                        Tilføj Medlem
-                    </MudMenuItem>
-                }
-            </MudMenu>
+            <section>
+                <h2 class="page-section-title">@title</h2>
+                <ul class="@($"member-list {(status is MembershipStatus.PendingApprovalFromGroup ? "member-list-requests" : "")}")">
+                    @foreach (var member in members)
+                    {
+                        <li @key="member.UserProfileId">
+                            <InitialAvatar Name="@member.UserDisplayName" PictureUrl="@member.ProfilePictureUrl" Size="52" />
+                            <div class="member-list-person">
+                                @MemberName(member)
+                                <span>@DescribeMember(member)</span>
+                            </div>
+                            @MemberActions(member)
+                        </li>
+                    }
+                </ul>
+            </section>
         }
     };
 
+    private static RenderFragment MemberName(GroupMembershipDto member) => __builder =>
+    {
+        if (string.IsNullOrEmpty(member.UserName))
+        {
+            <strong>@member.UserDisplayName</strong>
+        }
+        else
+        {
+            <a href="@($"/{Uri.EscapeDataString(member.UserName)}")">@member.UserDisplayName</a>
+        }
+    };
+
+    private static string? DescribeMember(GroupMembershipDto member) => member.MembershipStatus switch
+    {
+        MembershipStatus.PendingApprovalFromGroup => "Vil gerne være med",
+        MembershipStatus.PendingApprovalFromUser => "Har ikke svaret endnu",
+        MembershipStatus.Rejected => "Ikke medlem",
+        _ => member switch
+        {
+            { OwnershipLevel: OwnershipLevel.Owner } => OwnershipLevel.Owner.ToDisplayName(),
+            { PermissionLevel: PermissionLevel.None } => "Ingen adgang",
+            { OwnershipLevel: OwnershipLevel.InheritsOwnership } => $"{member.PermissionLevel.ToDisplayName()}, arver ejerskab",
+            _ => member.PermissionLevel.ToDisplayName()
+        }
+    };
+
+    private RenderFragment MemberActions(GroupMembershipDto member) => __builder =>
+    {
+        switch (member.MembershipStatus)
+        {
+            case MembershipStatus.PendingApprovalFromGroup:
+                <div class="member-list-buttons">
+                    <MudButton OnClick="@(() => ApproveMember(member))" Disabled="_isSaving" Variant="Variant.Filled" Color="Color.Primary"
+                               aria-label="@($"Godkend {member.UserDisplayName}")">
+                        Godkend
+                    </MudButton>
+                    <MudButton OnClick="@(() => RejectMember(member))" Disabled="_isSaving" Variant="Variant.Outlined" Color="Color.Info"
+                               aria-label="@($"Afvis {member.UserDisplayName}")">
+                        Afvis
+                    </MudButton>
+                </div>
+                break;
+
+            case MembershipStatus.Active when CanEditUser(member):
+                <MudMenu Icon="@Icons.Material.Filled.MoreHoriz" Color="Color.Info" AriaLabel="@($"Flere valg for {member.UserDisplayName}")"
+                         AnchorOrigin="Origin.BottomRight" TransformOrigin="Origin.TopRight">
+                    <MudMenuItem Icon="@Icons.Material.Filled.Edit" OnClick="@(() => OpenEditDialog(member))">
+                        Redigér rettigheder
+                    </MudMenuItem>
+                    <MudMenuItem Icon="@Icons.Material.Filled.PersonRemove" IconColor="Color.Error" OnClick="@(() => RemoveMember(member))">
+                        Fjern medlem
+                    </MudMenuItem>
+                </MudMenu>
+                break;
+
+            case MembershipStatus.Rejected when CanEditUser(member):
+                <div class="member-list-buttons">
+                    <MudButton OnClick="@(() => AddMember(member))" Disabled="_isSaving" Variant="Variant.Outlined" Color="Color.Info"
+                               aria-label="@($"Tilføj {member.UserDisplayName}")">
+                        Tilføj
+                    </MudButton>
+                </div>
+                break;
+        }
+    };
+
+    private static bool IsActive(GroupMembershipDto member) => member.MembershipStatus is MembershipStatus.Active;
+
     // Search and filtering
     private string _searchString = "";
-    private int _pendingCount => _memberships.Count(m => m.MembershipStatus == MembershipStatus.PendingApprovalFromGroup);
 
     private IEnumerable<GroupMembershipDto> _filteredMemberships
     {
@@ -264,23 +226,35 @@ else
         _isLoading = true;
         _memberships = [];
         _searchString = "";
+        _hasAccess = false;
 
+        await LoadMembershipsAsync();
+    }
+
+    private async Task LoadMembershipsAsync()
+    {
         try
         {
+            var group = await GroupService.GetSlimGroupByNameAsync(GroupName);
+            _groupPictureUrl = group.Match<string?>(found => found.ProfilePictureUrl, _ => null);
+
             _memberships = await GroupService.GetGroupMembershipsAsync(GroupName);
 
             var currentUserMembership = _memberships.FirstOrDefault(m => m.UserProfileId == CurrentUser.Id);
-            _hasAccess = currentUserMembership is { PermissionLevel: PermissionLevel.Admin } or { OwnershipLevel: OwnershipLevel.Owner };
+            _hasAccess = currentUserMembership is { MembershipStatus: MembershipStatus.Active } and
+                ({ PermissionLevel: PermissionLevel.Admin } or { OwnershipLevel: OwnershipLevel.Owner });
 
             if (!_hasAccess)
             {
                 Snackbar.Add("Du har ikke adgang til denne side.", Severity.Error);
-                NavigationManager.NavigateTo($"/groups/{GroupName}");
+                NavigationManager.NavigateTo($"/groups/{Uri.EscapeDataString(GroupName)}");
                 return;
             }
 
             _memberships = _memberships
-                .OrderBy(x => SortOrder.TryGetValue(x.MembershipStatus, out var rank) ? rank : int.MaxValue)
+                .OrderByDescending(x => x.OwnershipLevel is OwnershipLevel.Owner)
+                .ThenByDescending(x => x.PermissionLevel)
+                .ThenBy(x => x.UserDisplayName)
                 .ToList();
         }
         catch (Exception)
@@ -297,31 +271,6 @@ else
     {
         return member.UserProfileId != CurrentUser.Id && member.OwnershipLevel != OwnershipLevel.Owner;
     }
-
-    private Color GetPermissionLevelColor(PermissionLevel level) => level switch
-    {
-        PermissionLevel.Admin => Color.Success,
-        PermissionLevel.Write => Color.Info,
-        _ => Color.Default
-    };
-
-    private Color GetMembershipStatusColor(MembershipStatus status) => status switch
-    {
-        MembershipStatus.PendingApprovalFromGroup => Color.Warning,
-        MembershipStatus.Active => Color.Success,
-        MembershipStatus.Rejected => Color.Default,
-        MembershipStatus.PendingApprovalFromUser => Color.Info,
-        _ => Color.Default
-    };
-
-    private string GetMembershipStatusText(MembershipStatus status) => status switch
-    {
-        MembershipStatus.Active => "Medlem",
-        MembershipStatus.PendingApprovalFromUser => "Afventer godkendelse",
-        MembershipStatus.PendingApprovalFromGroup => "Afventer gruppens godkendelse",
-        MembershipStatus.Rejected => "Ikke medlem",
-        _ => "Ukendt status"
-    };
 
     // Edit Dialog Methods
     private void OpenEditDialog(GroupMembershipDto member)
@@ -347,7 +296,7 @@ else
     {
         if (_editingMember == null) return;
 
-        var success = await SaveChangesAsync(_editingMember);
+        var success = await SaveChangesAsync(_editingMember, _editingMember.MembershipStatus);
         if (success)
         {
             _editDialogVisible = false;
@@ -394,6 +343,9 @@ else
 
     private async Task AddMember(GroupMembershipDto member)
     {
+        // Former administrators come back as ordinary members, as they do when they ask to join again
+        member.PermissionLevel = PermissionLevel.Write;
+        member.OwnershipLevel = OwnershipLevel.Member;
         await ChangeMembershipStatusAsync(member, MembershipStatus.Active);
     }
 
@@ -406,19 +358,34 @@ else
             return;
         }
 
-        membership.MembershipStatus = newStatus;
-        var success = await SaveChangesAsync(membership);
-        if (!success)
+        if (_isSaving)
         {
-            membership.MembershipStatus = previous;
+            return;
+        }
+
+        _isSaving = true;
+        try
+        {
+            membership.MembershipStatus = newStatus;
+            var success = await SaveChangesAsync(membership, previous);
+            if (!success)
+            {
+                // Someone else may have changed it, for example by answering the request first
+                membership.MembershipStatus = previous;
+                await LoadMembershipsAsync();
+            }
+        }
+        finally
+        {
+            _isSaving = false;
         }
     }
 
-    private async Task<bool> SaveChangesAsync(GroupMembershipDto item, bool showSnackbar = true)
+    private async Task<bool> SaveChangesAsync(GroupMembershipDto item, MembershipStatus expectedStatus, bool showSnackbar = true)
     {
         try
         {
-            var updateResult = await GroupService.UpdateMembership(item);
+            var updateResult = await GroupService.UpdateMembership(item, expectedStatus);
             var updateSuccessful = false;
             updateResult.Switch(
                 success =>

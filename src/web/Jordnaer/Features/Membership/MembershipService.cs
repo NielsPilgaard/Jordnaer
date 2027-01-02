@@ -21,6 +21,13 @@ public interface IMembershipService
 		string groupName,
 		CancellationToken cancellationToken = default);
 
+	/// <summary>
+	/// Takes back the current user's request to join, if the group has not answered it yet.
+	/// </summary>
+	Task<OneOf<Success, Error<string>>> WithdrawRequestAsync(
+		Guid groupId,
+		CancellationToken cancellationToken = default);
+
 	Task<OneOf<Success, Error<string>>> LeaveMembership(
 		string groupName,
 		CancellationToken cancellationToken = default);
@@ -127,6 +134,9 @@ public class MembershipService(CurrentUser currentUser,
 				if (existingMembership.MembershipStatus is MembershipStatus.Left or MembershipStatus.Rejected)
 				{
 					existingMembership.MembershipStatus = MembershipStatus.PendingApprovalFromGroup;
+					// Former admins keep their levels when they leave, but an approval only makes ordinary members
+					existingMembership.PermissionLevel = PermissionLevel.Write;
+					existingMembership.OwnershipLevel = OwnershipLevel.Member;
 					existingMembership.LastUpdatedUtc = DateTime.UtcNow;
 					existingMembership.UserInitiatedMembership = true;
 					await context.SaveChangesAsync(cancellationToken);
@@ -158,6 +168,49 @@ public class MembershipService(CurrentUser currentUser,
 
 			// Send in-app notifications to group admins (includes email if enabled in preferences)
 			await NotifyAdminsOfMembershipRequestAsync(context, group, cancellationToken);
+
+			return new Success();
+		}
+		catch (Exception exception)
+		{
+			logger.LogException(exception);
+			return new Error<string>("Der skete en fejl. Prøv igen senere.");
+		}
+	}
+
+	public async Task<OneOf<Success, Error<string>>> WithdrawRequestAsync(
+		Guid groupId,
+		CancellationToken cancellationToken = default)
+	{
+		logger.LogFunctionBegan();
+
+		if (currentUser.Id is null)
+		{
+			return new Error<string>("Du skal være logget ind for at fortryde en anmodning.");
+		}
+
+		try
+		{
+			await using var context = await contextFactory.CreateDbContextAsync(cancellationToken);
+
+			var withdrawnRequests = await context.GroupMemberships
+				.Where(x => x.GroupId == groupId &&
+							x.UserProfileId == currentUser.Id &&
+							x.MembershipStatus == MembershipStatus.PendingApprovalFromGroup)
+				.ExecuteUpdateAsync(x => x
+					.SetProperty(y => y.MembershipStatus, MembershipStatus.Left)
+					.SetProperty(y => y.LastUpdatedUtc, DateTime.UtcNow), cancellationToken);
+
+			if (withdrawnRequests == 0)
+			{
+				return new Error<string>("Anmodningen kan ikke fortrydes, for den venter ikke længere på svar.");
+			}
+
+			await inAppNotificationService.DeleteSourceForAllAsync(
+				NotificationType.GroupMembershipRequest,
+				NotificationSourceType.GroupMembership,
+				NotificationSourceType.GroupMembershipId(groupId, currentUser.Id),
+				cancellationToken);
 
 			return new Success();
 		}
@@ -883,12 +936,8 @@ public class MembershipService(CurrentUser currentUser,
 	private Task<bool> IsCurrentUserGroupAdminAsync(JordnaerDbContext context, Guid groupId, CancellationToken cancellationToken) =>
 		context.GroupMemberships
 			.AsNoTracking()
-			.AnyAsync(x => x.GroupId == groupId &&
-						   x.UserProfileId == currentUser.Id &&
-						   x.MembershipStatus == MembershipStatus.Active &&
-						   (x.PermissionLevel == PermissionLevel.Admin ||
-							x.OwnershipLevel == OwnershipLevel.Owner),
-				cancellationToken);
+			.WhereAdministrator()
+			.AnyAsync(x => x.GroupId == groupId && x.UserProfileId == currentUser.Id, cancellationToken);
 
 	private static Task<GroupInviteLink?> FindOpenInviteLinkAsync(JordnaerDbContext context, Guid groupId, CancellationToken cancellationToken) =>
 		context.GroupInviteLinks
@@ -903,10 +952,8 @@ public class MembershipService(CurrentUser currentUser,
 		{
 			var adminUserIds = await context.GroupMemberships
 				.AsNoTracking()
-				.Where(x => x.GroupId == group.Id &&
-						   x.MembershipStatus == MembershipStatus.Active &&
-						   (x.PermissionLevel == PermissionLevel.Admin ||
-							x.OwnershipLevel == OwnershipLevel.Owner))
+				.WhereAdministrator()
+				.Where(x => x.GroupId == group.Id)
 				.Select(x => x.UserProfileId)
 				.ToListAsync(cancellationToken);
 
@@ -924,7 +971,7 @@ public class MembershipService(CurrentUser currentUser,
 					LinkUrl = $"/groups/{Uri.EscapeDataString(group.Name)}/members",
 					Type = NotificationType.GroupMembershipRequest,
 					SourceType = NotificationSourceType.GroupMembership,
-					SourceId = $"{group.Id}:{currentUser.Id}",
+					SourceId = NotificationSourceType.GroupMembershipId(group.Id, currentUser.Id!),
 					SendEmail = prefs.EmailOnGroupMembershipRequest,
 					EmailSubject = $"Ny medlemskabsanmodning til {group.Name}",
 					EmailBody = EmailContentBuilder.MembershipRequest(appOptions.Value.BaseUrl, group.Name, userName)

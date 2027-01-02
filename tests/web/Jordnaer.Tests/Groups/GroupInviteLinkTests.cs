@@ -412,7 +412,7 @@ public class GroupInviteLinkTests(SqlServerContainer<JordnaerDbContext> sqlServe
 			MembershipStatus = status,
 			PermissionLevel = PermissionLevel.Write,
 			OwnershipLevel = OwnershipLevel.Member
-		});
+		}, (await GetMembershipAsync(_visitorId))!.MembershipStatus);
 		result.IsT0.Should().BeTrue();
 	}
 

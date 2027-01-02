@@ -1,6 +1,6 @@
 ---
 title: 'Task 13: Write to a group and ask to join'
-status: 'Planned'
+status: 'In progress'
 description: >-
   Tie "Skriv til gruppen" to the group instead of to its current administrators, and let people send a greeting with their
   request to join, which administrators can answer and approve in the chat.
@@ -18,6 +18,22 @@ administrators, and put the request there. Administrators also get a chat of the
 Mockups: [phone, four screens](https://claude.ai/artifact/SMRnTo99K4p2NUmACtgPZV) (private to the owner until shared): "Bliv
 medlem af en gruppe", "Skriv til en gruppe", "Anmodning til din egen gruppe" and "Administratorernes chat".
 
+## Built so far / Next
+
+- **Step 1 is built**, in review. Next is step 2.
+- `UpdateMembership` takes the status the administrator saw, and changes nothing if it has changed since. Without that, an
+  outdated page could approve someone who had withdrawn. The "already answered" rule in step 3 is therefore in place: the chat
+  only has to pass `PendingApprovalFromGroup` and show the error.
+- `MembershipStatus` is a concurrency token, which also covers two administrators who answer at the same moment. It changes no
+  columns, so it has no migration. The model snapshot picks it up with the migration in step 2.
+- `WhereAdministrator` is the one definition of who runs a group. Use it for who takes part in step 2.
+- A former administrator who asks to join again comes back as an ordinary member. Before, approval also gave their old rights back.
+- The members page looks like the group page: requests first, then members, invited people, and people who were removed or
+  rejected. There is no mockup for it. The search field is only shown with more than 10 people.
+- Administrators who were removed come back as ordinary members when they are added again.
+- The members page no longer shows people who have left or withdrawn. They appeared as "Ukendt status".
+- The "⋮" menu is gone for pending requests, because changing the rights of someone who isn't a member always failed.
+
 ## Current state
 
 **Writing to a group** (`ContactButton` in `GroupDetails.razor`, `OpenChat`)
@@ -34,11 +50,10 @@ medlem af en gruppe", "Skriv til en gruppe", "Anmodning til din egen gruppe" and
 
 **Asking to join** (`RequestMembership`, `Members.razor`)
 
-- "Bliv medlem" sends the request at once, without a message.
-- Administrators see only a name. The members page does not link to the profile or offer to write to the person, and "Godkend" and
-  "Afvis" are hidden in a "⋮" menu.
-- When one administrator answers, the notification stays unread for the others.
-- A request cannot be withdrawn.
+- "Bliv medlem" sends the request at once, without a message. It can be withdrawn with "Fortryd anmodning" while it is pending.
+- Administrators see a name that links to the profile, with "Godkend" and "Afvis" next to it. The members page does not offer to
+  write to the person.
+- When one administrator answers, the notification is marked as read for the others.
 
 ## Design
 
@@ -63,7 +78,7 @@ all members.
 
 One PR each, in this order. Steps 2 and 3 need [task 12](12-chat.md).
 
-### 1. Requests
+### 1. Requests (built)
 
 These work without any chat changes.
 

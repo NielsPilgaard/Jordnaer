@@ -33,7 +33,7 @@ public class GroupServiceTests : IAsyncLifetime
 
 	private readonly Faker<Group> _groupFaker = new Faker<Group>("nb_NO")
 		.RuleFor(g => g.Id, _ => Guid.NewGuid())
-		.RuleFor(g => g.Name, f => f.Company.CompanyName())
+		.RuleFor(g => g.Name, f => $"{f.Company.CompanyName()} {Guid.NewGuid():N}")
 		.RuleFor(g => g.ProfilePictureUrl, f => f.Image.PicsumUrl())
 		.RuleFor(g => g.ShortDescription, f => f.Lorem.Sentence())
 		.RuleFor(u => u.ZipCode, f => f.Random.Int(1000, 9991))

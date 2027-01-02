@@ -56,8 +56,11 @@
 					break;
 
 				case GroupMainButton.RequestSent:
-					<MudButton Disabled Variant="Variant.Filled" StartIcon="@Icons.Material.Filled.Check">Anmodning sendt</MudButton>
+					<p class="page-header-message">Din anmodning er sendt. Du får besked, når gruppen svarer.</p>
 					@ContactButton
+					<MudButton OnClick="WithdrawRequest" Disabled="_isSaving" Variant="Variant.Text" Color="Color.Info">
+						Fortryd anmodning
+					</MudButton>
 					break;
 
 				case GroupMainButton.AcceptInvite:
@@ -326,6 +329,17 @@
 			response.Switch(
 				_ => Snackbar.Add("Anmodning sendt!", Severity.Success),
 				existingMembershipError => Snackbar.Add($"Nuværende medlems status: {existingMembershipError.Value}", Severity.Warning),
+				error => Snackbar.Add(error.Value, Severity.Warning));
+		});
+	}
+
+	private async Task WithdrawRequest()
+	{
+		await SaveAsync(async () =>
+		{
+			var response = await MembershipService.WithdrawRequestAsync(_group!.Id, CancellationToken);
+			response.Switch(
+				_ => Snackbar.Add("Du har fortrudt din anmodning", Severity.Success),
 				error => Snackbar.Add(error.Value, Severity.Warning));
 		});
 	}

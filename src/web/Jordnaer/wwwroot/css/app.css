@@ -461,6 +461,76 @@ body, p {
     font-size: 0.8rem;
 }
 
+/* Members.razor */
+.member-list {
+    margin: 0;
+    padding: 0;
+    border-top: 1px solid var(--mud-palette-lines-default);
+    list-style: none;
+}
+
+.member-list li {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 12px 16px;
+    min-height: 77px;
+    padding: 12px 0;
+    border-bottom: 1px solid var(--mud-palette-lines-default);
+}
+
+.member-list-person {
+    flex: 1 1 140px;
+    min-width: 0;
+}
+
+.member-list-person a,
+.member-list-person strong {
+    display: block;
+    color: var(--color-moede);
+    font-family: var(--font-body-bold);
+    font-size: 1.05rem;
+    font-weight: 400;
+    text-decoration: none;
+}
+
+.member-list-person a:hover {
+    text-decoration: underline;
+}
+
+.member-list-person span {
+    font-size: 0.95rem;
+}
+
+.member-list-buttons {
+    display: flex;
+    gap: 10px;
+}
+
+.member-list-buttons .mud-button-root {
+    min-height: 44px;
+    padding: 0 20px;
+    border-radius: 22px;
+    box-shadow: none;
+    font-family: var(--font-body-bold);
+    font-size: 1rem;
+    text-transform: none;
+}
+
+/* Requests need an answer, so they stand out like a page-notice */
+.member-list-requests {
+    display: grid;
+    gap: 12px;
+    border: 0;
+}
+
+.member-list-requests li {
+    padding: 16px 20px;
+    border: 0;
+    border-radius: 20px;
+    background-color: color-mix(in srgb, var(--color-leg) 22%, white);
+}
+
 .child-cards {
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr));

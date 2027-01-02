@@ -61,14 +61,20 @@ public class SignUpTests : PlaywrightTest
 		// Is sent back to the group
 		await Expect(page).ToHaveURLAsync(new Regex($"/groups/{Regex.Escape(Uri.EscapeDataString(GroupName))}$"));
 		await groupPage.JoinButton.ClickAsync();
-		await Expect(groupPage.RequestSentButton).ToBeVisibleAsync();
+		await Expect(groupPage.RequestSentMessage).ToBeVisibleAsync();
+
+		// Takes the request back, and asks again
+		await groupPage.WithdrawRequestButton.ClickAsync();
+		await groupPage.JoinButton.ClickAsync();
+		await Expect(groupPage.RequestSentMessage).ToBeVisibleAsync();
 
 		// The owner approves
 		var ownerPage = await SetUpFixture.ContextB.NewPageAsync();
 		var membersPage = ownerPage.CreateGroupMembersPage();
 		await membersPage.NavigateToAsync(SetUpFixture.BaseUrl, GroupName);
 		await membersPage.ApproveAsync(lastName);
-		await Expect(membersPage.GetMember(lastName)).Not.ToContainTextAsync("Afventer");
+		await Expect(membersPage.SavedMessage(lastName)).ToBeVisibleAsync();
+		await Expect(membersPage.GetOrdinaryMember(lastName)).ToBeVisibleAsync();
 		await ownerPage.CloseAsync();
 
 		await groupPage.NavigateToAsync(SetUpFixture.BaseUrl, GroupName);

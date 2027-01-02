@@ -91,12 +91,14 @@ window.chat = {
             }
         }).observe(log, { childList: true, subtree: true });
 
-        // The keyboard and a growing message field make the log lower
-        new ResizeObserver(() => {
+        // The keyboard and a growing message field make the log lower, and a font that arrives late makes the messages taller
+        const resizeObserver = new ResizeObserver(() => {
             if (isAtBottom) {
                 scrollToBottom();
             }
-        }).observe(log);
+        });
+        resizeObserver.observe(log);
+        resizeObserver.observe(log.firstElementChild);
 
         newMessagesButton.addEventListener('click', () => {
             scrollToBottom();
