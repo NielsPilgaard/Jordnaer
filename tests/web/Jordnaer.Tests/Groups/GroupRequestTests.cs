@@ -1,61 +1,22 @@
-using System.Security.Claims;
 using FluentAssertions;
 using Jordnaer.Database;
-using Jordnaer.Extensions;
-using Jordnaer.Features.Authentication;
-using Jordnaer.Features.Email;
 using Jordnaer.Features.Groups;
-using Jordnaer.Features.Membership;
 using Jordnaer.Features.Notifications;
 using Jordnaer.Shared;
 using Jordnaer.Tests.Infrastructure;
-using MassTransit;
-using Microsoft.AspNetCore.SignalR;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Diagnostics;
-using Microsoft.Extensions.Logging;
-using Microsoft.Extensions.Options;
 using NSubstitute;
 using OneOf;
 using OneOf.Types;
-using Serilog;
 using Xunit;
-using Claim = System.Security.Claims.Claim;
 
 namespace Jordnaer.Tests.Groups;
 
 [Trait("Category", "IntegrationTest")]
 [Collection(nameof(SqlServerContainerCollection))]
-public class GroupRequestTests(SqlServerContainer<JordnaerDbContext> sqlServerContainer) : IAsyncLifetime
+public class GroupRequestTests(SqlServerContainer<JordnaerDbContext> sqlServerContainer) : GroupTestBase(sqlServerContainer)
 {
-	private readonly Group _group = new() { Id = Guid.NewGuid(), Name = $"{Guid.NewGuid()}", ShortDescription = "Vi leger sammen" };
-	private readonly IHubContext<NotificationHub, INotificationHub> _hubContext = Substitute.For<IHubContext<NotificationHub, INotificationHub>>();
-	private string _ownerId = "";
-	private string _adminId = "";
-	private string _applicantId = "";
-
-	public async Task InitializeAsync()
-	{
-		await using (var context = sqlServerContainer.CreateContext())
-		{
-			context.Groups.Add(_group);
-			await context.SaveChangesAsync();
-		}
-
-		_ownerId = await AddUserAsync();
-		_adminId = await AddUserAsync();
-		_applicantId = await AddUserAsync();
-		await AddMembershipAsync(_ownerId, MembershipStatus.Active, PermissionLevel.Admin, OwnershipLevel.Owner);
-		await AddMembershipAsync(_adminId, MembershipStatus.Active, PermissionLevel.Admin);
-	}
-
-	public async Task DisposeAsync()
-	{
-		// Other tests in the collection count every notification in the database
-		await using var context = sqlServerContainer.CreateContext();
-		await context.Notifications.Where(x => x.SourceId!.StartsWith(_group.Id.ToString())).ExecuteDeleteAsync();
-	}
-
 	[Fact]
 	public async Task WithdrawnRequest_IsGoneForTheAdministrators()
 	{
@@ -224,92 +185,12 @@ public class GroupRequestTests(SqlServerContainer<JordnaerDbContext> sqlServerCo
 			OwnershipLevel = OwnershipLevel.Member
 		}, MembershipStatus.PendingApprovalFromGroup);
 
-	private async Task<string> AddUserAsync()
-	{
-		var id = Guid.NewGuid().ToString();
-		await using var context = sqlServerContainer.CreateContext();
-		context.UserProfiles.Add(new UserProfile { Id = id, UserName = id });
-		await context.SaveChangesAsync();
-		return id;
-	}
-
-	private async Task AddMembershipAsync(string userId,
-		MembershipStatus status,
-		PermissionLevel permissionLevel = PermissionLevel.Write,
-		OwnershipLevel ownershipLevel = OwnershipLevel.Member)
-	{
-		await using var context = sqlServerContainer.CreateContext();
-		context.GroupMemberships.Add(new GroupMembership
-		{
-			GroupId = _group.Id,
-			UserProfileId = userId,
-			MembershipStatus = status,
-			PermissionLevel = permissionLevel,
-			OwnershipLevel = ownershipLevel
-		});
-		await context.SaveChangesAsync();
-	}
-
-	private async Task<GroupMembership> GetMembershipAsync(string userId)
-	{
-		await using var context = sqlServerContainer.CreateContext();
-		return await context.GroupMemberships.AsNoTracking().SingleAsync(x => x.GroupId == _group.Id && x.UserProfileId == userId);
-	}
-
 	private async Task<List<Notification>> GetNotificationsAsync(NotificationType type)
 	{
-		await using var context = sqlServerContainer.CreateContext();
+		await using var context = _sqlServerContainer.CreateContext();
 		return await context.Notifications.AsNoTracking()
 			.Where(x => x.Type == type && x.SourceId!.StartsWith(_group.Id.ToString()))
 			.ToListAsync();
-	}
-
-	private GroupService GroupServiceFor(string userId, IInterceptor? interceptor = null) => new(
-		CreateContextFactory(interceptor),
-		Substitute.For<ILogger<GroupService>>(),
-		Substitute.For<IDiagnosticContext>(),
-		UserWithId(userId),
-		CreateNotificationService(),
-		CreateNotificationSettings(),
-		Substitute.For<IPublishEndpoint>());
-
-	private MembershipService MembershipServiceFor(string userId) => new(
-		UserWithId(userId),
-		CreateContextFactory(),
-		Substitute.For<IEmailService>(),
-		Substitute.For<ILogger<MembershipService>>(),
-		CreateNotificationService(),
-		CreateNotificationSettings(),
-		Options.Create(new AppOptions { BaseUrl = "https://example.test" }));
-
-	private NotificationService CreateNotificationService() => new(
-		CreateContextFactory(),
-		_hubContext,
-		Substitute.For<IPublishEndpoint>(),
-		Options.Create(new AppOptions { BaseUrl = "https://example.test" }),
-		Substitute.For<ILogger<NotificationService>>());
-
-	private static INotificationSettingsService CreateNotificationSettings()
-	{
-		var settings = Substitute.For<INotificationSettingsService>();
-		settings.GetGroupMembershipPreferencesAsync(Arg.Any<string>(), Arg.Any<CancellationToken>())
-			.Returns(new GroupNotificationPreferences());
-		settings.GetGroupMembershipPreferencesAsync(Arg.Any<IEnumerable<string>>(), Arg.Any<CancellationToken>())
-			.Returns([]);
-		return settings;
-	}
-
-	private static CurrentUser UserWithId(string userId) => new()
-	{
-		User = new ClaimsPrincipal(new ClaimsIdentity([new Claim(ClaimTypes.NameIdentifier, userId)]))
-	};
-
-	private IDbContextFactory<JordnaerDbContext> CreateContextFactory(IInterceptor? interceptor = null)
-	{
-		var contextFactory = Substitute.For<IDbContextFactory<JordnaerDbContext>>();
-		contextFactory.CreateDbContextAsync(Arg.Any<CancellationToken>()).Returns(_ =>
-			interceptor is null ? sqlServerContainer.CreateContext() : sqlServerContainer.CreateContext(interceptor));
-		return contextFactory;
 	}
 
 	/// <summary>
