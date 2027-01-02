@@ -4,7 +4,7 @@
 @foreach (var run in ChatMessageRun.Create(Chat.Messages))
 {
 	var isOwn = run.SenderId == CurrentUser.Id;
-	var sender = Chat.Recipients.FirstOrDefault(recipient => recipient.Id == run.SenderId);
+	var sender = Chat.GetSender(run.SenderId);
 	var lastMessage = run.Messages[^1];
 
 	@if (run.StartsDay)

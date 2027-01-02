@@ -30,13 +30,22 @@
 				<li @key="chat.Id">
 					<button type="button" class="@($"chat-thread {(chat.HasUnreadMessages ? "is-unread" : "")}")"
 							aria-current="@(chat.Id == ActiveChat?.Id ? "true" : null)" @onclick="() => SelectChatCallback.InvokeAsync(chat)">
-						<InitialAvatar Name="@name" PictureUrl="@chat.GetChatImage(CurrentUser.Id)" Size="52" />
+						<InitialAvatar Name="@name" PictureUrl="@chat.GetChatImage(CurrentUser.Id)" Size="52"
+									   Square="chat.IsWithGroup(CurrentUser.Id)" />
 						<span class="chat-thread-name">@name</span>
 						@if (chat.LastMessage is not null)
 						{
 							<time class="chat-thread-time" datetime="@chat.LastMessage.SentUtc.ToString("s")Z">
 								@chat.LastMessage.SentUtc.DisplayTimeOrDay(DateTime.UtcNow)
 							</time>
+						}
+						@if (chat.Group is not null && !chat.IsWithGroup(CurrentUser.Id))
+						{
+							<span class="chat-thread-group">
+								<MudIcon Icon="@Icons.Material.Filled.People" aria-hidden="true" />
+								<span class="visually-hidden">Skriver til</span>
+								<span>@chat.Group.Name</span>
+							</span>
 						}
 						<span class="chat-thread-message">@chat.GetLastMessageText(CurrentUser.Id)</span>
 						@if (chat.HasUnreadMessages)

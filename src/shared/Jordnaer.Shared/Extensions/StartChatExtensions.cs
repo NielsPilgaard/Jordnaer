@@ -7,6 +7,7 @@ public static class StartChatExtensions
         {
             Id = startChat.Id,
             Recipients = startChat.Recipients,
+            Group = startChat.Group,
             Messages = startChat.Messages,
             LastMessage = startChat.Messages.LastOrDefault(),
             LastMessageSentUtc = startChat.LastMessageSentUtc,

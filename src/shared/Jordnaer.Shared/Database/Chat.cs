@@ -19,6 +19,18 @@ public class Chat
 	/// </summary>
 	public string? DisplayName { get; set; }
 
+	/// <summary>
+	/// The group the chat belongs to. Its administrators take part for as long as they are administrators.
+	/// </summary>
+	public Guid? GroupId { get; set; }
+	public Group? Group { get; set; }
+
+	/// <summary>
+	/// The person the group is writing with.
+	/// Not a foreign key: it stays when the person's account is deleted, so the administrators can keep their replies.
+	/// </summary>
+	public string? GroupContactId { get; set; }
+
 	public List<ChatMessage> Messages { get; set; } = [];
 	public List<UserProfile> Recipients { get; set; } = [];
 

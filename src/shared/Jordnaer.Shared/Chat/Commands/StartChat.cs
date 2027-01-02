@@ -15,7 +15,14 @@ public class StartChat
 	public string? DisplayName { get; init; }
 
 	public List<ChatMessageDto> Messages { get; set; } = [];
+
+	/// <summary>
+	/// Leave it empty in a conversation with a group. It's filled in when the chat is saved.
+	/// </summary>
 	public List<UserSlim> Recipients { get; init; } = [];
+
+	/// <inheritdoc cref="ChatDto.Group"/>
+	public ChatGroupDto? Group { get; init; }
 
 	public DateTime LastMessageSentUtc { get; init; }
 	public DateTime StartedUtc { get; init; } = DateTime.UtcNow;

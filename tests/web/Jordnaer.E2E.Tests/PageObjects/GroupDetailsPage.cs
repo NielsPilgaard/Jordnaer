@@ -26,6 +26,9 @@ public class GroupDetailsPage(IPage page)
 	public ILocator InviteClosedNotice => page.GetByText("Invitationen virker ikke længere");
 	public ILocator SeeGroupLink => page.GetByRole(AriaRole.Link, new PageGetByRoleOptions { Name = "Se gruppen" });
 
+	public ILocator WriteToGroupButton => Button("Skriv til gruppen");
+	public ILocator MessageSentConfirmation => page.GetByText("Beskeden er sendt til gruppen");
+
 	private ILocator MenuButton => Button("Flere valg");
 	private ILocator LeaveMenuItem => page.Locator(".mud-menu-item", new PageLocatorOptions { HasText = "Forlad gruppen" });
 	private ILocator LeaveDialog => page.GetByRole(AriaRole.Dialog);
@@ -75,6 +78,17 @@ public class GroupDetailsPage(IPage page)
 		await dialog.GetByRole(AriaRole.Button, new LocatorGetByRoleOptions { Name = displayName }).First.ClickAsync();
 		await dialog.GetByRole(AriaRole.Button, new LocatorGetByRoleOptions { Name = "Invitér", Exact = true }).ClickAsync();
 		await dialog.WaitForAsync(new LocatorWaitForOptions { State = WaitForSelectorState.Detached });
+	}
+
+	/// <summary>
+	/// The first message to a group. After that, the button opens the chat instead.
+	/// </summary>
+	public async Task WriteToGroupAsync(string message)
+	{
+		await WriteToGroupButton.ClickAsync();
+		var dialog = page.GetByRole(AriaRole.Dialog);
+		await dialog.GetByLabel("Besked").FillAsync(message);
+		await dialog.GetByRole(AriaRole.Button, new LocatorGetByRoleOptions { Name = "Send", Exact = true }).ClickAsync();
 	}
 
 	public Task LeaveAsync() => OpenLeaveDialogAndAnswerAsync("Forlad gruppen");

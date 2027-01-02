@@ -134,6 +134,12 @@
 
             JordnaerMetrics.ChatStartedReceivedCounter.Add(1);
 
+            // Already loaded if the next message arrived first
+            if (_chats.Any(existing => existing.Id == chat.Id))
+            {
+                return;
+            }
+
             var chatDto = chat.ToChatDto();
             chatDto.UnreadMessageCount++;
             _chats.Insert(0, chatDto);
@@ -145,6 +151,13 @@
         ChatSignalRClient.OnMessageReceived(async message =>
         {
             var chat = _chats.FirstOrDefault(chat => chat.Id == message.ChatId);
+            var isNewChat = chat is null;
+            if (chat?.GetSender(message.SenderId) is null)
+            {
+                // A group can get new administrators while the page is open, here or for the others in the chat
+                chat = await ReloadChatAsync(message.ChatId);
+            }
+
             if (chat is null)
             {
                 return;
@@ -175,12 +188,38 @@
             }
             else
             {
-                chat.UnreadMessageCount++;
+                // A new chat was loaded with its count, but the notification for this message may not be saved yet
+                chat.UnreadMessageCount = isNewChat ? Math.Max(chat.UnreadMessageCount, 1) : chat.UnreadMessageCount + 1;
                 await InvokeAsync(StateHasChanged);
             }
         });
 
         await ChatSignalRClient.StartAsync();
+    }
+
+    /// <summary>
+    /// Updates who takes part in the chat, and adds it to the list if it wasn't there.
+    /// </summary>
+    private async Task<ChatDto?> ReloadChatAsync(Guid chatId)
+    {
+        var reloaded = (await ChatService.GetChatsAsync(_currentUserId)).FirstOrDefault(chat => chat.Id == chatId);
+        var current = _chats.FirstOrDefault(chat => chat.Id == chatId);
+        if (reloaded is null)
+        {
+            return current;
+        }
+
+        if (current is null)
+        {
+            _chats.Add(reloaded);
+            return reloaded;
+        }
+
+        current.Recipients.Clear();
+        current.Recipients.AddRange(reloaded.Recipients);
+        current.FormerRecipients.Clear();
+        current.FormerRecipients.AddRange(reloaded.FormerRecipients);
+        return current;
     }
 
     private void OnMessageSending(ChatMessageDto message) => _unsentMessageIds.Add(message.Id);
@@ -269,7 +308,7 @@
         if (userList.Count == 1)
         {
             var userIdsToFind = new[] { userList.First().Id, _currentUserId };
-            var existingChat = _chats.FirstOrDefault(chat => chat.Recipients.Count == 2 &&
+            var existingChat = _chats.FirstOrDefault(chat => chat.Group is null && chat.DisplayName is null && chat.Recipients.Count == 2 &&
             userIdsToFind.All(id => chat.Recipients.Any(recipient => recipient.Id == id)));
             if (existingChat is not null)
             {

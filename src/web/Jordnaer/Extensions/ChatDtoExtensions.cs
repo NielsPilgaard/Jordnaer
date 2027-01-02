@@ -4,13 +4,51 @@ namespace Jordnaer.Extensions;
 
 public static class ChatDtoExtensions
 {
-	public static bool HasSeveralPeople(this ChatDto chat) => chat.Recipients.Count > 2;
+	private const string FormerUserName = "Tidligere bruger";
+
+	public static bool HasSeveralPeople(this ChatDto chat) => chat.Group is not null || chat.Recipients.Count > 2;
 
 	/// <summary>
-	/// The profile of the person you're writing with. <c>null</c> in a chat with several people.
+	/// Whether you're writing to a group, and not to a person on behalf of it.
+	/// </summary>
+	public static bool IsWithGroup(this ChatDto chat, string currentUserId) => chat.Group?.ContactId == currentUserId;
+
+	/// <summary>
+	/// Which side of a conversation with a group you're on. <c>null</c> in other chats.
+	/// </summary>
+	public static string? GetGroupDescription(this ChatDto chat, string currentUserId) => chat switch
+	{
+		{ Group: null } => null,
+		{ Group.Id: null } when chat.IsWithGroup(currentUserId) => "Gruppen er slettet",
+		{ Group.Id: null } => $"Skrev til {chat.Group.Name}, som er slettet",
+		_ when chat.IsWithGroup(currentUserId) => "Gruppens administratorer",
+		_ => $"Skriver til {chat.Group.Name}"
+	};
+
+	/// <summary>
+	/// <c>null</c> when the account has been deleted.
+	/// </summary>
+	public static UserSlim? GetSender(this ChatDto chat, string senderId) =>
+		chat.Recipients.Concat(chat.FormerRecipients).FirstOrDefault(person => person.Id == senderId);
+
+	private static UserSlim? GetGroupContact(this ChatDto chat) =>
+		chat.Recipients.FirstOrDefault(recipient => recipient.Id == chat.Group?.ContactId);
+
+	/// <summary>
+	/// The page of the person or group you're writing with. <c>null</c> in other chats with several people.
 	/// </summary>
 	public static string? GetProfileUrl(this ChatDto chat, string currentUserId)
 	{
+		if (chat.Group is not null)
+		{
+			if (chat.IsWithGroup(currentUserId))
+			{
+				return chat.Group.Id is null ? null : $"/groups/{Uri.EscapeDataString(chat.Group.Name)}";
+			}
+
+			return chat.GetGroupContact()?.GetProfileUrl();
+		}
+
 		if (chat.HasSeveralPeople())
 		{
 			return null;
@@ -26,6 +64,15 @@ public static class ChatDtoExtensions
 
 	public static string GetChatImage(this ChatDto chat, string currentUserId)
 	{
+		if (chat.Group is not null)
+		{
+			var pictureUrl = chat.IsWithGroup(currentUserId)
+				? chat.Group.ProfilePictureUrl
+				: chat.GetGroupContact()?.ProfilePictureUrl;
+
+			return pictureUrl ?? ProfileConstants.Default_Profile_Picture;
+		}
+
 		if (chat.Recipients.Count > 1)
 		{
 			return chat.Recipients
@@ -47,13 +94,25 @@ public static class ChatDtoExtensions
 			return "Ingen beskeder endnu";
 		}
 
-		return chat.LastMessage.SenderId == currentUserId
-				   ? $"Dig: {chat.LastMessage.Text}"
+		if (chat.LastMessage.SenderId == currentUserId)
+		{
+			return $"Dig: {chat.LastMessage.Text}";
+		}
+
+		return chat.Group is not null && chat.GetSender(chat.LastMessage.SenderId) is { } sender
+				   ? $"{sender.DisplayName.Split(' ')[0]}: {chat.LastMessage.Text}"
 				   : chat.LastMessage.Text;
 	}
 
 	public static string GetDisplayName(this ChatDto chat, string currentUserId)
 	{
+		if (chat.Group is not null)
+		{
+			return chat.IsWithGroup(currentUserId)
+				? chat.Group.Name
+				: chat.GetGroupContact()?.DisplayName ?? FormerUserName;
+		}
+
 		if (chat.DisplayName is not null)
 		{
 			return chat.DisplayName;

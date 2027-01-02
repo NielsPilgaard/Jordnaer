@@ -1432,3 +1432,48 @@ END;
 COMMIT;
 GO
 
+BEGIN TRANSACTION;
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20270102085808_AddGroupConversations'
+)
+BEGIN
+    ALTER TABLE [Chats] ADD [GroupContactId] nvarchar(450) NULL;
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20270102085808_AddGroupConversations'
+)
+BEGIN
+    ALTER TABLE [Chats] ADD [GroupId] uniqueidentifier NULL;
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20270102085808_AddGroupConversations'
+)
+BEGIN
+    EXEC(N'CREATE UNIQUE INDEX [IX_Chats_GroupId_GroupContactId] ON [Chats] ([GroupId], [GroupContactId]) WHERE [GroupId] IS NOT NULL');
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20270102085808_AddGroupConversations'
+)
+BEGIN
+    ALTER TABLE [Chats] ADD CONSTRAINT [FK_Chats_Groups_GroupId] FOREIGN KEY ([GroupId]) REFERENCES [Groups] ([Id]);
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20270102085808_AddGroupConversations'
+)
+BEGIN
+    INSERT INTO [__EFMigrationsHistory] ([MigrationId], [ProductVersion])
+    VALUES (N'20270102085808_AddGroupConversations', N'11.0.1');
+END;
+
+COMMIT;
+GO
+

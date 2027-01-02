@@ -3,6 +3,7 @@ using System.Text;
 using Jordnaer.Database;
 using Jordnaer.Extensions;
 using Jordnaer.Features.Authentication;
+using Jordnaer.Features.Chat;
 using Jordnaer.Features.Email;
 using Jordnaer.Features.Metrics;
 using Jordnaer.Features.Notifications;
@@ -253,7 +254,13 @@ public class MembershipService(CurrentUser currentUser,
 			// Soft delete: change status to Left instead of removing the record
 			membership.MembershipStatus = MembershipStatus.Left;
 			membership.LastUpdatedUtc = DateTime.UtcNow;
+
+			await using var transaction = await context.LockGroupChatsAsync(membership.GroupId, cancellationToken);
+			var deletedNotificationIds = await context.UpdateGroupChatsAsync(membership, cancellationToken);
 			await context.SaveChangesAsync(cancellationToken);
+			await transaction.CommitAsync(cancellationToken);
+
+			await inAppNotificationService.AnnounceDeletedAsync(membership.UserProfileId, deletedNotificationIds, cancellationToken);
 
 			return new Success();
 		}
@@ -369,6 +376,9 @@ public class MembershipService(CurrentUser currentUser,
 			}
 
 			membership.MembershipStatus = MembershipStatus.Active;
+			// Former admins keep their levels when they leave, but an invitation only makes ordinary members
+			membership.PermissionLevel = PermissionLevel.Write;
+			membership.OwnershipLevel = OwnershipLevel.Member;
 			membership.LastUpdatedUtc = DateTime.UtcNow;
 
 			await context.SaveChangesAsync(cancellationToken);
@@ -646,6 +656,9 @@ public class MembershipService(CurrentUser currentUser,
 
 				// Update existing membership to active
 				existingMembership.MembershipStatus = MembershipStatus.Active;
+				// Former admins keep their levels when they leave, but an invitation only makes ordinary members
+				existingMembership.PermissionLevel = PermissionLevel.Write;
+				existingMembership.OwnershipLevel = OwnershipLevel.Member;
 				existingMembership.RejectedByGroup = false;
 				existingMembership.LastUpdatedUtc = DateTime.UtcNow;
 				existingMembership.UserInitiatedMembership = false;

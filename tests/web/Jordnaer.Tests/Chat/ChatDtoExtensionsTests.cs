@@ -44,6 +44,41 @@ public class ChatDtoExtensionsTests
 	public void GetProfileUrl_LinksToAPerson(string? userName, string? expected) =>
 		Person("line", userName).GetProfileUrl().Should().Be(expected);
 
+	[Fact]
+	public void GroupConversation_IsNamedAfterTheOtherSide()
+	{
+		var chat = GroupChat();
+
+		chat.GetDisplayName("nadia").Should().Be("Skovtroldene");
+		chat.GetDisplayName("maja").Should().Be("nadia");
+		chat.GetProfileUrl("nadia").Should().Be("/groups/Skovtroldene");
+		chat.GetProfileUrl("maja").Should().Be("/nadia");
+		chat.GetGroupDescription("nadia").Should().Be("Gruppens administratorer");
+		chat.GetGroupDescription("maja").Should().Be("Skriver til Skovtroldene");
+	}
+
+	[Theory]
+	[InlineData("maja hansen", "maja: Hej")]
+	[InlineData("deleted", "Hej")]
+	public void GetLastMessageText_SaysWhoWrote_InAGroupConversation(string senderId, string expected)
+	{
+		var chat = GroupChat();
+		chat.LastMessage = new ChatMessageDto { Id = Guid.NewGuid(), ChatId = Guid.NewGuid(), SenderId = senderId, Text = "Hej" };
+
+		chat.GetLastMessageText("nadia").Should().Be(expected);
+	}
+
+	[Fact]
+	public void GetGroupDescription_IsMissing_InAPrivateChat() =>
+		new ChatDto { Recipients = [Person("me"), Person("line")] }.GetGroupDescription("me").Should().BeNull();
+
+	private static ChatDto GroupChat() => new()
+	{
+		Recipients = [Person("nadia"), Person("maja")],
+		FormerRecipients = [Person("maja hansen")],
+		Group = new ChatGroupDto { Id = Guid.NewGuid(), Name = "Skovtroldene", ContactId = "nadia" }
+	};
+
 	private static UserSlim Person(string id) => Person(id, id);
 
 	private static UserSlim Person(string id, string? userName) => new()
