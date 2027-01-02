@@ -90,6 +90,8 @@ where every rule must be limited to the chat, because the file is loaded on all 
   `bubble-text`, as posts are. The color comes from `--tint`.
 - Messages sent close together share a picture and a time (`ChatMessageRun`), and a line with the date separates the days.
 - Show days and times with `DanishTime`, as "9.24", "I går" or "22. dec.".
+- In a conversation with a group, the person sees the group's name and square picture. Administrators see the person, with the
+  group's name below. Everyone's name is shown above their messages.
 - Unread chats have a bold last message and a dot. Screen readers hear "Ulæst".
 
 ## Typography

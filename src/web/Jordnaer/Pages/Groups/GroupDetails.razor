@@ -7,7 +7,9 @@
 
 @inject GroupService GroupService
 @inject IMembershipService MembershipService
+@inject IChatService ChatService
 @inject IProfileCache ProfileCache
+@inject NavigationManager Navigation
 @inject ISnackbar Snackbar
 @inject IDialogService DialogService
 
@@ -71,6 +73,7 @@
 					<MudButton OnClick="DeclineInvite" Disabled="_isSaving" Variant="Variant.Outlined" Color="Color.Info">
 						Afvis
 					</MudButton>
+					@ContactButton
 					break;
 
 				case GroupMainButton.WritePost:
@@ -101,6 +104,10 @@
 					<MudMenuItem Icon="@Icons.Material.Filled.Edit" Href="@($"/groups/{_group.Id}/edit")">Redigér gruppen</MudMenuItem>
 					<MudMenuItem Icon="@Icons.Material.Filled.ManageAccounts" Href="@MembersUrl">Administrér medlemmer</MudMenuItem>
 					<MudMenuItem Icon="@Icons.Material.Filled.QrCode2" OnClick="OpenInviteLinkDialog">Del invitation</MudMenuItem>
+				}
+				@if (_mainButton is GroupMainButton.WritePost && _canContactGroup)
+				{
+					<MudMenuItem Icon="@Icons.Material.Filled.Message" OnClick="WriteToGroup">Skriv til gruppen</MudMenuItem>
 				}
 				<ShareMenuItems Title="@_group.Name" Text="@_group.ShortDescription" Path="@GroupUrl" />
 				@if (IsMember && !_isOwner)
@@ -218,7 +225,7 @@
 	private GroupMapArea? _mapArea;
 
 	private List<GroupMemberSlim> _groupMembers = [];
-	private List<UserSlim> _admins = [];
+	private bool _canContactGroup = false;
 
 	private GroupPostForm? _groupPostForm;
 	private GroupPostList? _groupPostList;
@@ -245,11 +252,12 @@
 
 	private RenderFragment ContactButton =>
 		@<text>
-			@if (_admins.Count > 0 && _currentUser is not null)
+			@if (_canContactGroup)
 			{
-				<OpenChat Recipients="_admins.Append(_currentUser.ToUserSlim()).ToList()" Text="Skriv til gruppen"
-						  Variant="Variant.Outlined" Color="Color.Info"
-						  ChatName="@($"{GroupName} & {_currentUser.DisplayName}")" />
+				<MudButton OnClick="WriteToGroup" Variant="Variant.Outlined" Color="Color.Info"
+						   EndIcon="@Icons.Material.Filled.Message">
+					Skriv til gruppen
+				</MudButton>
 			}
 		</text>;
 
@@ -309,16 +317,39 @@
 		_mapArea = GroupMapArea.For(group, IsMember);
 		_pendingRequestCount = pendingRequestCount;
 		_groupMembers = groupMembers;
-		_admins = _groupMembers
-			.Where(member => member.PermissionLevel is PermissionLevel.Admin)
-			.Select(member => new UserSlim
-			{
-				Id = member.Id,
-				DisplayName = member.DisplayName,
-				ProfilePictureUrl = member.ProfilePictureUrl,
-				UserName = member.UserName
-			})
-			.ToList();
+		// Without administrators, nobody would read the message
+		_canContactGroup = _groupMembers.Any(member =>
+			member.PermissionLevel is PermissionLevel.Admin || member.OwnershipLevel is OwnershipLevel.Owner);
+	}
+
+	private async Task WriteToGroup()
+	{
+		if (_group is null || _currentUser is null)
+		{
+			return;
+		}
+
+		var existingChat = await ChatService.GetGroupChatAsync(_group.Id, _currentUser.Id, CancellationToken);
+		if (existingChat.TryPickT0(out var chatId, out _))
+		{
+			Navigation.NavigateTo($"/chat/{chatId}");
+			return;
+		}
+
+		var parameters = new DialogParameters<SendMessageDialog>
+		{
+			{ x => x.InitiatorId, _currentUser.Id },
+			{ x => x.Group, _group },
+			{ x => x.Title, "Skriv til gruppen" }
+		};
+
+		var dialog = await DialogService.ShowAsync<SendMessageDialog>("Skriv til gruppen", parameters,
+			new DialogOptions { MaxWidth = MaxWidth.ExtraSmall, FullWidth = true });
+
+		if (await dialog.Result is { Canceled: false })
+		{
+			Snackbar.Add("Beskeden er sendt til gruppen", Severity.Success);
+		}
 	}
 
 	private async Task RequestMembership()

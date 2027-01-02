@@ -10,23 +10,31 @@
 @{
 	var name = Chat.GetDisplayName(CurrentUser.Id!);
 	var profileUrl = Chat.GetProfileUrl(CurrentUser.Id!);
+	var groupDescription = Chat.GetGroupDescription(CurrentUser.Id!);
 }
 
 <section @ref="_element" class="chat-conversation" aria-label="@($"Samtale med {name}")">
 	<header class="chat-header">
 		<MudIconButton Icon="@Icons.Material.Filled.ArrowBack" Color="Color.Info" Class="chat-back"
 					   aria-label="Tilbage til dine samtaler" OnClick="OnBack" />
-		<InitialAvatar Name="@name" PictureUrl="@Chat.GetChatImage(CurrentUser.Id!)" Size="46" />
-		<h2 tabindex="-1">
-			@if (profileUrl is null)
+		<InitialAvatar Name="@name" PictureUrl="@Chat.GetChatImage(CurrentUser.Id!)" Size="46"
+					   Square="Chat.IsWithGroup(CurrentUser.Id!)" />
+		<div class="chat-header-text">
+			<h2 tabindex="-1">
+				@if (profileUrl is null)
+				{
+					@name
+				}
+				else
+				{
+					<a href="@profileUrl">@name</a>
+				}
+			</h2>
+			@if (groupDescription is not null)
 			{
-				@name
+				<p>@groupDescription</p>
 			}
-			else
-			{
-				<a href="@profileUrl">@name</a>
-			}
-		</h2>
+		</div>
 	</header>
 
 	<div class="chat-log-area">
@@ -50,7 +58,8 @@
 	   .chat-input-field is on the page, see chat.css. *@
 	<div class="chat-write">
 		<label for="chat-message-input" class="visually-hidden">Skriv en besked</label>
-		<textarea id="chat-message-input" class="chat-input-field" rows="1" placeholder="Skriv en besked"></textarea>
+		<textarea id="chat-message-input" class="chat-input-field" rows="1"
+				  placeholder="@(Chat.IsWithGroup(CurrentUser.Id!) ? "Skriv til gruppen" : "Skriv en besked")"></textarea>
 		<button type="button" class="chat-send" aria-label="Send besked">
 			<MudIcon Icon="@Icons.Material.Filled.Send" />
 		</button>
@@ -127,7 +136,8 @@
 		var isSent = false;
 		try
 		{
-			isSent = Chat.Messages.Count is 1 // If we have 1 message, we just started the chat
+			// If we have 1 message, we just started the chat. Conversations with groups are started from the group's page.
+			isSent = Chat.Messages.Count is 1 && Chat.Group is null
 				? (await ChatService.StartChatAsync(Chat.ToStartChatCommand(CurrentUser.Id!))).IsT0
 				: (await ChatService.SendMessageAsync(message)).IsT0;
 		}

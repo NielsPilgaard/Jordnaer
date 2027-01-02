@@ -20,9 +20,6 @@
     public bool Disabled { get; set; }
 
     [Parameter]
-    public string? ChatName { get; set; }
-
-    [Parameter]
     public string? Title { get; set; }
 
     [Parameter]
@@ -53,7 +50,6 @@
             {
 { dialog => dialog.InitiatorId, CurrentUser.Id! },
 { dialog => dialog.Recipients, Recipients.ToList() },
-{ dialog => dialog.ChatName, ChatName },
 { dialog => dialog.Title, Text }
             };
 

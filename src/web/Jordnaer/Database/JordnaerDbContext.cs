@@ -100,6 +100,13 @@ public class JordnaerDbContext : IdentityDbContext<ApplicationUser>
 			.WithMany()
 			.UsingEntity<UserChat>();
 
+		// One conversation per person and group. Chats without a group have no limit,
+		// but a group can only have one chat without a contact.
+		modelBuilder.Entity<Shared.Chat>()
+			.HasIndex(chat => new { chat.GroupId, chat.GroupContactId })
+			.IsUnique()
+			.HasFilter($"[{nameof(Shared.Chat.GroupId)}] IS NOT NULL");
+
 		modelBuilder.Entity<UserProfile>()
 			.Property(user => user.SearchableName)
 			.HasComputedColumnSql(

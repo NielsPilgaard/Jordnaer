@@ -1,5 +1,6 @@
 using Jordnaer.Database;
 using Jordnaer.Features.Chat;
+using Jordnaer.Features.Membership;
 using Jordnaer.Features.Metrics;
 using Jordnaer.Features.Notifications;
 using Jordnaer.Shared;
@@ -25,13 +26,33 @@ public class StartChatConsumer(
 
 		await using var context = await contextFactory.CreateDbContextAsync(consumeContext.CancellationToken);
 
+		if (chat.Group is not null)
+		{
+			if (await AddToExistingConversationAsync(context, consumeContext))
+			{
+				return;
+			}
+
+			var recipients = await context.UserProfiles
+				.AsNoTracking()
+				.Where(user => user.Id == chat.Group.ContactId ||
+							   context.GroupMemberships
+									  .WhereAdministrator()
+									  .Any(x => x.GroupId == chat.Group.Id && x.UserProfileId == user.Id))
+				.ToListAsync(consumeContext.CancellationToken);
+			chat.Recipients.Clear();
+			chat.Recipients.AddRange(recipients.Select(recipient => recipient.ToUserSlim()));
+		}
+
 		context.Chats.Add(new Chat
 		{
 			LastMessageSentUtc = chat.LastMessageSentUtc,
 			Id = chat.Id,
 			StartedUtc = chat.StartedUtc,
 			Messages = chat.Messages.Select(message => message.ToChatMessage()).ToList(),
-			DisplayName = chat.DisplayName
+			DisplayName = chat.DisplayName,
+			GroupId = chat.Group?.Id,
+			GroupContactId = chat.Group?.ContactId
 		});
 
 		foreach (var recipient in chat.Recipients)
@@ -47,6 +68,16 @@ public class StartChatConsumer(
 		{
 			await context.SaveChangesAsync(consumeContext.CancellationToken);
 			await chatHub.Clients.Users(chat.Recipients.Select(recipient => recipient.Id)).StartChat(chat);
+		}
+		catch (DbUpdateException) when (chat.Group is not null)
+		{
+			// Two messages sent at the same time both start the conversation, and the unique index stops the second
+			if (await AddToExistingConversationAsync(context, consumeContext))
+			{
+				return;
+			}
+
+			throw;
 		}
 		catch (Exception exception)
 		{
@@ -117,5 +148,35 @@ public class StartChatConsumer(
 		}
 
 		JordnaerMetrics.ChatStartedSentCounter.Add(1);
+	}
+
+	/// <returns>Whether the person already had a conversation with the group.</returns>
+	private static async Task<bool> AddToExistingConversationAsync(JordnaerDbContext context, ConsumeContext<StartChat> consumeContext)
+	{
+		var chat = consumeContext.Message;
+		var existingChatId = await context.Chats
+			.AsNoTracking()
+			.Where(x => x.GroupId == chat.Group!.Id && x.GroupContactId == chat.Group.ContactId)
+			.Select(x => (Guid?)x.Id)
+			.FirstOrDefaultAsync(consumeContext.CancellationToken);
+		if (existingChatId is null)
+		{
+			return false;
+		}
+
+		foreach (var message in chat.Messages)
+		{
+			await consumeContext.Publish(new SendMessage
+			{
+				Id = message.Id,
+				ChatId = existingChatId.Value,
+				SenderId = message.SenderId,
+				Text = message.Text,
+				SentUtc = message.SentUtc,
+				AttachmentUrl = message.AttachmentUrl
+			}, consumeContext.CancellationToken);
+		}
+
+		return true;
 	}
 }

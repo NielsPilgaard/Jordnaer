@@ -17,7 +17,7 @@ partial class JordnaerDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261229220227_AddGroupInviteLink";
+    public override string LastMigrationId => "20270102085808_AddGroupConversations";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -128,6 +128,12 @@ partial class JordnaerDbContextModelSnapshot : ModelSnapshot
                 b.Property<string>("DisplayName")
                     .HasColumnType("nvarchar(max)");
 
+                b.Property<string>("GroupContactId")
+                    .HasColumnType("nvarchar(450)");
+
+                b.Property<Guid?>("GroupId")
+                    .HasColumnType("uniqueidentifier");
+
                 b.Property<DateTime>("LastMessageSentUtc")
                     .HasColumnType("datetime2");
 
@@ -138,6 +144,10 @@ partial class JordnaerDbContextModelSnapshot : ModelSnapshot
 
                 b.HasIndex("LastMessageSentUtc")
                     .IsDescending();
+
+                b.HasIndex("GroupId", "GroupContactId")
+                    .IsUnique()
+                    .HasFilter("[GroupId] IS NOT NULL");
 
                 b.ToTable("Chats");
             });
@@ -361,6 +371,7 @@ partial class JordnaerDbContextModelSnapshot : ModelSnapshot
                     .HasColumnType("datetime2");
 
                 b.Property<int>("MembershipStatus")
+                    .IsConcurrencyToken()
                     .HasColumnType("int");
 
                 b.Property<int>("OwnershipLevel")
@@ -970,6 +981,15 @@ partial class JordnaerDbContextModelSnapshot : ModelSnapshot
                 b.HasKey("UserId", "LoginProvider", "Name");
 
                 b.ToTable("AspNetUserTokens");
+            });
+
+        modelBuilder.Entity("Jordnaer.Shared.Chat", b =>
+            {
+                b.HasOne("Jordnaer.Shared.Group", "Group")
+                    .WithMany()
+                    .HasForeignKey("GroupId");
+
+                b.Navigation("Group");
             });
 
         modelBuilder.Entity("Jordnaer.Shared.ChatMessage", b =>

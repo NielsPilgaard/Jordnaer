@@ -23,6 +23,16 @@ public class ChatDto
 
 	public List<UserSlim> Recipients { get; init; } = [];
 
+	/// <summary>
+	/// <c>null</c> unless this is a conversation with a group.
+	/// </summary>
+	public ChatGroupDto? Group { get; init; }
+
+	/// <summary>
+	/// Former administrators who have written in a conversation with a group.
+	/// </summary>
+	public List<UserSlim> FormerRecipients { get; init; } = [];
+
 	public DateTime LastMessageSentUtc { get; init; }
 	public DateTime StartedUtc { get; init; } = DateTime.UtcNow;
 

@@ -99,6 +99,42 @@ public class GroupDetailsTests : BrowserTest
 		await adminPage.CloseAsync();
 	}
 
+	[Test]
+	public async Task Outsider_Can_Write_To_The_Group_And_Gets_An_Answer()
+	{
+		var groupName = await AddGroupAsync(statusOfUserA: null);
+		var question = $"Er der plads? {Guid.NewGuid():N}";
+		var answer = $"Ja, kom endelig {Guid.NewGuid():N}";
+		var adminPage = await SetUpFixture.ContextB.NewPageAsync();
+		var adminChat = adminPage.CreateChatPage();
+		await adminChat.NavigateAsync(SetUpFixture.BaseUrl);
+		var page = await SetUpFixture.Context.NewPageAsync();
+		var groupPage = page.CreateGroupDetailsPage();
+		await groupPage.NavigateToAsync(SetUpFixture.BaseUrl, groupName);
+
+		await groupPage.WriteToGroupAsync(question);
+		await Expect(groupPage.MessageSentConfirmation).ToBeVisibleAsync();
+
+		// The administrator sees who wrote, and to which group
+		var thread = adminChat.GetThread(question);
+		await Expect(thread).ToContainTextAsync("User A");
+		await Expect(thread).ToContainTextAsync(groupName);
+		await thread.ClickAsync();
+		await Expect(adminChat.GetHeaderLink("User A")).ToBeVisibleAsync();
+		await adminChat.SendMessageAsync(answer);
+		await Expect(adminChat.MessageSentMark).ToBeVisibleAsync();
+
+		// The person sees the group, and the button now opens the same conversation
+		await groupPage.WriteToGroupButton.ClickAsync();
+		var chat = page.CreateChatPage();
+		await Expect(chat.GetMessage(answer)).ToBeVisibleAsync();
+		await Expect(chat.GetMessage(question)).ToBeVisibleAsync();
+		await Expect(chat.GetHeaderLink(groupName)).ToHaveAttributeAsync("href", $"/groups/{Uri.EscapeDataString(groupName)}");
+
+		await page.CloseAsync();
+		await adminPage.CloseAsync();
+	}
+
 	private static async Task<GroupMembership?> GetMembershipOfUserAAsync(string groupName)
 	{
 		await using var context = await ContextFactory.CreateDbContextAsync();

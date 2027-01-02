@@ -1,10 +1,22 @@
 @inject IChatService ChatService
+@inject ISnackbar Snackbar
 
 <MudDialog DefaultFocus="DefaultFocus.None" Class="@(Recipient is null ? "" : "dialog-people")">
     <TitleContent>
-        <DialogHeader Title="@Title" PictureName="@Recipient?.DisplayName" PictureUrl="@Recipient?.ProfilePictureUrl" />
+        @if (Group is null)
+        {
+            <DialogHeader Title="@Title" PictureName="@Recipient?.DisplayName" PictureUrl="@Recipient?.ProfilePictureUrl" />
+        }
+        else
+        {
+            <DialogHeader Title="@Title" Subtitle="@Group.Name" PictureName="@Group.Name" PictureUrl="@Group.ProfilePictureUrl" SquarePicture />
+        }
     </TitleContent>
     <DialogContent>
+        @if (Group is not null)
+        {
+            <p>Alle gruppens administratorer kan læse jeres samtale, også dem, der kommer til senere.</p>
+        }
         <label class="dialog-field">
             <span>Besked</span>
             <textarea rows="4" disabled="@_startingChat" @ref="_input" @bind="_userText" @bind:event="oninput" @onkeydown="StartChatOnEnter"></textarea>
@@ -21,8 +33,11 @@
 @code {
     [CascadingParameter] IMudDialogInstance MudDialog { get; set; } = null!;
     [Parameter] public required string InitiatorId { get; set; }
-    [Parameter] public required List<UserSlim> Recipients { get; set; }
-    [Parameter] public string? ChatName { get; set; }
+    [Parameter] public List<UserSlim> Recipients { get; set; } = [];
+    /// <summary>
+    /// Writes to the group instead of to <see cref="Recipients"/>.
+    /// </summary>
+    [Parameter] public GroupSlim? Group { get; set; }
     [Parameter] public required string Title { get; set; }
 
     private bool _startingChat = false;
@@ -62,10 +77,22 @@
         }
         _startingChat = true;
 
+        if (Group is not null)
+        {
+            var response = await ChatService.StartGroupChatAsync(Group.Id, InitiatorId, _userText);
+            response.Switch(
+                _ => MudDialog.Close(DialogResult.Ok(true)),
+                error =>
+                {
+                    _startingChat = false;
+                    Snackbar.Add(error.Value, Severity.Error);
+                });
+            return;
+        }
+
         var chatId = NewId.NextGuid();
         await ChatService.StartChatAsync(new StartChat
         {
-            DisplayName = ChatName,
             LastMessageSentUtc = DateTime.UtcNow,
             StartedUtc = DateTime.UtcNow,
             Id = chatId,

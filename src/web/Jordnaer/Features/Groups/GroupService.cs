@@ -1,6 +1,7 @@
 using Jordnaer.Database;
 using Jordnaer.Extensions;
 using Jordnaer.Features.Authentication;
+using Jordnaer.Features.Chat;
 using Jordnaer.Features.GroupSearch;
 using Jordnaer.Features.Membership;
 using Jordnaer.Features.Metrics;
@@ -395,6 +396,7 @@ public class GroupService(
 
 		try
 		{
+			await context.UpdateGroupChatsAsync(membership, cancellationToken);
 			await context.SaveChangesAsync(cancellationToken);
 		}
 		catch (DbUpdateConcurrencyException)
@@ -625,6 +627,14 @@ public class GroupService(
 			logger.LogError("Failed to delete group because the request came from someone other than the owner. " +
 							 "The deletion was requested by the user: {@UserId}", currentUser.Id);
 			return new Error();
+		}
+
+		// People keep their conversations with the group, which are still called what the group was
+		var conversations = await context.Chats.Where(chat => chat.GroupId == id).ToListAsync(cancellationToken);
+		foreach (var conversation in conversations)
+		{
+			conversation.DisplayName = group.Name;
+			conversation.GroupId = null;
 		}
 
 		context.Groups.Remove(group);

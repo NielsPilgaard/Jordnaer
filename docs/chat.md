@@ -23,6 +23,19 @@
 - The number of unread messages is never shown, because a chat gets only one notification until it's read.
 - See [the design system](DESIGN_SYSTEM.md#chat) for the look.
 
+## Conversations with a group
+
+- Each person has one conversation per group, found by `Chat.GroupId` and `Chat.GroupContactId` (the person). A unique index
+  stops two messages sent at the same time from starting two. `StartChatConsumer` adds the second message to the first chat.
+- The person and all current administrators take part. Call `UpdateGroupChatsAsync` before saving any change to who
+  administrates a group. It gives new administrators the whole conversation, and removes former ones along with their
+  notifications about it.
+- The name, picture and link come from the group or the person (`ChatDtoExtensions`), never from `DisplayName`.
+- `DisplayName` is only set on chats about a group: those from before chats had a `GroupId`, and those whose group was deleted.
+  `GetChatByUserIdsAsync` skips both, so they are never opened as a private chat.
+- `GroupContactId` is not a foreign key. When the person deletes their account, it stays, so the administrators keep their
+  answers, shown under "Tidligere bruger".
+
 ## Start Chat Flow:
 
 Finding someone with the search on the /chat page opens the chat right away, also when it's a new one. Otherwise:

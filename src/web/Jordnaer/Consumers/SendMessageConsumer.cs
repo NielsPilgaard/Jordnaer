@@ -24,6 +24,19 @@ public class SendMessageConsumer(
 
 		var chatMessage = consumeContext.Message;
 
+		var recipientIds = await context.UserChats
+			.Where(userChat => userChat.ChatId == chatMessage.ChatId)
+			.Select(userChat => userChat.UserProfileId)
+			.ToListAsync(consumeContext.CancellationToken);
+
+		if (recipientIds.Contains(chatMessage.SenderId) is false &&
+			await context.Chats.AnyAsync(chat => chat.Id == chatMessage.ChatId, consumeContext.CancellationToken))
+		{
+			logger.LogWarning("Dropped a message from user {UserId}, who does not take part in chat {ChatId}.",
+				chatMessage.SenderId, chatMessage.ChatId);
+			return;
+		}
+
 		context.ChatMessages.Add(
 			new ChatMessage
 			{
@@ -34,11 +47,6 @@ public class SendMessageConsumer(
 				AttachmentUrl = chatMessage.AttachmentUrl,
 				SentUtc = chatMessage.SentUtc
 			});
-
-		var recipientIds = await context.UserChats
-			.Where(userChat => userChat.ChatId == chatMessage.ChatId)
-			.Select(userChat => userChat.UserProfileId)
-			.ToListAsync(consumeContext.CancellationToken);
 
 		try
 		{

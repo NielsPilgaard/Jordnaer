@@ -20,7 +20,17 @@ medlem af en gruppe", "Skriv til en gruppe", "Anmodning til din egen gruppe" and
 
 ## Built so far / Next
 
-- **Step 1 is built**, in review. Next is step 2.
+- **Steps 1 and 2 are built**, step 2 in review. Next is step 3.
+- Use `ChatService.StartGroupChatAsync` for the greeting in step 3. It starts the conversation, or adds to it if there is one,
+  and refuses administrators and groups without any.
+- `UpdateGroupChatsAsync` is the one place that decides who takes part. It also covers chats without a `GroupContactId`, so the
+  administrators' chat in step 4 only has to be created. `ChatService` and `ChatDto.Group` only know chats with a contact so far.
+- Former administrators keep their name on what they wrote, and lose their notifications about the conversation.
+- When a person deletes their account, the administrators keep their answers, shown under "Tidligere bruger" (decided on
+  2027-01-02). `GroupContactId` is therefore not a foreign key, or the chat would look like the administrators' chat.
+- Old chats named after a group, and conversations whose group was deleted, are never opened as a private chat.
+- A former administrator who is invited again comes back as an ordinary member. Accepting used to give their old rights back.
+- Notifications about messages are unchanged: they show the sender's name, not the group's.
 - `UpdateMembership` takes the status the administrator saw, and changes nothing if it has changed since. Without that, an
   outdated page could approve someone who had withdrawn. The "already answered" rule in step 3 is therefore in place: the chat
   only has to pass `PendingApprovalFromGroup` and show the error.
@@ -87,7 +97,7 @@ These work without any chat changes.
 - Add "Fortryd anmodning" to the group page. It only works while the request is pending, sets the status to `Left`, and removes
   the administrators' notification.
 
-### 2. Conversations that belong to a group
+### 2. Conversations that belong to a group (built)
 
 - Add nullable `GroupId` and `GroupContactId` (the person) to `Chat`, with a unique index on the pair, so two clicks cannot create
   two conversations. Filter the index on `GroupId` only: EF Core's default filter also skips rows without a `GroupContactId`,
